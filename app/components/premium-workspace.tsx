@@ -35,8 +35,8 @@ import { CreditCoin } from "./credit-coin";
 import { MobileExperience } from "./mobile-experience";
 import { AdminMonetization } from "./admin-monetization";
 import { PrivateServiceCatalog } from "./private-services";
-import { MentorProfileCard } from "./mentor-profile";
 import { MemberUITour, type TourStep } from "./member-ui-tour";
+import { RefonteHome } from "./refonte/refonte-home";
 import { useFeature, useBeta } from "./beta";
 import type { Profile } from "@/lib/profile";
 import type { WorkspaceTarget } from "./workspace-destinations";
@@ -515,87 +515,21 @@ export function PremiumWorkspace({
           </div>
         )}
         {route.tab === "home" && route.screen === "home" ? (
-          <section
-            className="premium-home"
-            aria-labelledby="premium-home-title"
-          >
-            <div className="premium-welcome">
-              <span>TON PROCHAIN CAP</span>
-              <h1 id="premium-home-title">
-                Bonjour, {name.split(" ")[0]}
-                <span>↗</span>
-              </h1>
-              <p>Un peu d’élan pour tes projets.</p>
-            </div>
-            <button
-              className="premium-feature-card"
-              data-premium-target="home-guides"
-              onClick={() => goItem("guides")}
-            >
-              <div className="premium-orbit" aria-hidden="true">
-                <BookOpen size={54} />
-                <i />
-                <i />
-              </div>
-              <span className="premium-badge">100 % GRATUITS</span>
-              <h2>
-                Les bons repères.
-                <br />
-                Au bon endroit.
-              </h2>
-              <span className="premium-card-action">
-                Ouvrir les guides <ArrowUpRight size={20} />
-              </span>
-            </button>
-            <div className="premium-home-grid">
-              <button onClick={() => navigate("explore", "marketplace")}>
-                <Compass />
-                <h2>
-                  Une aide
-                  <br />
-                  qui te correspond.
-                </h2>
-                <span>
-                  Explorer les prestations <ArrowUpRight size={18} />
-                </span>
-              </button>
-              <button onClick={() => navigate("wallet", "credits")}>
-                <CreditCoin />
-                <strong>{balance.toLocaleString("fr-FR")}</strong>
-                <span>crédits disponibles</span>
-                <b>
-                  Recharger <Plus size={17} />
-                </b>
-              </button>
-            </div>
-            <div className="premium-heading">
-              <h2>À portée de main</h2>
-            </div>
-            <div className="premium-quick-actions">
-              <button onClick={() => goItem("requests")}>
-                <Layers />
-                <span>Mes demandes</span>
-                <ChevronRight />
-              </button>
-              {mentor && (
-                <button onClick={() => goItem("services")}>
-                  <Plus />
-                  <span>Mes prestations</span>
-                  <ChevronRight />
-                </button>
-              )}
-              <button data-premium-target="home-tutorial" onClick={start}>
-                <Play />
-                <span>Prendre ses repères</span>
-                <ChevronRight />
-              </button>
-              <a href={discordUrl} target="_blank" rel="noopener noreferrer">
-                <MessageCircle />
-                <span>Le Discord Mentora</span>
-                <ArrowUpRight />
-              </a>
-            </div>
-          </section>
+          <RefonteHome
+            userId={userId}
+            firstName={(shownProfile?.name || name).split(" ")[0]}
+            mentor={mentor}
+            preview={!!preview}
+            discordUrl={discordUrl}
+            onExplore={() => navigate("explore", "marketplace")}
+            onWallet={() => navigate("wallet", "credits")}
+            onGuides={() => goItem("guides")}
+            onGuide={(slug) => goItem("guides", { guide: slug })}
+            onRequests={() => goItem("requests")}
+            onChat={(id) => navigate("messages", "messages", { chat: id })}
+            onServices={() => goItem("services")}
+            onTutorial={start}
+          />
         ) : route.tab === "explore" &&
           ["marketplace", "home", "discover"].includes(route.screen) ? (
           <section className="premium-explore">
@@ -683,18 +617,29 @@ export function PremiumWorkspace({
               <h1>Ton profil.</h1>
             </div>
             {shownProfile && (
-              <MentorProfileCard
-                profile={shownProfile}
-                own={!preview}
-                onEdit={preview ? undefined : () => goItem("edit")}
-              />
+              <button
+                className="rf-me-card"
+                onClick={() => goItem("edit")}
+                aria-label="Voir et modifier mon profil"
+              >
+                <span className="rf-avatar rf-avatar-lg" aria-hidden="true">
+                  {(shownProfile.name || name)
+                    .split(/\s+/)
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .map((w) => w[0]!.toUpperCase())
+                    .join("")}
+                </span>
+                <span className="rf-row-main">
+                  <strong>{shownProfile.name || name}</strong>
+                  <small>
+                    {mentor ? "Parrain" : "Débutant"} · Voir et modifier mon profil
+                  </small>
+                </span>
+                <ChevronRight size={18} />
+              </button>
             )}
             <div className="premium-quick-actions">
-              <button onClick={() => goItem("edit")}>
-                <UserRound />
-                <span>Modifier mon profil</span>
-                <ChevronRight />
-              </button>
               {mentor && (
                 <button onClick={() => goItem("services")}>
                   <Layers />
@@ -769,11 +714,6 @@ export function PremiumWorkspace({
                 <span>Discord</span>
                 <ArrowUpRight />
               </a>
-              <button onClick={() => goItem("legalGuide")}>
-                <Shield />
-                <span>Mentions légales et conditions</span>
-                <ChevronRight />
-              </button>
             </div>
             {!preview && (
               <>
