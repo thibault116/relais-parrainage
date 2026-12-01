@@ -15,18 +15,17 @@ import {
   ArrowUpRight,
   ArrowLeft,
   BookOpen,
-  Play,
   Plus,
   ChevronRight,
   Bell,
-  Settings,
   Shield,
   HelpCircle,
   LogOut,
   Layers,
+  Inbox,
+  NotebookPen,
   Globe,
   CreditCard,
-  Check,
   Sun,
   Moon,
 } from "lucide-react";
@@ -37,6 +36,8 @@ import { AdminMonetization } from "./admin-monetization";
 import { PrivateServiceCatalog } from "./private-services";
 import { MemberUITour, type TourStep } from "./member-ui-tour";
 import { RefonteHome } from "./refonte/refonte-home";
+import { RefonteRequests } from "./refonte/refonte-requests";
+import { RefonteHelp } from "./refonte/refonte-help";
 import { useFeature, useBeta } from "./beta";
 import type { Profile } from "@/lib/profile";
 import type { WorkspaceTarget } from "./workspace-destinations";
@@ -639,17 +640,23 @@ export function PremiumWorkspace({
                 <ChevronRight size={18} />
               </button>
             )}
+            {mentor && (
+              <>
+                <h2>Activité de parrain</h2>
+                <div className="premium-quick-actions">
+                  <button onClick={() => goItem("services")}>
+                    <Layers />
+                    <span>Mes prestations</span>
+                    <ChevronRight />
+                  </button>
+                </div>
+              </>
+            )}
+            <h2>Mon compte</h2>
             <div className="premium-quick-actions">
-              {mentor && (
-                <button onClick={() => goItem("services")}>
-                  <Layers />
-                  <span>Mes prestations</span>
-                  <ChevronRight />
-                </button>
-              )}
               <button onClick={() => goItem("requests")}>
-                <Check />
-                <span>Mes demandes</span>
+                <Inbox />
+                <span>Demandes</span>
                 <ChevronRight />
               </button>
               {workspaceProfile
@@ -682,36 +689,29 @@ export function PremiumWorkspace({
                   </button>
                 ))}
             </div>
-            <h2 data-premium-target="profile-help">Aide et guides</h2>
+            <h2>Ressources</h2>
             <div className="premium-quick-actions">
-              <button onClick={start}>
-                <Play />
-                <span>Visite guidée</span>
-                <ChevronRight />
-              </button>
               <button onClick={() => goItem("guides")}>
                 <BookOpen />
                 <span>Guides gratuits</span>
                 <ChevronRight />
               </button>
-              <button onClick={() => goItem("faq")}>
-                <HelpCircle />
-                <span>FAQ</span>
-                <ChevronRight />
-              </button>
-              <button onClick={() => goItem("help")}>
-                <Play />
-                <span>Tutoriels</span>
-                <ChevronRight />
-              </button>
               <a href="/#blog">
-                <BookOpen />
+                <NotebookPen />
                 <span>Blog Mentora</span>
                 <ArrowUpRight />
               </a>
+            </div>
+            <h2 data-premium-target="profile-help">Aide et à propos</h2>
+            <div className="premium-quick-actions">
+              <button onClick={() => goItem("faq")}>
+                <HelpCircle />
+                <span>FAQ et tutoriel</span>
+                <ChevronRight />
+              </button>
               <a href={discordUrl} target="_blank" rel="noopener noreferrer">
                 <MessageCircle />
-                <span>Discord</span>
+                <span>Notre Discord</span>
                 <ArrowUpRight />
               </a>
             </div>
@@ -723,16 +723,7 @@ export function PremiumWorkspace({
                     onClick={() => goItem("admin", { adminTab: "overview" })}
                   >
                     <Shield />
-                    <span>Administration</span>
-                    <ChevronRight />
-                  </button>
-                  <button
-                    onClick={() =>
-                      goItem("settings", { settingsSection: "general" })
-                    }
-                  >
-                    <Settings />
-                    <span>Préférences et apparence</span>
+                    <span>Espace administrateur</span>
                     <ChevronRight />
                   </button>
                 </div>
@@ -761,13 +752,20 @@ export function PremiumWorkspace({
             >
               <ArrowLeft size={18} /> Retour
             </button>
-            {[
+            {route.screen === "requests" ? (
+              <RefonteRequests
+                key={String(preview)}
+                userId={userId}
+                preview={!!preview}
+                onChat={(id) => navigate("messages", "messages", { chat: id })}
+              />
+            ) : route.screen === "faq" ? (
+              <RefonteHelp onTutorial={start} onTutorials={() => goItem("help")} />
+            ) : [
               "edit",
               "settings",
               "following",
-              "requests",
               "admin",
-              "faq",
               "help",
               "pairs",
               "tasks",
@@ -776,7 +774,9 @@ export function PremiumWorkspace({
                 {legacy}
               </div>
             ) : route.screen === "services" ? (
-              <AdminMonetization dedicated initialTab="services" realPreview />
+              <div className="rf-services">
+                <AdminMonetization dedicated initialTab="services" realPreview />
+              </div>
             ) : (
               child(route.screen)
             )}
