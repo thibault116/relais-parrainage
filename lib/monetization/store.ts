@@ -1,3 +1,4 @@
+import {migratePromotions} from "../promotions/schema";
 import { migrateAmbassadors } from "../ambassadors/schema";
 import { query, inTransaction, database } from "./db";
 import { Pool } from "pg";
@@ -29,6 +30,9 @@ export async function migrateMonetization() {
     `CREATE TABLE IF NOT EXISTS money_test_wallet_updates(owner_id TEXT PRIMARY KEY,version TEXT NOT NULL,updated_at TEXT NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS money_service_completion(booking_id TEXT PRIMARY KEY,revision INTEGER NOT NULL DEFAULT 0,requested_at TEXT,buyer_confirmed_at TEXT,updated_at TEXT NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS money_service_messages(id TEXT PRIMARY KEY,booking_id TEXT NOT NULL,owner_id TEXT NOT NULL,role TEXT NOT NULL,kind TEXT NOT NULL,body TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 0,event_key TEXT NOT NULL UNIQUE,created_at TEXT NOT NULL)`,
+    `CREATE TABLE IF NOT EXISTS money_credit_grants(id TEXT PRIMARY KEY,owner_id TEXT NOT NULL,admin_id TEXT NOT NULL,credits INTEGER NOT NULL CHECK(credits>0),reason TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL)`,
+    `CREATE INDEX IF NOT EXISTS money_credit_grants_owner ON money_credit_grants(owner_id,created_at)`,
+    `CREATE TABLE IF NOT EXISTS money_retired_checkouts(session_id TEXT PRIMARY KEY,state TEXT NOT NULL,checked_at TEXT NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS money_events(id TEXT PRIMARY KEY,created_at TEXT NOT NULL)`,
   ])
     await query(sql);
@@ -36,6 +40,7 @@ export async function migrateMonetization() {
   else if(!(await query("PRAGMA table_info(money_bookings)")).some(c=>c.name==="test_booking"))await query("ALTER TABLE money_bookings ADD COLUMN test_booking INTEGER NOT NULL DEFAULT 0");
   await migrateConnect();
   await migrateAmbassadors();
+  await migratePromotions();
 }
 export async function lock(q: typeof query, owner: string) {
   await q(

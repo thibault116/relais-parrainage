@@ -1,3 +1,5 @@
+import {migrateMemberUI} from "../lib/member-ui/store";
+import {migrateBlog} from "../lib/blog/store";
 import {migrateDiscordAccounts} from '../lib/discord-account/store';
 import {retireOwnerLegacyAccompaniments} from "../lib/legacy-retirement";
 import {withMoneyMode} from "../lib/monetization/mode";
@@ -55,5 +57,7 @@ await migrateDiscordTickets();
   await migrateDiscordCommunity();
   await migrateDiscordAccounts();
   await migratePayoutTests();
+await migrateBlog();
+await migrateMemberUI();
 console.log("Base Relais initialisée.");
 process.exit(0);

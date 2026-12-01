@@ -29,6 +29,7 @@ export type Settings = {
 };
 
 export async function migrateChangelog() {
+  await query("CREATE TABLE IF NOT EXISTS discord_release_deliveries(release_id TEXT PRIMARY KEY,state TEXT NOT NULL,message_id TEXT,created_at TEXT NOT NULL)");
   await query(`CREATE TABLE IF NOT EXISTS discord_changelog_settings (
     id TEXT PRIMARY KEY, baseline_sha TEXT NOT NULL, last_published_sha TEXT,
     auto_enabled INTEGER NOT NULL DEFAULT 0, scan_sha TEXT, scan_after TEXT NOT NULL DEFAULT '',

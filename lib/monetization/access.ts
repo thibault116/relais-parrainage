@@ -1,3 +1,4 @@
+import {blackFridayDeadline} from "./black-friday";
 import {query} from "./db";
 import {isCrmOwner} from "../crm";
 import {canUseFeature} from "../beta";
@@ -13,7 +14,7 @@ export async function commerceActor(u:{id:string;email:string}|null|undefined){
  if(!profile&&!owner)return null;
  return {id:u.id,email:u.email,owner,profile};
 }
-export function allowedPurchase(code:string,owner:boolean){
- return owner ? code===adminCreditOffer.id||rechargeOffers.some(p=>p.id===code) : rechargeOffers.some(p=>p.id===code&&p.season==="launch");
+export function allowedPurchase(code:string,_owner:boolean,now=Date.now()){
+ return (_owner&&code===adminCreditOffer.id)||now<blackFridayDeadline&&rechargeOffers.some(p=>p.id===code&&p.season==="black-friday");
 }
 export async function principalAccount(id:string){const [u]=await query('SELECT id,email FROM "user" WHERE id=$1',[id]);return !!u&&await isCrmOwner({id:String(u.id),email:String(u.email)});}

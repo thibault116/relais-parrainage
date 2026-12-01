@@ -1,3 +1,6 @@
+import {configurePromotionWebhook} from "../promotions/webhook";
+import {requirePromotionActor,promotionActor} from "../promotions/access";
+import {reserve as reservePromo,assertNoFirstReservation,validatedOrder,recordPromoCommission,adjustPromoCommission,closePromoSession,reconcilePromo} from "../promotions/service";
 import {ambassadorTransferEvent} from "../ambassadors/withdrawals";
 import {promoQuote,recordAttribution,validatePromoPayment,recordCommission,adjustCommission} from "../ambassadors/service";
 import {hasCurrentTestCredits,repricedPayment} from "./test-wallet";
@@ -6,7 +9,7 @@ import Stripe from "stripe";
 import { query } from "./db";
 import { isCrmOwner } from "../crm";
 import {commerceActor,allowedPurchase} from "./access";
-import { checkoutOffer, offer, plans, isSubscriptionOffer, currentCheckoutCode } from "./catalog";
+import { adminCreditOffer, checkoutOffer, offer, plans, isSubscriptionOffer, currentCheckoutCode } from "./catalog";
 import { lock, entry, moneyTransaction } from "./store";
 import { stripeBilling, returnUrl } from "./stripe";
 export const objectId = (v: unknown): string =>
@@ -39,7 +42,11 @@ export async function checkout(
   acceptedTermsVersion?: string,
   provider:()=>Stripe=stripeBilling,
   promotionCode?: string,
+  privatePromoCode?:string,
+  expectedPromotion?:{revision:number;paidCents:number},
 ) {
+  if(code===adminCreditOffer.id)await requirePromotionActor(owner);
+  if(privatePromoCode){await requirePromotionActor(owner);if(promotionCode)throw Error("Un seul code promo est autorisé.");}
   const [accountUser]=await query('SELECT id,email FROM "user" WHERE id=$1',[owner]);
   const actor=await commerceActor(accountUser?{id:String(accountUser.id),email:String(accountUser.email)}:null);
   if(!actor||!allowedPurchase(code,actor.owner))throw Error("Offre indisponible pour ce compte.");
@@ -50,6 +57,7 @@ export async function checkout(
   const s = provider(),
     cid = await customer(owner,provider),
     subscription = isSubscriptionOffer(item) ? item : null;
+  if(privatePromoCode){await configurePromotionWebhook(owner,provider);return privateCheckout(owner,code,key,destination,acceptedTermsVersion,provider,cid,privatePromoCode,expectedPromotion);}
   // Keep one pending/active subscription per owner, including concurrent tabs.
   return moneyTransaction(async (q) => {
     await lock(q, owner);
@@ -57,8 +65,8 @@ export async function checkout(
     const prior = (await q("SELECT * FROM money_orders WHERE id=$1", [id]))[0];
     if (prior) {
       if (prior.offer !== code) throw Error("Requête déjà utilisée");
-      const [applied] = await q("SELECT code FROM money_ambassador_orders WHERE order_id=$1", [id]);
-      if (String(applied?.code || "") !== (promotionCode?.trim().toUpperCase() || "")) throw Error("Requête déjà utilisée avec un autre code promotionnel.");
+      const [applied] = await q("SELECT code FROM money_promo_orders WHERE order_id=$1 UNION ALL SELECT code FROM money_ambassador_orders WHERE order_id=$1", [id]);
+      if (String(applied?.code || "") !== ((privatePromoCode||promotionCode)?.trim().toUpperCase() || "")) throw Error("Requête déjà utilisée avec un autre code promotionnel.");
       if (acceptedTermsVersion) {
         const [acceptance] = await q("SELECT version FROM legal_checkout_acceptances WHERE order_id=$1", [id]);
         if (acceptance?.version !== acceptedTermsVersion)
@@ -66,6 +74,7 @@ export async function checkout(
       }
       return (await s.checkout.sessions.retrieve(String(prior.session_id))).url;
     }
+    if(actor.owner&&await promotionActor(owner))await assertNoFirstReservation(q,owner,id);
     const promotion = promotionCode ? await promoQuote(owner,promotionCode,code,q) : null;
     if (acceptedTermsVersion) {
       await q(
@@ -251,7 +260,7 @@ export async function recordRefund(pi: string, amount: number) {
       [refunded, reversed, String(p.id)],
     );
     return true;
-  }).then(async result=>{if(result)await adjustCommission(pi,amount);return result;});
+  }).then(async result=>{if(result){await adjustCommission(pi,amount);await adjustPromoCommission(pi,amount);}return result;});
 }
 export async function reconcileRefund(pi: string,provider:()=>Stripe=stripeBilling) {
   if (!pi) return;
@@ -261,6 +270,7 @@ export async function reconcileRefund(pi: string,provider:()=>Stripe=stripeBilli
   const charge = intent.latest_charge;
   if (charge && typeof charge !== "string") {
     if(charge.amount_refunded)await recordRefund(pi, charge.amount_refunded);
+    if((await query("SELECT p.payment_id FROM money_promo_commissions p JOIN money_ambassador_commissions c ON c.payment_id=p.payment_id WHERE c.payment_intent=$1",[pi])).length)await reconcilePromo(pi,provider);
     if(!billingLive()&&(await query("SELECT payment_id FROM money_ambassador_commissions WHERE payment_intent=$1",[pi])).length){
       let dispute="";
       if(charge.disputed){
@@ -286,6 +296,7 @@ export async function handleEvent(event: Stripe.Event,provider:()=>Stripe=stripe
       "checkout.session.completed",
       "checkout.session.async_payment_succeeded",
       "checkout.session.async_payment_failed",
+      "checkout.session.expired",
     ].includes(event.type)
   ) {
     const session = await s.checkout.sessions.retrieve(
@@ -296,8 +307,8 @@ export async function handleEvent(event: Stripe.Event,provider:()=>Stripe=stripe
     if (owner) {
       const order = (
         await query(
-          "SELECT * FROM money_orders WHERE session_id=$1 AND owner_id=$2",
-          [session.id, owner],
+          "SELECT * FROM money_orders WHERE owner_id=$2 AND (session_id=$1 OR (session_id IS NULL AND id=$3 AND EXISTS(SELECT 1 FROM money_promo_orders p WHERE p.order_id=money_orders.id)))",
+          [session.id, owner,session.client_reference_id||""],
         )
       )[0];
       if (!order) throw Error("Commande locale pas encore disponible");
@@ -306,8 +317,12 @@ export async function handleEvent(event: Stripe.Event,provider:()=>Stripe=stripe
           owner,
           await s.subscriptions.retrieve(objectId(session.subscription)),
         );
+      if(session.payment_status!=="paid"&&event.type==="checkout.session.expired"&&session.status==="expired")await closePromoSession(session);
+      if(session.payment_status!=="paid"&&event.type==="checkout.session.async_payment_failed")await closePromoSession(session);
       if (session.mode === "payment" && session.payment_status === "paid") {
-        const promotion = await validatePromoPayment(String(order.id),session,provider);
+        const privatePromotion=await validatedOrder(String(order.id),session);
+        const promotion = privatePromotion||await validatePromoPayment(String(order.id),session,provider);
+        if(privatePromotion&&!order.session_id)await query("UPDATE money_orders SET session_id=$2 WHERE id=$1 AND session_id IS NULL",[String(order.id),session.id]);
         const item = checkoutOffer(String(order.offer));
         if (
           !item ||
@@ -327,7 +342,8 @@ export async function handleEvent(event: Stripe.Event,provider:()=>Stripe=stripe
           promotion ? Number(promotion.credits) : item.credits,
           invoice?.hosted_invoice_url ?? null,
         );
-        if(promotion) await recordCommission(String(order.id),session.id,objectId(session.payment_intent),event.created);
+        if(privatePromotion)await recordPromoCommission(String(order.id),session.id,objectId(session.payment_intent),event.created);
+        if(promotion&&!privatePromotion) await recordCommission(String(order.id),session.id,objectId(session.payment_intent),event.created);
         await reconcileRefund(objectId(session.payment_intent),provider);
       }
     }
@@ -391,10 +407,11 @@ export async function handleEvent(event: Stripe.Event,provider:()=>Stripe=stripe
     const sub = await s.subscriptions.retrieve(objectId(event.data.object));
     const owner = await ownerOf(objectId(sub.customer));
     if (owner) await syncSubscription(owner, sub);
-  } else if (event.type.startsWith("charge.dispute.") && !billingLive()) {
+  } else if (event.type.startsWith("charge.dispute.")) {
     const dispute = await s.disputes.retrieve(objectId(event.data.object));
-    if(dispute.livemode)throw Error("Contestation réelle refusée");
-    await adjustCommission(objectId(dispute.payment_intent),undefined,dispute.status);
+    if(!!dispute.livemode!==billingLive())throw Error("Mode Stripe incompatible.");
+    if(!billingLive())await adjustCommission(objectId(dispute.payment_intent),undefined,dispute.status);
+    await adjustPromoCommission(objectId(dispute.payment_intent),undefined,dispute.status);
   } else if (event.type === "charge.refunded") {
     const charge = event.data.object as Stripe.Charge;
     const owner = await ownerOf(objectId(charge.customer));
@@ -436,4 +453,22 @@ export async function portal(
       return_url: returnUrl(destination),
     })
   ).url;
+}
+
+async function privateCheckout(owner:string,code:string,key:string,destination:"admin"|"billing"|"credits"|"ambassador",terms:string|undefined,provider:()=>Stripe,cid:string,promoCode:string,expected?:{revision:number;paidCents:number}){
+ const id=`${billingLive()?"live:":""}${owner}:${key}`,item=checkoutOffer(code)!;
+ const snapshot=await moneyTransaction(async q=>{
+  await lock(q,owner);const [old]=await q('SELECT * FROM money_orders WHERE id=$1',[id]);
+  if(old){const [p]=await q('SELECT * FROM money_promo_orders WHERE order_id=$1',[id]);if(!p||old.offer!==code||p.code!==promoCode.trim().toUpperCase()||expected&&(Number(p.code_revision)!==expected.revision||Number(p.paid_cents)!==expected.paidCents))throw Error('Requête déjà utilisée avec une autre offre ou un autre code.');if(terms){const [acceptance]=await q('SELECT version FROM legal_checkout_acceptances WHERE order_id=$1',[id]);if(acceptance?.version!==terms)throw Error('Conditions de paiement incompatibles.');}return{order:old,promo:p};}
+  await assertNoFirstReservation(q,owner,id);const p=await reservePromo(q,owner,id,promoCode,code,provider,expected);
+  const now=new Date().toISOString();await q('INSERT INTO money_orders(id,owner_id,offer,created_at) VALUES($1,$2,$3,$4)',[id,owner,code,now]);
+  if(terms)await q('INSERT INTO legal_checkout_acceptances(order_id,owner_id,version,offer,amount_cents,credits,period,accepted_at) VALUES($1,$2,$3,$4,$5,$6,NULL,$7)',[id,owner,terms,code,p.paidCents,p.credits,now]);
+  const [order]=await q('SELECT * FROM money_orders WHERE id=$1',[id]),[promo]=await q('SELECT * FROM money_promo_orders WHERE order_id=$1',[id]);return{order,promo};
+ });
+ if(snapshot.order.session_id){const session=await provider().checkout.sessions.retrieve(String(snapshot.order.session_id));if(session.status==='expired'){await closePromoSession(session);throw Error('Cette session a expiré. Ferme puis rouvre le paiement.');}return session.url;}
+ const p=snapshot.promo;
+ const session=await provider().checkout.sessions.create({customer:cid,mode:'payment',branding_settings:{display_name:'Mentora'},client_reference_id:id,expires_at:Math.floor(Date.parse(String(snapshot.order.created_at))/1000)+3600,...(p.coupon_id?{discounts:[{coupon:String(p.coupon_id)}]}:{}),line_items:[{quantity:1,price_data:{currency:'eur',unit_amount:Number(p.gross_cents),product_data:{name:`Mentora ${item.name}`}}}],invoice_creation:{enabled:true},success_url:returnUrl(destination),cancel_url:returnUrl(destination)},{idempotencyKey:`checkout:${id}`});
+ if(!!session.livemode!==billingLive())throw Error('Mode Stripe incompatible.');
+ await moneyTransaction(async q=>{await lock(q,owner);await q('UPDATE money_orders SET session_id=$2 WHERE id=$1 AND (session_id IS NULL OR session_id=$2)',[id,session.id]);await q("UPDATE money_promo_orders SET status='pending' WHERE order_id=$1 AND status='reserved'",[id]);});
+ return session.url;
 }

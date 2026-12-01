@@ -48,6 +48,7 @@ export async function saveAmbassador(actor: string, raw: unknown, allowCodeChang
     if (old?.status === "removed") throw Error("Ce statut a été retiré définitivement. Son historique est conservé.");
     if (!allowCodeChange && old && d.code && old.code !== code) throw Error("Le code personnel est immuable ; suspends-le pour le désactiver.");
     if ((await q("SELECT owner_id FROM money_ambassadors WHERE code=$1 AND owner_id<>$2", [code, d.ownerId])).length) throw Error("Ce code est déjà attribué.");
+    if((await q("SELECT code FROM money_promo_names WHERE code=$1",[code])).length)throw Error("Ce code est déjà attribué aux promotions.");
     const chosen=old&&!d.code?String(old.code):code;
     const [reserved]=await q("SELECT owner_id FROM money_ambassador_codes WHERE code=$1",[chosen]);
     if(reserved&&reserved.owner_id!==d.ownerId)throw Error("Ce code est déjà attribué.");
@@ -128,6 +129,7 @@ export async function recordCommission(order: string, payment: string, intent: s
 }
 export async function adjustCommission(intent: string, refund?: number, dispute?: string) {
   if (billingLive()) return;
+  if((await query("SELECT p.payment_id FROM money_promo_commissions p JOIN money_ambassador_commissions c ON c.payment_id=p.payment_id WHERE c.payment_intent=$1",[intent])).length)return;
   return moneyTransaction(async q => {
     const [r] = await q("SELECT * FROM money_ambassador_commissions WHERE payment_intent=$1", [intent]);
     if (!r) return;
@@ -141,10 +143,11 @@ export async function adjustCommission(intent: string, refund?: number, dispute?
   });
 }
 export async function totals(owner: string, q = query, now = new Date().toISOString()) {
-  const [c] = await q("SELECT COALESCE(SUM(net_cents),0) AS total,COALESCE(SUM(CASE WHEN available_at<=$2 AND fraud_hold=0 AND dispute IN ('','won') THEN net_cents ELSE 0 END),0) AS matured,COUNT(*) AS purchases,COALESCE(SUM(gross_cents),0) AS revenue,COALESCE(SUM(paid_cents),0) AS paid_revenue FROM money_ambassador_commissions WHERE owner_id=$1", [owner, now]);
+  const [c] = await q("SELECT COALESCE(SUM(net_cents),0) AS total,COALESCE(SUM(CASE WHEN available_at<=$2 AND fraud_hold=0 AND dispute IN ('','won') AND NOT EXISTS(SELECT 1 FROM money_promo_commissions p WHERE p.payment_id=money_ambassador_commissions.payment_id AND p.status NOT IN('validated','paid')) THEN net_cents ELSE 0 END),0) AS matured,COUNT(*) AS purchases,COALESCE(SUM(gross_cents),0) AS revenue,COALESCE(SUM(paid_cents),0) AS paid_revenue FROM money_ambassador_commissions WHERE owner_id=$1", [owner, now]);
   const [w] = await q("SELECT COALESCE(SUM(CASE WHEN status NOT IN ('refused','canceled') THEN amount_cents ELSE 0 END),0) AS committed,COALESCE(SUM(CASE WHEN status='paid' THEN amount_cents ELSE 0 END),0) AS paid FROM money_ambassador_withdrawals WHERE owner_id=$1", [owner]);
   const [manual]=await q("SELECT COALESCE(SUM(CASE WHEN w.state NOT IN ('refused','canceled') THEN a.amount_cents ELSE 0 END),0) AS committed,COALESCE(SUM(CASE WHEN w.state='paid' THEN a.amount_cents ELSE 0 END),0) AS paid FROM money_wallet_commissions a JOIN money_bank_workflow w ON w.request_id=a.request_id WHERE a.owner_id=$1",[owner]);
-  w.committed=Number(w.committed)+Number(manual.committed);w.paid=Number(w.paid)+Number(manual.paid);
+  const [direct]=await q("SELECT COALESCE(SUM(p.paid_cents),0) AS paid FROM money_promo_commissions p JOIN money_ambassador_commissions c ON c.payment_id=p.payment_id WHERE c.owner_id=$1",[owner]);
+  w.committed=Number(w.committed)+Number(manual.committed)+Number(direct.paid);w.paid=Number(w.paid)+Number(manual.paid)+Number(direct.paid);
   return { purchases: Number(c.purchases), revenue: Number(c.revenue), discounts: Number(c.revenue) - Number(c.paid_revenue), total: Number(c.total), pending: Number(c.total) - Number(c.matured), available: Number(c.matured) - Number(w.committed), withdrawn: Number(w.paid), reserved: Number(w.committed) - Number(w.paid) };
 }
 export async function profitability() {

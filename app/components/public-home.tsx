@@ -1,4 +1,5 @@
 "use client";
+import {BlogHomeSection} from "./blog-home-section";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -533,6 +534,7 @@ export function PublicLanding({
           </div>
         </div>
       </section>
+      <BlogHomeSection commerce={commerce}/>
       <div className="landing-container landing-section" data-landing-reveal>
         <PublicFAQ commerce={commerce} />
       </div>

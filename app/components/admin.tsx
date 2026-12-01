@@ -1,4 +1,9 @@
 "use client";
+import dynamic from "next/dynamic";
+import {useFeature} from "./beta";
+const PromoAffiliations=dynamic(()=>import("./promo-affiliations").then(m=>m.PromoAffiliations),{ssr:false});
+const AdminBlog=dynamic(()=>import("./admin-blog").then(m=>m.AdminBlog),{ssr:false,loading:()=> <p>Ouverture du blog…</p>});
+import {AdminCreditGifts} from "./admin-credit-gifts";
 import { Ambassadors } from "./ambassadors";
 import { t as translateUi, locale } from "@/app/components/language";
 import { AdminWithdrawals } from "./admin-withdrawals";
@@ -74,6 +79,8 @@ export function AdminDashboard({
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [page, setPage] = useState(0);
+  const [giftMember,setGiftMember]=useState<string|null>(null);
+  const promoEnabled=useFeature("promoAffiliations");
   const [ambassadorMember,setAmbassadorMember]=useState("");
   const load = useCallback(async () => {
     setError("");
@@ -122,8 +129,10 @@ export function AdminDashboard({
                   crm: "Mon CRM Vinted",
                   extension: "Extension Vinted",
                   changelog: "Annonces Discord",
+                  blog: "Blog",
                   withdrawals: "Retraits",
                   ambassadors: "Ambassadeurs",
+                  promotions: "Codes promo & Affiliations",
                 }[tab] || "Administration"
               : "Administration",
           )}
@@ -146,7 +155,9 @@ export function AdminDashboard({
               ? [
                   ["withdrawals", "Retraits"],
                   ["ambassadors", "Ambassadeurs"],
+                  ...(promoEnabled?[["promotions","Codes promo & Affiliations"]]:[]),
                   ["changelog", "Annonces Discord"],
+                  ["blog", "Blog"],
                   ["crm", "Mon CRM Vinted"],
                   ["extension", "Extension Vinted"],
                 ]
@@ -179,7 +190,7 @@ export function AdminDashboard({
           </p>
         ),
       )}
-      {tab === "ambassadors" && crmOwner ? <Ambassadors initialMember={ambassadorMember}/> : tab === "tickets" && crmOwner ? (<AdminDiscordTickets />) : tab === "withdrawals" && crmOwner ? (
+      {tab === "promotions"&&crmOwner&&promoEnabled?<PromoAffiliations/>:tab === "blog" && crmOwner ? <AdminBlog/> : tab === "ambassadors" && crmOwner ? <Ambassadors initialMember={ambassadorMember}/> : tab === "tickets" && crmOwner ? (<AdminDiscordTickets />) : tab === "withdrawals" && crmOwner ? (
         <AdminWithdrawals />
       ) : tab === "changelog" && crmOwner ? (
         <AdminChangelog />
@@ -289,6 +300,7 @@ export function AdminDashboard({
           {tab === "accounts" && (
             <>
               <h2>{translateUi("Comptes cr\u00E9\u00E9s")}</h2>
+              {crmOwner&&<><button className="btn secondary" onClick={()=>setGiftMember("")}>Historique des crédits offerts</button>{giftMember!==null&&<AdminCreditGifts key={giftMember} userId={giftMember||undefined} onClose={()=>setGiftMember(null)}/>}</>}
               <div className="admin-table-wrap">
                 <table className="admin-table">
                   <thead>
@@ -303,7 +315,7 @@ export function AdminDashboard({
                   <tbody>
                     {data.accounts.map((a) => (
                       <tr key={a.id}>
-                        <td>{a.name}{crmOwner&&<button onClick={()=>{setAmbassadorMember(a.id);setTab("ambassadors")}}>Activer le statut Ambassadeur</button>}</td>
+                        <td>{a.name}{crmOwner&&<button onClick={()=>setGiftMember(a.id)}>Ajouter des crédits</button>}{crmOwner&&<button onClick={()=>{setAmbassadorMember(a.id);setTab("ambassadors")}}>Activer le statut Ambassadeur</button>}</td>
                         <td>{a.email}</td>
                         <td>{translateUi(date(a.created_at))}</td>
                         <td>

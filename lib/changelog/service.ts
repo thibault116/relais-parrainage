@@ -1,3 +1,4 @@
+import {announcementArrow} from "./emoji";
 import { notificationRoles } from "../discord-community/notifications";
 import { memberRelease } from "../member-release";
 import { query } from "../db";
@@ -69,9 +70,10 @@ export async function preview(id: string) {
   if (!draft) throw new Error("Brouillon introuvable.");
   announcementSchema.parse(draft);
   const roles = await notificationRoles();
+  const bullet=await announcementArrow();
   return {
-    payload: discordPayload(draft.id, draft.title, draft.sections, draft.created_at, roles.updates),
-    characters: description(draft.sections).length,
+    payload: discordPayload(draft.id, draft.title, draft.sections, draft.created_at, roles.updates,bullet),
+    characters: description(draft.sections,bullet).length,
     sent: false,
   };
 }

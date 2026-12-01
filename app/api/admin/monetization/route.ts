@@ -1,3 +1,4 @@
+import {promotionActor} from "@/lib/promotions/access";
 import {liveProviderStatus,completeLiveWebhook} from "@/lib/monetization/live-status";
 import {switchToCredits} from "@/lib/monetization/credit-transition";
 import {payoutRate} from "@/lib/monetization/payout-rate";
@@ -29,11 +30,13 @@ export async function GET(r: Request) {
     return json({
       mode:moneyMode(),
       owner:actor.owner,
+      promoEnabled:await promotionActor(id),
+      privateCreditsEnabled:await promotionActor(id),
       provider,
       salesVersion:salesVersion(),
       readiness:billingLive()?liveReadiness():null,
       plans:[],
-      packs:packs.filter(p=>actor.owner||p.season==="launch"),
+      packs:packs.filter(p=>p.season==="black-friday"),
       comparison:[],
       needsCreditTransition:!!(await query("SELECT subscription_id FROM money_accounts WHERE owner_id=$1 AND subscription_id IS NOT NULL AND status IN ('active','trialing','past_due','unpaid','incomplete')",[id])).length,
       payoutRate: payoutRate(),
@@ -127,6 +130,8 @@ export async function POST(r: Request) {
       return json({ ok: true });
     }
     if (action === "checkout") {
+      if(d.promoCode!==undefined&&!await promotionActor(id))return json({error:"Accès refusé."},403);
+      const expectedPromotion=d.promoCode===undefined?undefined:z.object({revision:z.number().int().positive(),paidCents:z.number().int().min(50)}).parse({revision:d.promoRevision,paidCents:d.promoPaidCents});
       if(billingLive()&&!(await liveProviderStatus())?.ready)return json({error:"Stripe réel n’est pas encore prêt pour l’encaissement."},409);
       if (d.acceptedTermsVersion !== salesVersion())
         return json({ error: "Accepte les conditions de vente avant de continuer." }, 400);
@@ -146,6 +151,10 @@ export async function POST(r: Request) {
             .default("admin")
             .parse(d.returnTo),
           salesVersion(),
+          stripeBilling,
+          undefined,
+          d.promoCode===undefined?undefined:z.string().trim().min(1).max(32).parse(d.promoCode),
+          expectedPromotion,
         ),
       });
     }

@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {OwnerPreviewProvider} from '../app/components/owner-preview';
+import {RolePreviewProvider} from '../app/components/role-preview';
+import {BlackFridayShortcut,blackFridayCreditUrl} from '../app/components/black-friday-shortcut';
+import {DiscordLinkPrompt,DiscordLinkBanner} from '../app/components/discord-link-banner';
+import {BlackFridayOffers} from '../app/components/black-friday-offers';
+import {rechargeOffers} from '../lib/monetization/catalog';
+import {blackFridayRemaining,blackFridayDeadline} from '../lib/monetization/black-friday';
+const render=(owner:string|null,preview:'mentor'|'beginner'|null=null)=>renderToStaticMarkup(<OwnerPreviewProvider initialUserId={owner}><RolePreviewProvider role={preview}><BlackFridayShortcut/><DiscordLinkBanner/></RolePreviewProvider></OwnerPreviewProvider>);
+assert.equal(render(null),'');for(const role of ['mentor','beginner'] as const)assert.equal(render('fixture-owner',role),'');
+const own=render('fixture-owner');assert.equal(own,'');assert(!own.includes('crédits</span>'));assert(blackFridayCreditUrl.includes('creditSeason=black-friday'));assert(!own.includes('discord-link-banner'));
+assert.equal(new URL(blackFridayCreditUrl,'https://example.test').searchParams.get('mobile'),'credits');
+const offers=renderToStaticMarkup(<BlackFridayOffers offers={rechargeOffers.filter(p=>p.season==='black-friday')} onSelect={()=>{}}/>);assert.match(offers,/ÉDITION LIMITÉE/);assert.match(offers,/Les bonus Black Friday/);assert(!offers.includes('<strong>Offre Black Friday</strong>'));assert(!offers.includes('Nos offres les plus avantageuses'));
+const banner=renderToStaticMarkup(<DiscordLinkPrompt joinUrl="https://discord.gg/BgAewxc2ZQ"/>);assert.match(banner,/Associe ton compte Discord/);assert.match(banner,/api\/discord-account\/connect/);assert(!banner.includes('button'));assert(banner.includes('BgAewxc2ZQ'));
+assert.equal(blackFridayRemaining(blackFridayDeadline).expired,true);assert.equal(blackFridayRemaining(blackFridayDeadline-1000).seconds,1);
+console.log('PASS loading-state-safe public countdown/deep link, fixed deadline, single exclusive offer heading, association links and no dismiss control or pre-load banner flash.');

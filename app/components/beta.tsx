@@ -1,4 +1,5 @@
 "use client";
+import {useRolePreview} from "./role-preview";
 import {
   createContext,
   useCallback,
@@ -91,7 +92,8 @@ export function BetaProvider({ children }: { children: React.ReactNode }) {
 export const useBeta = () => useContext(BetaContext);
 export function useFeature(feature: string) {
   const beta = useBeta();
-  return !beta.loading && featureAvailable(feature, beta.enabled);
+  const preview=useRolePreview();
+  return !beta.loading && featureAvailable(feature, preview?false:beta.enabled);
 }
 export function BetaSettings() {
   const { enabled, loading, error: loadError, setEnabled } = useBeta();

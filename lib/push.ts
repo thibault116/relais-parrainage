@@ -1,3 +1,5 @@
+import {withMoneyMode} from "./monetization/mode";
+import {giftNotification} from "./monetization/credit-gifts";
 import {query as moneyQuery} from "./monetization/db";
 import { canUseFeature } from "./beta";
 import { privateAllowed } from "./mobile-space";
@@ -160,6 +162,10 @@ export const preview = (value: unknown, limit = 150) => {
 };
 export async function pushContent(job: Record<string, unknown>) {
   const kind = String(job.kind);
+  if(kind==="credit_gift_live"||kind==="credit_gift_test"){
+    const [gift]=await withMoneyMode(kind.endsWith("live")?"live":"test",()=>moneyQuery("SELECT credits,reason FROM money_credit_grants WHERE id=$1 AND owner_id=$2",[String(job.event_id),String(job.user_id)]));
+    return gift?giftNotification(Number(gift.credits),String(gift.reason)):{title:"Mentora",body:"Consulte ton solde de crédits."};
+  }
   if(kind==="service_message"){
     const [m]=await moneyQuery("SELECT kind,body FROM money_service_messages WHERE id=$1",[String(job.event_id)]);
     const titles:Record<string,string>={request:"Nouvelle demande",accepted:"Demande acceptée",completion:"Prestation terminée ?",confirmation:"Prestation mise à jour",text:"Nouveau message",decline:"Demande refusée",cancel:"Demande annulée",refund:"Crédits restitués"};
@@ -268,6 +274,7 @@ export async function enqueuePush(
   }
 }
 export async function stillRelevant(job: Record<string, unknown>) {
+  if(job.kind==="credit_gift_live"||job.kind==="credit_gift_test")return withMoneyMode(String(job.kind).endsWith("live")?"live":"test",async()=>!!(await moneyQuery("SELECT g.id FROM money_credit_grants g JOIN \"user\" u ON u.id=g.owner_id WHERE g.id=$1 AND g.owner_id=$2 AND NOT EXISTS(SELECT 1 FROM profile_blocks b WHERE b.user_id=g.owner_id)",[String(job.event_id),String(job.user_id)])).length);
   if(job.kind==="service_message"){
     const [m]=await moneyQuery("SELECT b.owner_id,s.owner_id AS mentor,m.role FROM money_service_messages m JOIN money_bookings b ON b.id=m.booking_id JOIN money_services s ON s.id=b.service_id WHERE m.id=$1 AND (b.owner_id=$2 OR s.owner_id=$2) AND NOT EXISTS(SELECT 1 FROM profile_blocks p WHERE p.user_id IN(b.owner_id,s.owner_id))",[String(job.event_id),String(job.user_id)]);
     return !!m && (m.role==="buyer"?m.mentor:m.owner_id)===job.user_id;

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import {useRolePreview} from "./role-preview";
 import { authClient } from "@/lib/auth-client";
 
 const OwnerPreviewContext = createContext(false);
@@ -35,4 +36,4 @@ export function OwnerPreviewProvider({ initialUserId, children }: {
   return <OwnerPreviewContext.Provider value={enabled}>{children}</OwnerPreviewContext.Provider>;
 }
 
-export const useOwnerPreview = () => useContext(OwnerPreviewContext);
+export const useOwnerPreview = () => {const owner=useContext(OwnerPreviewContext);const preview=useRolePreview();return owner&&!preview;};

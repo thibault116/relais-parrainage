@@ -1203,3 +1203,9 @@
     padding: 1px 5px;
   }
 }
+
+/* Public blog link follows the existing header buttons on desktop and mobile. */
+.header nav .public-blog-link{font-size:13px;font-weight:550;color:var(--muted);position:relative;padding:30px 0;text-decoration:none;line-height:inherit}
+.header nav .public-blog-link:hover,.header nav .public-blog-link:focus-visible{color:var(--purple)}
+@media(max-width:1100px){.header nav .public-blog-link{font-size:11px}}
+@media(max-width:800px){.header nav.open .public-blog-link{padding:12px;width:100%;min-height:44px;display:flex;align-items:center;justify-content:center}}

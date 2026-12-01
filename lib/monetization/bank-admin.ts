@@ -1,3 +1,6 @@
+import type Stripe from "stripe";
+import {stripeBilling} from "./stripe";
+import {reconcilePromo} from "../promotions/service";
 import {totals as ambassadorTotals} from "../ambassadors/service";
 import {createHash} from "node:crypto";
 import {z} from "zod";
@@ -36,8 +39,9 @@ export const bankDecisionSchema=z.object({
   if(v.action==="paid"&&(!v.reference||!v.confirmed))ctx.addIssue({code:"custom",message:"Référence et confirmation requises."});
   if(v.action==="refused"&&v.reason.length<3)ctx.addIssue({code:"custom",message:"Motif requis."});
 });
-export async function decideBankTransfer(actor:Actor,input:unknown) {
+export async function decideBankTransfer(actor:Actor,input:unknown,provider:()=>Stripe=stripeBilling) {
   await authorize(actor);const d=bankDecisionSchema.parse(input),requestKey=`decision:${actor.id}:${d.key}`;
+  if(d.action==='paid')for(const c of await query('SELECT c.payment_intent FROM money_wallet_commissions a JOIN money_promo_commissions p ON p.payment_id=a.payment_id JOIN money_ambassador_commissions c ON c.payment_id=p.payment_id WHERE a.request_id=$1',[d.id]))await reconcilePromo(String(c.payment_intent),provider);
   return moneyTransaction(async q=>{
     const initial=(await q<Row>(select+" WHERE r.id=$1",[d.id]))[0];if(!initial)throw Error("Demande introuvable.");
     await lock(q,initial.owner_id);

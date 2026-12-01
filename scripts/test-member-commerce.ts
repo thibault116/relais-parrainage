@@ -41,8 +41,8 @@ try{
  const req=(u:typeof buyer,body:unknown,path=url,origin="http://localhost:3000")=>new Request(path,{method:"POST",headers:{cookie:u.cookie,origin,"Content-Type":"application/json"},body:JSON.stringify(body)});
  const read=(u:typeof buyer,path=url)=>new Request(path,{headers:{cookie:u.cookie}});
  assert(await commerceActor(buyer));assert.equal(await withMoneyMode("test",()=>commerceActor(buyer)),null);
- const offers=await(await offersGET(read(buyer,"http://localhost:3000/api/offers"))).json();assert.equal(offers.offers.length,4);assert(offers.offers.every((o:any)=>o.season==="launch"));assert.deepEqual(offers.seasons.map((s:any)=>s.id),["launch"]);
- for(const code of [adminCreditOffer.id,"credits-v3-black-friday-510","credits-v3-standard-500"]){assert(!allowedPurchase(code,false));await assert.rejects(()=>checkout(buyer.id,code,crypto.randomUUID()),/indisponible/);}
+ const offers=await(await offersGET(read(buyer,"http://localhost:3000/api/offers"))).json();assert.equal(offers.offers.length,4);assert(offers.offers.every((o:any)=>o.season==="black-friday"));assert.deepEqual(offers.seasons.map((s:any)=>s.id),["black-friday"]);
+ for(const code of [adminCreditOffer.id,"credits-v3-black-friday-510","credits-v3-standard-500"]){assert(!allowedPurchase(code,false));await assert.rejects(()=>checkout(buyer.id,code,crypto.randomUUID()),/indisponible|Accès/);}
  assert(allowedPurchase(adminCreditOffer.id,true));
  const data={title:"Audit dressing",description:"Analyse des annonces et conseils personnalisés.",category:"Autre",duration:0,calls:0,followup:"",availability:"À convenir",credits:100,capacity:1,published:true};
 
@@ -82,16 +82,21 @@ try{
  // Principal live self-tests can complete; no withdrawable gain, including historic self bookings.
  const ownService=await saveService(admin.id,data);await entry(query,admin.id,10000,"Fixture","fixture-admin");const self=await book(admin.id,ownService,crypto.randomUUID(),"","À convenir");await bookingAction(admin.id,self,"accept");await bookingAction(admin.id,self,"complete");await confirmService(admin.id,self,1,true);assert.equal((await query(eligibleSql,[admin.id])).length,0);assert.equal((await manualBankOverview(admin.id)).availableCents,0);
  await assert.rejects(()=>book(mentor.id,service,crypto.randomUUID(),"","À convenir"),/propre/);
- // Stripe driver is an in-memory test double: no network, no real charge.
- let session:any;let calls=0;
- const stripe={customers:{create:async()=>({id:"cus_fixture",livemode:true})},checkout:{sessions:{create:async(d:any)=>{calls++;session={id:"cs_fixture",livemode:true,customer:"cus_fixture",currency:"eur",mode:"payment",payment_status:"unpaid",amount_total:d.line_items[0].price_data.unit_amount,url:"https://checkout.stripe.com/fixture",invoice:null,payment_intent:"pi_fixture"};return session;},retrieve:async()=>session}},paymentIntents:{retrieve:async()=>({latest_charge:null})}} as unknown as Stripe;
- const provider=()=>stripe;const orderKey=crypto.randomUUID();await checkout(buyer.id,"credits-v3-launch-500",orderKey,"credits","2026-11-10.1",provider);await checkout(buyer.id,"credits-v3-launch-500",orderKey,"credits","2026-11-10.1",provider);assert.equal(calls,1);
- const start=await balance(query,buyer.id);const event=(n:string)=>({id:n,type:"checkout.session.completed",livemode:true,data:{object:{id:"cs_fixture"}}}) as Stripe.Event;
- await handleEvent(event("evt_unpaid"),provider);assert.equal(await balance(query,buyer.id),start);
- session.payment_status="paid";await handleEvent(event("evt_paid"),provider);await handleEvent(event("evt_paid_duplicate"),provider);assert.equal(await balance(query,buyer.id),start+500);
- await recordRefund("pi_fixture",999);await recordRefund("pi_fixture",999);assert.equal(await balance(query,buyer.id),start);
+ // Each BF checkout uses an in-memory Stripe driver; all base + bonus credits must arrive once.
+ for(const pack of (await import("../lib/monetization/catalog")).rechargeOffers.filter(p=>p.season==="black-friday")){
+  let session:any;let calls=0;let captured:any;
+  const suffix=String(pack.credits),customerId="cus_bf_"+suffix;
+  await query("UPDATE money_accounts SET customer_id=NULL WHERE owner_id=$1",[buyer.id]);
+  const stripe={customers:{create:async()=>({id:customerId,livemode:true})},checkout:{sessions:{create:async(d:any)=>{calls++;captured=d;session={id:"cs_bf_"+suffix,livemode:true,customer:customerId,currency:"eur",mode:"payment",payment_status:"unpaid",amount_total:d.line_items[0].price_data.unit_amount,url:"https://checkout.stripe.com/fixture",invoice:null,payment_intent:"pi_bf_"+suffix};return session;},retrieve:async()=>session}},paymentIntents:{retrieve:async()=>({latest_charge:null})}} as unknown as Stripe;
+  const provider=()=>stripe,key=crypto.randomUUID();await checkout(buyer.id,pack.id,key,"credits","2026-11-10.1",provider);await checkout(buyer.id,pack.id,key,"credits","2026-11-10.1",provider);assert.equal(calls,1);assert.equal(captured.line_items[0].price_data.unit_amount,pack.cents);
+  const start=await balance(query,buyer.id);const event=(n:string)=>({id:n+suffix,type:"checkout.session.completed",livemode:true,data:{object:{id:session.id}}}) as Stripe.Event;
+  await handleEvent(event("evt_unpaid"),provider);assert.equal(await balance(query,buyer.id),start);
+  session.payment_status="paid";await handleEvent(event("evt_paid"),provider);await handleEvent(event("evt_paid_duplicate"),provider);assert.equal(await balance(query,buyer.id),start+pack.purchasedCredits+pack.bonusCredits);
+  const [payment]=await query("SELECT credits FROM money_payments WHERE id=$1",[session.id]);assert.equal(Number(payment.credits),pack.credits);
+  await recordRefund(session.payment_intent,pack.cents);await recordRefund(session.payment_intent,pack.cents);assert.equal(await balance(query,buyer.id),start);
+ }
  for(const role of [true,false]){const menu=workspaceGroups(role,false,false,false);assert.equal(menu[0].title,"Général");assert(menu[0].items.some(i=>i.screen==="credits"));assert(menu[0].items.some(i=>i.screen==="edit"));assert(!menu[0].items.some(i=>["pairs","tasks","notes"].includes(i.screen)));assert.equal(menu[0].items.some(i=>i.screen==="payouts"),role);assert(!menu.some(g=>g.title==="Administration"));}
- console.log("PASS public launch-only offers, server guards, member roles and participant isolation");
+ console.log("PASS public BF-only offers, server guards, member roles and participant isolation");
  console.log("PASS reservation idempotency, capacity, decline/restoration, two-party completion and stale confirmations");
  console.log("PASS admin live self-tests allowed, earnings excluded, withdrawal allocations prevent duplicates");
  console.log("PASS mocked Stripe checkout, unpaid event ignored, paid credits once, full refund once; no external payment");

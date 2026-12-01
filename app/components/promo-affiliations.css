@@ -1,0 +1,233 @@
+.promo-admin {
+  --promo-panel: var(--panel, #181321);
+  --promo-border: var(--border, #ffffff20);
+  color: inherit;
+  max-width: 1180px;
+  margin: auto;
+}
+.promo-heading,
+.promo-card header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.promo-heading h2 {
+  font-size: clamp(24px, 4vw, 34px);
+  margin: 6px 0 22px;
+}
+.promo-heading > div > span {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: #b582ff;
+}
+.promo-tabs,
+.promo-actions,
+.promo-member-results {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.promo-admin button,
+.promo-heading a {
+  border: 1px solid var(--promo-border);
+  background: var(--promo-panel);
+  color: inherit;
+  border-radius: 12px;
+  min-height: 42px;
+  padding: 9px 14px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+}
+.promo-tabs button[aria-pressed="true"],
+.promo-admin .commerce-primary {
+  background: #8038ca;
+  color: white;
+}
+.promo-admin button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.promo-card {
+  background: var(--promo-panel);
+  border: 1px solid var(--promo-border);
+  border-radius: 20px;
+  padding: 22px;
+  margin: 16px 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.promo-card h3 {
+  margin: 0 0 14px;
+}
+.promo-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.promo-admin label {
+  display: grid;
+  gap: 7px;
+  font-size: 14px;
+  margin: 12px 0;
+}
+.promo-admin input:not([type="checkbox"]),
+.promo-admin select {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  border: 1px solid var(--promo-border);
+  color: inherit;
+  border-radius: 10px;
+  padding: 12px;
+  font: inherit;
+}
+.promo-admin .promo-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.promo-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: #9333ea;
+}
+.promo-muted,
+.promo-admin small {
+  color: var(--muted, #9e93b0);
+  font-size: 13px;
+}
+.promo-card code {
+  font-size: 20px;
+  font-weight: 700;
+  color: #b582ff;
+}
+.promo-codes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.promo-codes .promo-card {
+  margin: 0;
+}
+.promo-config {
+  display: flex;
+  align-items: end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.promo-config label {
+  max-width: 260px;
+}
+.promo-config small {
+  flex-basis: 100%;
+}
+.promo-metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.promo-metrics .promo-card {
+  display: grid;
+  gap: 10px;
+}
+.promo-metrics strong {
+  font-size: 24px;
+}
+.promo-metrics span {
+  font-size: 13px;
+  color: var(--muted, #9e93b0);
+}
+.promo-amounts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 18px 0;
+}
+.promo-amounts span {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+}
+.promo-amounts b {
+  font-size: 18px;
+}
+.promo-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 240;
+  background: #05020bcc;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.promo-modal > .promo-card {
+  width: min(500px, 100%);
+  background: var(--panel, #181321);
+}
+.promo-checkout {
+  padding: 14px 0;
+  border-top: 1px solid #a778dd33;
+  border-bottom: 1px solid #a778dd33;
+  margin: 16px 0;
+}
+.promo-checkout label {
+  display: grid;
+  gap: 8px;
+}
+.promo-checkout input {
+  max-width: 100%;
+  border: 1px solid #a778dd55;
+  border-radius: 12px;
+  padding: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.promo-checkout > button {
+  margin-top: 10px;
+  min-height: 42px;
+}
+.promo-checkout p {
+  font-size: 14px;
+}
+.promo-checkout s {
+  opacity: 0.6;
+  margin-right: 8px;
+}
+.promo-checkout strong {
+  color: #b582ff;
+}
+@media (max-width: 700px) {
+  .promo-form-grid,
+  .promo-codes {
+    grid-template-columns: 1fr;
+  }
+  .promo-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .promo-amounts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .promo-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0;
+  }
+  .promo-card {
+    padding: 18px;
+  }
+  .promo-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .promo-tabs button {
+    white-space: nowrap;
+  }
+  .promo-modal {
+    align-items: center;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}

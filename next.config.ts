@@ -1,3 +1,4 @@
+import { withWorkflow } from "workflow/next";
 import type { NextConfig } from "next";
 const config: NextConfig = {
   devIndicators: false,
@@ -13,7 +14,7 @@ const config: NextConfig = {
   },
   serverExternalPackages: ["pg"],
   async redirects() {
-    return ["relais-parrainage\\.vercel\\.app"].map(host => ({
+    return ["relais-parrainage\\.vercel\\.app"].map((host) => ({
       source: "/:path((?!api/).*)",
       has: [{ type: "host" as const, value: host }],
       destination: "https://www.mentora-resell.app/:path*",
@@ -55,4 +56,4 @@ const config: NextConfig = {
     ];
   },
 };
-export default config;
+export default withWorkflow(config);

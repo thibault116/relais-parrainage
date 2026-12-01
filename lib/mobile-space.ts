@@ -1,3 +1,4 @@
+import {giftNotices} from "./monetization/credit-gifts";
 import {query as moneyQuery} from "./monetization/db";
 import { randomUUID, createHash } from "node:crypto";
 import { query, inTransaction } from "./db";
@@ -251,7 +252,7 @@ export async function mobileNotices(userId: string) {
       )
     ).map((r) => String(r.notice_id)),
   );
-  return notices
+  return [...notices,...await giftNotices(userId)]
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 80)
     .map((n) => ({ ...n, read: reads.has(n.id) }));

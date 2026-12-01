@@ -1,12 +1,11 @@
 export const memberRelease = {
-  id: "2026-11-26-prestations-gratuites",
+  id: "2026-12-01-blog-accueil",
   discordAudience: "public",
-  title: "Les prestations gratuites arrivent",
+  title: "Le blog rejoint l’accueil Mentora",
   notes: [
-    "Nouveauté : les parrains peuvent proposer une prestation gratuite en choisissant 0 crédit.",
-    "Les membres peuvent demander ces prestations sans crédits, avec le même suivi et la confirmation de fin par les deux participants.",
+    "Les articles du blog se découvrent directement en faisant défiler l’accueil, avec les mêmes couleurs que Mentora.",
   ],
-  guideUrl: "/?mobile=marketplace#workspace",
-  guideLabel: "Découvrir les prestations",
+  guideUrl: "/#blog",
+  guideLabel: "Découvrir le blog",
 };
 export const retiredMemberReleaseIds = [] as string[];

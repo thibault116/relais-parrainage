@@ -77,7 +77,7 @@ export function MemberSettings({
           {[
             ["general", "Général"],
             ["security", "Sécurité"],
-            ...(ownerPreview&&discordFeature?[["discord","Compte Discord"]]:[]),
+            ...(discordFeature?[["discord","Compte Discord"]]:[]),
             ["notifications", "Notifications"],
             ["menus", "Menus et aide"],
             ...(administration ? [["administration", "Administration"]] : []),

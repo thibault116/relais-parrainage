@@ -1,3 +1,4 @@
+import {announcementArrow} from "./emoji";
 import { notificationRoles } from "../discord-community/notifications";
 import { z } from "zod";
 import { discordPayload, announcementSchema } from "./shared";
@@ -62,11 +63,15 @@ export async function deliverDraft(id: string, revision: number, automatic = fal
   const url = webhookUrl();
   url.searchParams.set("wait", "true");
   const roles = await notificationRoles(true);
+  const bullet=await announcementArrow();
+  const source=await getDraft(id);
+  if(!source||source.revision!==revision)throw Error("Le brouillon a changé. Actualise avant de publier.");
+  const payload=discordPayload(source.id,source.title,source.sections,source.created_at,roles.updates,bullet);
   const draft = await claimSend(id, revision, automatic);
   try {
     const response = await transport(url, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(discordPayload(draft.id, draft.title, draft.sections, draft.created_at, roles.updates)),
+      body: JSON.stringify(payload),
       signal: AbortSignal.timeout(12000), redirect: "error",
     });
     if (!response.ok) {

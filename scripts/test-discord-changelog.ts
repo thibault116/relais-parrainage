@@ -67,6 +67,7 @@ globalThis.fetch = async (input, options) => {
     environment: "production",
   });
   if (url.hostname === "discord.com") {
+    if (url.pathname===`/api/v10/guilds/${guild}/emojis`) return Response.json([{id:"999999999999999999",name:"fleche_droite",animated:true,available:true}]);
     if (url.pathname===`/api/v10/guilds/${guild}/roles`) return Response.json([updates,announcements].map(id=>({id,permissions:"0",mentionable,managed:false})));
     if (url.pathname.startsWith(`/api/v10/guilds/${guild}/roles/`)) { assert.equal(options?.method,"PATCH");assert.deepEqual(JSON.parse(String(options?.body)),{mentionable:true});mentionable=true;return Response.json({mentionable:true}); }
     return localDelivery(input, options);
@@ -116,7 +117,7 @@ try {
   await query("UPDATE discord_community_panels SET details=$1 WHERE kind='roles'",[JSON.stringify({updates,announcements})]);
   assert.equal(test.sent, false);
   assert.equal(sent, 0);
-  assert.equal(test.characters, description(draft.sections).length);
+  assert.equal(test.characters, description(draft.sections,"<a:fleche_droite:999999999999999999>").length);
   assert(!announcementSchema.safeParse({ title: "Trop long", sections: { nouveautés: ["x".repeat(2100)], améliorations: [], corrections: [] } }).success);
   const simultaneous = await Promise.allSettled([
     deliverDraft(draft.id, draft.revision, false, localDelivery),

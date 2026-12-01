@@ -8,3 +8,7 @@ node_modules/
 
 # Guides admin : sources locales, jamais publiées en clair
 content/guides/
+/.swc
+
+# Also ignore a linked dependency directory in isolated worktrees
+/node_modules

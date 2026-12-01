@@ -57,7 +57,7 @@ export const legacyV2Packs = [
   },
 ];
 export type CreditSeason = "launch" | "black-friday" | "standard";
-export const defaultCreditSeason:CreditSeason="launch";
+export const defaultCreditSeason:CreditSeason="black-friday";
 export const creditSeasons: {
   id: CreditSeason;
   label: string;
@@ -67,6 +67,7 @@ export const creditSeasons: {
   { id: "black-friday", label: "Black Friday", title: "Black Friday" },
   { id: "standard", label: "Tarifs définitifs", title: "Les crédits Mentora" },
 ];
+const legacyBlackFridayOffers=[510,1050,2150,4900].map((credits,i)=>({id:`credits-v3-black-friday-${credits}`,name:["Découverte","Essentiel","Avancé","Maxi"][i],credits,cents:[890,1790,3590,8090][i]}));
 const rechargeNames = ["Découverte", "Essentiel", "Avancé", "Maxi"];
 const rechargeTags = [
   "Pour tester",
@@ -77,17 +78,17 @@ const rechargeTags = [
 export const rechargeOffers = creditSeasons.flatMap((season) => {
   const credits =
     season.id === "black-friday"
-      ? [510, 1050, 2150, 4900]
+      ? [800, 1500, 3000, 6500]
       : [500, 1020, 2100, 4870];
   const prices =
     season.id === "launch"
       ? [999, 1999, 3999, 8999]
       : season.id === "black-friday"
-        ? [890, 1790, 3590, 8090]
+        ? [999, 1999, 3999, 8999]
         : [1049, 2099, 4299, 9999];
-  const bonus = season.id === "black-friday" ? [10, 30, 50, 100] : [0, 0, 0, 0];
+  const bonus = season.id === "black-friday" ? [300, 500, 900, 1630] : [0, 0, 0, 0];
   return credits.map((amount, i) => ({
-    id: `credits-v3-${season.id}-${amount}`,
+    id: `credits-${season.id==="black-friday"?"v4":"v3"}-${season.id}-${amount}`,
     season: season.id,
     name: rechargeNames[i],
     tag: rechargeTags[i],
@@ -207,7 +208,7 @@ export function checkoutOffer(
   }
   return annual
     ? null
-    : [...rechargeOffers, ...legacyV2Packs, ...legacyPacks].find(
+    : [...rechargeOffers, ...legacyBlackFridayOffers, ...legacyV2Packs, ...legacyPacks].find(
         (p) => p.id === code,
       );
 }

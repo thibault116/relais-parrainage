@@ -1,3 +1,5 @@
+import {dispatchNewsletter} from "@/lib/blog/newsletter-dispatch";
+import { repairBlogSchedules } from "@/lib/blog/scheduler";
 import { automaticProductionCheck } from "@/lib/changelog/service";
 import { runLegalMailWorker } from "@/lib/legal-requests";
 import { runNotificationWorker } from "@/lib/notification-worker";
@@ -20,7 +22,12 @@ function authorized(request: Request) {
 export async function GET(request: Request) {
   if (!authorized(request)) return json({ error: "Non autorisé." }, 401);
   try {
-    const [notifications] = await Promise.all([runNotificationWorker(), runLegalMailWorker()]);
+    const [notifications] = await Promise.all([
+      runNotificationWorker(),
+      runLegalMailWorker(),
+      repairBlogSchedules(),
+    ]);
+    await dispatchNewsletter();
     await automaticProductionCheck();
     return json(notifications);
   } catch {

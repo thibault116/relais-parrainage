@@ -4,6 +4,7 @@ import { ArrowUpRight, LogOut, Search, Menu } from "lucide-react";
 import { useNavigationIndicator } from "./motion-system";
 import { CommunityBadge } from "./community";
 import { t } from "./language";
+import {BlackFridayShortcut} from "./black-friday-shortcut";
 import { OwnerPlanBadge } from "./owner-billing";
 import { useFeature } from "./beta";
 import { BrandLogo } from "./brand-logo";
@@ -84,7 +85,7 @@ export function WorkspaceNav({
           {t("mentora")}
           <span className="brand-dot">.</span>
         </a>
-        <OwnerPlanBadge enabled={owner} />
+        <BlackFridayShortcut/>
       </div>
       <label className="workspace-search">
         <Search size={16} aria-hidden="true" />
@@ -124,6 +125,7 @@ export function WorkspaceNav({
                     <span>{t(item.label)}</span>
                   </>
                 );
+                if(item.href)return <a key={item.label} href={item.href}>{content}</a>;
                 if (item.external)
                   return (
                     <a

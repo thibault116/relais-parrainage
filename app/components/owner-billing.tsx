@@ -1,11 +1,13 @@
 "use client";
+import {useRolePreview} from "./role-preview";
 import { useEffect, useState } from "react";
 export function useOwnerBilling(enabled: boolean) {
+  const preview=useRolePreview();
   const [data, setData] = useState<{ plan: string; balance: number } | null>(
     null,
   );
   useEffect(() => {
-    if (!enabled) {
+    if (!enabled || preview) {
       setData(null);
       return;
     }
@@ -26,7 +28,7 @@ export function useOwnerBilling(enabled: boolean) {
       window.removeEventListener("focus", load);
       window.removeEventListener("mentora-billing-updated", load);
     };
-  }, [enabled]);
-  return enabled ? data : null;
+  }, [enabled,preview]);
+  return enabled ? preview ? {plan:"credits",balance:0} : data : null;
 }
 export function OwnerPlanBadge({enabled}:{enabled:boolean}){const d=useOwnerBilling(enabled);return d?<span className="owner-plan-badge">{d.balance.toLocaleString("fr-FR")} crédits</span>:null;}

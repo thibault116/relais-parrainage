@@ -1,4 +1,5 @@
 "use client";
+import {CurrentReleaseAnnouncement} from "./current-release-announcement";
 
 import { useCallback, useEffect, useState } from "react";
 import type { Draft, Settings } from "@/lib/changelog/store";
@@ -101,6 +102,7 @@ export function AdminChangelog() {
 
   return (
     <section className="changelog-admin">
+      <CurrentReleaseAnnouncement/>
       <p>Prépare les annonces membres, vérifie l’aperçu puis publie dans le salon Discord configuré.</p>
       {error && <p className="error" role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}

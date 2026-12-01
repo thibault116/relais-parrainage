@@ -1,10 +1,17 @@
 "use client";
 import Link from "next/link";
+import "./components/premium-workspace.css";
+import dynamic from "next/dynamic";
+import type {MemberUIState} from "./components/premium-workspace";
+const PremiumWorkspace=dynamic(()=>import("./components/premium-workspace").then(m=>m.PremiumWorkspace),{ssr:false,loading:()=> <div className="premium-loading" role="status" aria-label="Chargement de ton espace"><div className="premium-skeleton short"/><div className="premium-skeleton"/></div>});
+import {BlackFridayShortcut} from "./components/black-friday-shortcut";
+import {DiscordLinkBanner} from "./components/discord-link-banner";
 import {useMemberProfiles} from "./components/member-profiles-release";
 import {currentProfileSections} from "@/lib/profile-modern";
 import {MentorProfileCard} from "./components/mentor-profile";
 import {useScreenMotion} from "./components/motion-system";
 import { PrivateServiceCatalog, PrivateServiceRequests } from "./components/private-services";
+import {RolePreviewProvider,previewMember} from "./components/role-preview";
 import { useOwnerPreview } from "./components/owner-preview";
 import { PricingPreview } from "./components/pricing-preview";
 import { LegalLinks } from "./components/legal-links";
@@ -148,8 +155,10 @@ import {
 } from "./components/workspace-destinations";
 export default function App() {
   const ownerPreview = useOwnerPreview();
+  const memberUIFeature = useFeature("memberUiV2");
   const { discordUrl: DISCORD_GROUP } = usePlatformSettings();
   const [requestedView, setView] = useState<View>("home");
+  const [publicBlogAnchor,setPublicBlogAnchor]=useState(false);
   const [mobile, setMobile] = useState(false);
   const [phoneLayout, setPhoneLayout] = useState(false);
   useEffect(() => {
@@ -161,6 +170,10 @@ export default function App() {
   }, []);
   const { data: session, isPending } = authClient.useSession();
   const [moderator, setModerator] = useState(false);
+  const [memberUI,setMemberUI]=useState<MemberUIState|null>(null);
+  useEffect(()=>{setMemberUI(null);if(!session?.user.id)return;const abort=new AbortController();fetch("/api/member-ui",{cache:"no-store",signal:abort.signal}).then(async r=>{if(r.ok){const d=await r.json();if(!abort.signal.aborted&&d.userId===session.user.id)setMemberUI(d);}}).catch(()=>{});return()=>abort.abort();},[session?.user.id,memberUIFeature]);
+  const toggleMemberUI=useCallback(async()=>{if(!memberUI)return;const r=await fetch("/api/member-ui",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({enabled:!memberUI.enabled})});if(!r.ok)throw Error("Changement impossible.");setMemberUI(await r.json());setPreviewRole(null);},[memberUI]);
+
   const [previewRole, setPreviewRole] = useState<"mentor" | "beginner" | null>(
     null,
   );
@@ -169,7 +182,7 @@ export default function App() {
   const owner = showAdmin &&
     session?.user.email.toLowerCase() === "thibault.cordiez@hotmail.com";
   const [moderationBlock, setModerationBlock] = useState<string | null>(null);
-  const pricingPreview = ownerPreview && owner;
+  const pricingPreview = false; // Legacy pricing URLs return to the homepage; credit purchases stay in the member space.
   const publicView = ["home", "guide", "faq", "help", "pricing"].includes(requestedView);
   const view: View = publicView
     ? requestedView === "pricing" && !pricingPreview ? "home" : requestedView
@@ -195,12 +208,12 @@ export default function App() {
       ? showAdmin
         ? ["directory", "profile", "moderation", "help"]
         : ["directory", "profile", "help"]
-      : pricingPreview ? ["home", "guide", "faq", "help", "pricing"] : ["home", "guide", "faq", "help"];
+      : ["home", "guide", "faq", "help"];
   const [requiresQuestionnaire, setRequiresQuestionnaire] = useState(false);
   const [profileChecked, setProfileChecked] = useState(false);
   const [savedProfile, setProfile] = useState<Profile | null>(null);
   const profile =
-    savedProfile && preview ? { ...savedProfile, role: preview } : savedProfile;
+    preview ? previewMember(preview) : savedProfile;
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState("");
   const [authMode, setAuthMode] = useState<"login" | "signup" | null>(null);
@@ -238,6 +251,7 @@ export default function App() {
     view;
   const motionMain=useRef<HTMLElement>(null);useScreenMotion(motionMain,`${view}:${activeDesktopScreen}:${profileTab}:${settingsSection}:${adminTab}`,view==="community");
   const openDesktop = useCallback((item: WorkspaceTarget, params: Record<string, string> = {}) => {
+    if(item.href){window.location.assign(item.href);return;}
     const screen = memberScreen(item.screen, params.services);
     const route = workspaceRoutes[screen];
     const next = (route?.[0] || (screen === "community" || screen === "menu" ? screen : "workspace")) as View;
@@ -317,6 +331,7 @@ export default function App() {
   useEffect(() => {
     const read = () => {
       const fragment = window.location.hash.slice(1);
+      setPublicBlogAnchor(fragment==="blog");
       const hash = fragment === "tarifs" ? "pricing" : fragment;
       const params = new URLSearchParams(window.location.search);
       const screen = memberScreen(params.get("mobile") || "", params.get("services") || "");
@@ -334,7 +349,7 @@ export default function App() {
       const section = params.get("settingsSection") || "general";
       setSettingsSection(["general", "security", "notifications", "verification", "discord"].includes(section) ? section : "general");
       const admin = params.get("adminTab");
-      if (admin && ["overview", "accounts", "verification", "reports", "ratings", "suggestions", "emails", "settings", "crm", "extension", "changelog", "withdrawals", "tickets", "ambassadors"].includes(admin))
+      if (admin && ["overview", "accounts", "verification", "reports", "ratings", "suggestions", "emails", "settings", "crm", "extension", "changelog", "withdrawals", "tickets", "ambassadors", "promotions", "blog"].includes(admin))
         setAdminTab(admin);
       else if (desktop && hash === "moderation") setAdminTab("overview");
     };
@@ -347,7 +362,7 @@ export default function App() {
     };
   }, []);
   useEffect(() => {
-    if (phoneLayout || !session) return;
+    if (phoneLayout || !session || memberUI?.enabled&&memberUIFeature) return;
     const open = (event: Event) => {
       const { screen, chat } = (event as CustomEvent<{ screen: string; chat?: string }>).detail;
       if (screen === "messages")
@@ -355,7 +370,7 @@ export default function App() {
     };
     window.addEventListener("mentora-mobile", open);
     return () => window.removeEventListener("mentora-mobile", open);
-  }, [phoneLayout, session, openDesktop]);
+  }, [phoneLayout, session, openDesktop,memberUI?.enabled,memberUIFeature]);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (isPending) return;
@@ -452,7 +467,7 @@ export default function App() {
           mentor={profile?.role === "mentor"}
           moderator={showAdmin}
           owner={owner}
-          name={session.user.name}
+          name={preview ? profile!.name : session.user.name}
           photo={profile?.photo}
           discordUrl={DISCORD_GROUP}
           onNavigate={openDesktop}
@@ -477,29 +492,23 @@ export default function App() {
               </span>
               {translateUi("mentora")}
               <span className="brand-dot">.</span>
-              <OwnerPlanBadge
-                enabled={
-                  !!session &&
-                  showAdmin &&
-                  session.user.email.toLowerCase() ===
-                    "thibault.cordiez@hotmail.com"
-                }
-              />
             </a>
+            {session&&<BlackFridayShortcut/>}
             <nav
               id="main-navigation"
               aria-label={translateUi("Navigation principale")}
               className={mobile ? "open" : ""}
             >
-              {navigation.map((v) => (
+              {navigation.flatMap((v) => [
                 <button
                   key={v}
                   onClick={() => go(v)}
                   className={view === v ? "active" : ""}
                 >
                   {translateUi(views[v])}
-                </button>
-              ))}
+                </button>,
+                ...(v === "faq" ? [<a key="blog" href="/#blog" className="public-blog-link" onClick={()=>setMobile(false)}>Blog</a>] : [])
+              ])}
               {!session && (
                 <button
                   className="mobile-menu-login"
@@ -529,7 +538,7 @@ export default function App() {
                   onClick={() => go(inWorkspace ? "profile" : "directory")}
                 >
                   <span className="avatar small">
-                    {session.user.name.slice(0, 1).toUpperCase()}
+                    {(preview ? profile!.name : session.user.name).slice(0, 1).toUpperCase()}
                   </span>
                   <span>
                     {translateUi(inWorkspace ? "Mon profil" : "Mon espace")}
@@ -569,8 +578,9 @@ export default function App() {
       )}
       <main id="workspace-content" ref={motionMain}>
         {!phoneLayout && session && ["workspace", "menu", "community"].includes(view) && (
-          <section className="wrap desktop-workspace-content" inert={!!preview}>
+          <section className="wrap desktop-workspace-content">
             <MobileExperience
+              key={preview || "member"}
               desktopScreen={activeDesktopScreen}
               desktopChat={desktopChat}
               onDesktopNavigate={openDesktop}
@@ -578,8 +588,8 @@ export default function App() {
               moderator={showAdmin}
               discordUrl={DISCORD_GROUP}
               profile={profile}
-              name={session.user.name}
-              userId={session.user.id}
+              name={preview ? profile!.name : session.user.name}
+              userId={preview ? "preview-member" : session.user.id}
               view={view}
               profileTab={selectedProfileTab}
               onOpenProfile={async (id, memberRole) => {
@@ -604,7 +614,7 @@ export default function App() {
               </strong>
               <p>
                 {translateUi(
-                  "Navigation du r\u00F4le choisi \u00B7 donn\u00E9es de ton compte \u00B7 profils en lecture seule.",
+                  "Aperçu du rôle choisi · profil et solde fictifs · lecture seule.",
                 )}
               </p>
             </div>
@@ -643,6 +653,10 @@ export default function App() {
             tab={adminTab}
             setTab={setAdminTab}
             onPreview={(role) => {
+              const url=new URL(window.location.href);
+              url.searchParams.set("mobile","discover");
+              url.searchParams.delete("adminTab");
+              window.history.replaceState(window.history.state,"",url);
               setPreviewRole(role);
               setProfileTab("edit");
               go("directory");
@@ -1083,15 +1097,18 @@ export default function App() {
         </button>
       </main>
     );
-  return phoneLayout && inWorkspace && session ? (
+  if(session&&memberUI?.userId===session.user.id&&memberUI.enabled&&memberUIFeature&&!publicBlogAnchor&&savedProfile&&!requiresQuestionnaire)return <RolePreviewProvider role={preview}><DiscordLinkBanner/><PremiumWorkspace state={memberUI} profile={savedProfile} name={session.user.name} userId={session.user.id} discordUrl={DISCORD_GROUP} legacy={legacy} profiles={<Directory preview={!!preview} privateServices session onFollowChange={refreshProfile} initialTarget={focusMember} own={profile} onJoin={()=>setAuthMode("signup")} onProfile={()=>openDesktop({screen:"profile"},{uiTab:"profile"})} notify={notify}/>} onNavigate={openDesktop} onOpenProfile={async(id,role)=>{const d=await api("/api/profiles?role="+role+"&profile="+encodeURIComponent(id));openDesktop({screen:"home"},{uiTab:"explore"});setFocusMember(d.profile);}} preview={preview} onPreview={setPreviewRole} onToggle={toggleMemberUI} onSignOut={()=>void detachPush().then(()=>authClient.signOut()).then(()=>go("home"))}/></RolePreviewProvider>;
+  return <RolePreviewProvider role={preview}><DiscordLinkBanner/>{session&&memberUI?.userId===session.user.id&&!memberUI.enabled&&<button className="premium-legacy-switch" role="switch" aria-checked="false" onClick={()=>void toggleMemberUI().catch(e=>notify(e.message))}>Essayer la nouvelle interface</button>}{phoneLayout && inWorkspace && session ? (
     <MobileExperience
+              key={preview || "member"}
+      previewExit={() => {const url=new URL(window.location.href);url.searchParams.set("mobile","admin");url.searchParams.set("adminTab","overview");window.history.replaceState(window.history.state,"",url);setPreviewRole(null);setAdminTab("overview");go("moderation");}}
       administrator={owner}
       moderator={showAdmin}
       discordUrl={DISCORD_GROUP}
       legacy={legacy}
       profile={profile}
-      name={session.user.name}
-      userId={session.user.id}
+      name={preview ? profile!.name : session.user.name}
+      userId={preview ? "preview-member" : session.user.id}
       view={view}
       profileTab={selectedProfileTab}
       onNavigate={navigateMobile}
@@ -1112,7 +1129,7 @@ export default function App() {
     />
   ) : (
     legacy
-  );
+  )}</RolePreviewProvider>;
 }
 function AuthModal({
   mode,

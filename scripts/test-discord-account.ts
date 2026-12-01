@@ -172,13 +172,17 @@ try {
   );
   assert(await discordAccountAllowed(owner.id));
   assert(!(await discordAccountAllowed(second.id)));
+  await query("INSERT INTO profiles VALUES($1,$2)",["member-public-profile",second.id]);
+  assert(await discordAccountAllowed(second.id));
+  assert.equal((await read(second)).linked,false);
+  await query("DELETE FROM profiles WHERE user_id=$1",[second.id]);
   assert(!(await discordAccountAllowed(undefined)));
   await expectCode(() => begin(second), "forbidden");
   await expectCode(() => read(second), "forbidden");
   await expectCode(() => sync(second, net, api), "forbidden");
   await expectCode(() => unlink(second, net), "forbidden");
   await query("UPDATE beta_preferences SET enabled=0");
-  await expectCode(() => begin(owner), "forbidden");
+  assert(await discordAccountAllowed(owner.id));
   await query("UPDATE beta_preferences SET enabled=1");
   await query("INSERT INTO profile_blocks VALUES($1)", [owner.id]);
   assert(!(await discordAccountAllowed(owner.id)));
@@ -329,6 +333,7 @@ try {
   await expectCode(()=>inFlight,'expired');assert(!(await read(owner)).linked);
   f = await flow();
   await complete(owner, f.params, f.cookie, net, api);
+  await query("INSERT INTO profiles VALUES($1,$2)",["second-profile",second.id]);
   await query("INSERT INTO moderators VALUES($1)", [second.id]);
   await query("INSERT INTO beta_preferences VALUES($1,1)", [second.id]);
   await query("UPDATE primary_administrators SET user_id=$1", [second.id]);
@@ -354,7 +359,7 @@ try {
   assert.equal((await query("SELECT id FROM profiles"))[0].id, "own-profile");
   assert.equal((await query("SELECT user_id FROM moderators")).length, 2);
   console.log(
-    "PASS: admin-ID/beta/blocked/normal-user access, OAuth PKCE/state/session/cookie/expiry/cancel/replay, encrypted tokens/new-process persistence, unique Discord identity, refresh/revocation, missing member/role/permission and transient failures, region replace/remove/conflicts, role projection without permissions mutation, unlink and pending-flow invalidation.",
+    "PASS: public member access without beta or moderation, missing-profile/blocked access, OAuth PKCE/state/session/cookie/expiry/cancel/replay, encrypted tokens/new-process persistence, unique Discord identity, refresh/revocation, missing member/role/permission and transient failures, region replace/remove/conflicts, role projection without permissions mutation, unlink and pending-flow invalidation.",
   );
 } finally {
   (database() as DatabaseSync).close();

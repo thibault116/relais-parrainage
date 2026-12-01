@@ -4,7 +4,10 @@ export const featureReleases: Record<string, "beta" | "stable"> = {
   memberProfiles: "stable", // Explicit public release requested by the owner.
   mentorActivity: "stable", // Explicit public release requested by the owner.
   ambassadors: "beta",
-  discordAccount: "beta",
+  promoAffiliations: "beta",
+  memberUiV2: "beta",
+  blog: "stable", // Public reading explicitly released by the owner; CMS stays principal-only.
+  discordAccount: "stable",
   community: "stable",
   guides: "stable",
   commerce: "stable",

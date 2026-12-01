@@ -1,4 +1,6 @@
 "use client";
+import {BlackFridayShortcut} from "./black-friday-shortcut";
+import {useRolePreview} from "./role-preview";
 import {useMemberProfiles} from "./member-profiles-release";
 import {MentorProfileCard} from "./mentor-profile";
 import { Wallet,AmbassadorProfileCode } from "./wallet";
@@ -178,6 +180,7 @@ export function MobileProfileActions({
 const ignoreLegacyNavigation = () => {};
 export function MobileExperience({
   legacy,
+  previewExit,
   desktopScreen,
   desktopChat,
   onDesktopNavigate,
@@ -192,6 +195,7 @@ export function MobileExperience({
   onNavigate = ignoreLegacyNavigation,
   onOpenProfile,
 }: {
+  previewExit?:()=>void;
   administrator?: boolean;
   legacy?: ReactNode;
   desktopScreen?: string;
@@ -207,6 +211,7 @@ export function MobileExperience({
   onNavigate?: (view: string, tab?: string, section?: string) => void;
   onOpenProfile: (id: string, role: string) => void;
 }) {
+  const preview=useRolePreview();
   const memberProfiles=useMemberProfiles();
   const completionNeeded = useMentorCompletion(false) && false;
   const discordAccount=useFeature("discordAccount");
@@ -292,18 +297,19 @@ export function MobileExperience({
         }
       } catch {}
     }
+    if(seenNotices.current&&incoming.some(n=>n.id.startsWith("gift:")&&!seenNotices.current!.has(n.id)))window.dispatchEvent(new Event("mentora-billing-updated"));
     seenNotices.current = new Set(incoming.map((n) => n.id));
     setNotices(incoming);
   }, []);
   useEffect(() => {
-    if (!extras) return;
+    if (preview) return;
     let busy = false,
       active = true;
     const poll = async () => {
       if (busy || document.visibilityState !== "visible") return;
       busy = true;
       try {
-        const data = await mobileApi("/api/mobile");
+        const data = await mobileApi(extras?"/api/mobile":"/api/credit-notices");
         if (active) applyNotices(data);
       } catch {
       } finally {
@@ -315,12 +321,13 @@ export function MobileExperience({
       active = false;
       clearInterval(timer);
     };
-  }, [extras, applyNotices]);
+  }, [extras, applyNotices,preview]);
   const load = useCallback(async () => {
+    if(preview){setPairs([]);setLists([]);setNotices([]);setBookmarks([]);setLoading(false);return;}
     const results = await Promise.allSettled([
       mobileApi("/api/accompaniments"),
       mobileApi("/api/tasks"),
-      ...(extras ? [mobileApi("/api/mobile")] : []),
+      mobileApi(extras?"/api/mobile":"/api/credit-notices"),
     ]);
     if (results[0].status === "fulfilled")
       setPairs(results[0].value.accompaniments);
@@ -335,7 +342,7 @@ export function MobileExperience({
         : "",
     );
     setLoading(false);
-  }, [extras, applyNotices]);
+  }, [extras, applyNotices,preview]);
   useEffect(() => {
     void load();
     const timer = setInterval(() => {
@@ -344,7 +351,7 @@ export function MobileExperience({
     return () => clearInterval(timer);
   }, [load]);
   useEffect(() => {
-    if (desktopScreen) return;
+    if (desktopScreen || preview) return;
     const refresh = () => {
       if (document.visibilityState === "visible")
         void mobileApi("/api/community?summary=1")
@@ -354,7 +361,7 @@ export function MobileExperience({
     refresh();
     const timer = setInterval(refresh, 10000);
     return () => clearInterval(timer);
-  }, [desktopScreen]);
+  }, [desktopScreen,preview]);
   const go = useCallback(
     (next: string, params: Record<string, string> = {}) => {
       next = memberScreen(next, params.services);
@@ -494,6 +501,7 @@ export function MobileExperience({
   }
   const menuGroups = workspaceGroups(profile?.role === "mentor", moderator, administrator, extras, discordAccount);
   function openMenuItem(item: WorkspaceItem) {
+    if(item.href){window.location.assign(item.href);return;}
     if (item.external === "discord") {
       window.open(discordUrl, "_blank", "noopener,noreferrer");
       return;
@@ -531,6 +539,7 @@ export function MobileExperience({
       <div
         className={`mobile-app owner-mobile-preview mobile-scroll-header ${desktopScreen ? "desktop-experience" : ""} ${conversationOpen ? "mobile-conversation-open" : ""} ${screen === "community" && channel !== null ? "mobile-chat-view" : ""}`}
       >
+        {preview && !desktopScreen && <aside className="role-preview-banner"><span>Aperçu {preview==="mentor"?"parrain":"débutant"} · lecture seule</span><button onClick={previewExit}>Retour admin</button></aside>}
         {toast && (
           <aside className="in-app-message" role="status">
             <button
@@ -552,16 +561,15 @@ export function MobileExperience({
             </button>
           </aside>
         )}
-        {!desktopScreen && !conversationOpen && <header className="mobile-app-header">
-          <button
+        {!desktopScreen && !conversationOpen && <header className={`mobile-app-header campaign-offer-header`}>
+          <div className="mobile-brand-offer"><button
             className="mobile-app-brand"
             onClick={() => go("home")}
             aria-label="Accueil Mentora"
           >
             <BrandLogo />
             <strong>Mentora</strong>
-            <OwnerPlanBadge enabled={true} />
-          </button>
+          </button></div>
           <button className="mobile-icon" aria-label="Ouvrir le menu" onClick={()=>go("menu")}><Menu size={22}/></button>
           <button
             className="mobile-icon"
@@ -594,6 +602,7 @@ export function MobileExperience({
             </span>
             <span className="mobile-profile-name">{name}</span>
           </button>
+          <BlackFridayShortcut/>
         </header>}
         {error && (
           <div role="alert" className="mobile-error">
@@ -602,6 +611,7 @@ export function MobileExperience({
           </div>
         )}
         <Content ref={motionContent} data-motion-surface className="mobile-app-content">
+          {preview && !["home","discover","marketplace","credits","profile","services","guides","menu"].includes(screen) ? <section><button className="mobile-back" onClick={back}>Retour</button><p>Aucune donnée personnelle dans cet aperçu en lecture seule.</p></section> : <>
           {screen === "guides" && (guidesEnabled ? <MemberGuides onBack={back} onNavigate={slug=>go("guides",slug?{guide:slug}:{})}/> : <p>Les guides ne sont pas disponibles pour ce compte.</p>)}
           {screen === "legalGuide" && (
             <>
@@ -659,7 +669,7 @@ export function MobileExperience({
                 <ChevronLeft size={18} />
                 Retour
               </button>
-              {profile&&(profile.role==="mentor"||memberProfiles)?<MentorProfileCard profile={profile} own onEdit={()=>go("edit")}/>:<>
+              {profile&&(profile.role==="mentor"||memberProfiles)?<MentorProfileCard profile={profile} own={!preview} onEdit={preview?undefined:()=>go("edit")}/>:<>
               <div className="mobile-profile-hero">
                 <div className="mobile-avatar">
                   {profile?.photo ? (
@@ -767,8 +777,7 @@ export function MobileExperience({
               })}
             </>
           )}
-          {screen === "notifications" &&
-            (extras ? (
+          {screen === "notifications" && (
               <>
                 <div className="mobile-title">
                   <button
@@ -802,7 +811,7 @@ export function MobileExperience({
                       className={`mobile-tile ${!n.read ? "unread" : ""}`}
                       onClick={async () => {
                         try {
-                          await mobileApi("/api/mobile", {
+                          await mobileApi(extras?"/api/mobile":"/api/credit-notices", {
                             action: "read",
                             ids: [n.id],
                           });
@@ -820,6 +829,7 @@ export function MobileExperience({
                       <Bell />
                       <span>
                         <strong>{n.title}</strong>
+                        {n.body&&<small>{n.body}</small>}
                         <small>
                           {new Date(n.date).toLocaleString("fr-FR")}
                         </small>
@@ -829,7 +839,7 @@ export function MobileExperience({
                   ))}
                 {!notices.length && <p>Aucune notification pour le moment.</p>}
               </>
-            ) : beta)}
+            )}
           {screen === "saved" &&
             (extras ? (
               <>
@@ -1020,6 +1030,7 @@ export function MobileExperience({
             </>
           )}
           {screen === "notes" && (extras ? <PairNotes pairs={active} /> : beta)}
+          </>}
         </Content>
         {!desktopScreen && <nav ref={motionDock} className="mobile-app-dock motion-dock" aria-label="Navigation mobile">
           <span className="motion-nav-indicator" aria-hidden="true"/>

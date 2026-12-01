@@ -1,0 +1,33 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { requireBlogViewer } from "@/lib/blog/viewer";
+import "./blog.css";
+export const dynamic = "force-dynamic";
+export default async function Layout({ children }: { children: ReactNode }) {
+  const { owner } = await requireBlogViewer();
+  return (
+    <div className="blog-shell">
+      <header className="blog-nav">
+        <Link className="blog-brand" href="/">
+          <img src="/icons/icon-192.png" width={34} height={34} alt="" />
+          Mentora<span>.</span>
+        </Link>
+        <nav aria-label="Navigation du blog">
+          <Link href="/#blog">Blog</Link>
+          {owner && (
+            <Link href="/?mobile=admin&adminTab=blog#moderation">
+              Gérer le blog
+            </Link>
+          )}
+          <Link href="/?mobile=discover#directory">Mentora ↗</Link>
+        </nav>
+      </header>
+      {children}
+      <footer className="blog-footer">
+        <strong>Mentora.</strong>
+        <p>Des ressources pour apprendre. Une communauté pour avancer.</p>
+        <Link href="/">Retour à Mentora</Link>
+      </footer>
+    </div>
+  );
+}

@@ -1,4 +1,5 @@
 "use client";
+import {useRolePreview} from "./role-preview";
 import {ServiceDetailPage} from "./service-detail-page";
 import {openServiceChat} from "./service-conversations";
 import {serviceCreditLabel,servicePriceCents} from "@/lib/monetization/catalog";
@@ -13,6 +14,7 @@ function Picture({service}:{service:Service["data"]}){return service.image?<img 
 const euro=(c:number)=>(c/100).toLocaleString("fr-FR",{style:"currency",currency:"EUR"});
 function Author({profile}:{profile:Data["profile"]}){return profile?<a className="service-author" href={`/?mobile=discover&member=${profile.id}#directory`}><span className="service-author-avatar" aria-hidden="true">{profile.name.slice(0,1)}<img src={`/api/profile-photo?id=${profile.id}`} alt="" onError={e=>{e.currentTarget.hidden=true;}}/></span><span>Par {profile.name}</span></a>:null;}
 export function PrivateServiceCatalog({profileId,compactProfile=false}:{profileId?:string;compactProfile?:boolean}){
+ const preview=useRolePreview();
  const [data,setData]=useState<Data|null>(null),[error,setError]=useState(""),[search,setSearch]=useState(""),[sort,setSort]=useState("recent"),[selected,setSelected]=useState<Service|null>(null),[compose,setCompose]=useState(false),[notes,setNotes]=useState(""),[busy,setBusy]=useState(false),[sent,setSent]=useState(false);
  const key=useRef(""),dialog=useRef<HTMLDialogElement>(null);
  const reset=useCallback(()=>{dialog.current?.close();setSelected(null);setCompose(false);setSent(false);setNotes("");setError("");},[]);
@@ -35,7 +37,7 @@ export function PrivateServiceCatalog({profileId,compactProfile=false}:{profileI
    else {const url=new URL(window.location.href);url.searchParams.delete("service");window.history.replaceState(window.history.state,"",url);}
    reset();
  }
- async function request(){if(!selected||busy)return;setBusy(true);setError("");try{await api({action:"request",id:selected.id,key:key.current,notes});setSent(true);window.dispatchEvent(new Event("mentora-billing-updated"));}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+ async function request(){if(preview){setError("Aperçu en lecture seule.");return;}if(!selected||busy)return;setBusy(true);setError("");try{await api({action:"request",id:selected.id,key:key.current,notes});setSent(true);window.dispatchEvent(new Event("mentora-billing-updated"));}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  if(profileId&&data&&data.profile?.id!==profileId)return null;
  let services=(data?.services||[]).filter(s=>s.data.published&&`${s.data.title} ${s.data.description}`.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
  if(sort!=="recent")services=[...services].sort((a,b)=>sort==="asc"?a.data.credits-b.data.credits:b.data.credits-a.data.credits);

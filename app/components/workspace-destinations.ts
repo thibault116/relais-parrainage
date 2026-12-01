@@ -6,6 +6,7 @@ import {
 
 export type WorkspaceTarget = {
   screen: string;
+  href?: string;
   settingsSection?: string;
   adminTab?: string;
   network?: string;
@@ -43,7 +44,7 @@ export function workspaceGroups(mentor: boolean, moderator: boolean, owner: bool
       title: "Paramètres",
       items: [
         { label: "Général", icon: Settings, screen: "settings", settingsSection: "general", keywords: "langue thème apparence bêta installer" },
-        ...(owner&&discordAccount?[{label:"Compte Discord",icon:Globe,screen:"settings",settingsSection:"discord",keywords:"connexion rôles région discord"}]:[]),
+        ...(discordAccount?[{label:"Compte Discord",icon:Globe,screen:"settings",settingsSection:"discord",keywords:"connexion rôles région discord"}]:[]),
         { label: "Sécurité", icon: Shield, screen: "settings", settingsSection: "security", keywords: "mot de passe password" },
         { label: "Notifications", icon: Bell, screen: "settings", settingsSection: "notifications", keywords: "push email" },
       ],
@@ -64,9 +65,11 @@ export function workspaceGroups(mentor: boolean, moderator: boolean, owner: bool
       ["crm", "Mon CRM Vinted", TrendingUp],
       ["extension", "Extension Vinted", Layers],
       ["changelog", "Annonces Discord", MessageCircle],
+      ["blog", "Blog", NotebookPen],
       ["tickets", "Tickets Discord", Inbox],
       ["withdrawals", "Retraits", TrendingUp],
       ["ambassadors", "Ambassadeurs", Users],
+      ["promotions", "Codes promo & Affiliations", Users],
     );
     groups.push({ title: "Administration", items: tabs.map(([adminTab, label, icon]) => ({ label, icon, screen: "admin", adminTab })) });
   }
@@ -74,6 +77,7 @@ export function workspaceGroups(mentor: boolean, moderator: boolean, owner: bool
     title: "Aide et à propos",
     items: [
       { label: "FAQ", icon: CircleHelp, screen: "faq" },
+      {label:"Blog",icon:NotebookPen,screen:"blog",href:"/#blog"},
       { label: "Tutoriels", icon: NotebookPen, screen: "help" },
       { label: "Notre Discord", icon: Globe, screen: "discord", external: "discord" },
       ...(owner ? [{ label: "Mentions légales, CGU et CGV", icon: NotebookPen, screen: "legalGuide" }] : []),

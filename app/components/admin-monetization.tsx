@@ -1,10 +1,14 @@
 "use client";
+import {PromoCodeField,type AppliedPromo} from "./promo-code-field";
+import "./promo-affiliations.css";
+import {useRolePreview} from "./role-preview";
 import {serviceCreditLabel} from "@/lib/monetization/catalog";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, FileText, ArrowLeft, Check, MessageCircle, Pencil, Trash2 } from "lucide-react";
 import { Wallet } from "./wallet";
 import { ManualBankForm, ManualBankHistory } from "./manual-bank";
 import { TestSalesAcceptance } from "./test-sales-acceptance";
+import {BlackFridayOffers} from "./black-friday-offers";
 import {CreditPromotion} from "./credit-promotion";
 import { CreditCoin } from "./credit-coin";
 import { openServiceChat } from "./service-conversations";
@@ -33,6 +37,8 @@ type Booking = {
 type Data = {
   mode: "test" | "live";
   owner:boolean;
+  promoEnabled?:boolean;
+  privateCreditsEnabled?:boolean;
   salesVersion: string;
   configured: boolean;
   provider?:{ready:boolean;message:string;canRepairWebhook?:boolean}|null;
@@ -76,11 +82,16 @@ const statuses: Record<string, string> = {
 export function AdminMonetization({
   initialTab = "wallet",
   dedicated = false,
+  previewBalance = 0,
+  realPreview = false,
 }: {
   initialTab?: string;
   dedicated?: boolean;
+  previewBalance?: number;
+  realPreview?: boolean;
 }) {
-  const [data, setData] = useState<Data | null>(null),
+  const preview=useRolePreview();
+  const [storedData, setData] = useState<Data | null>(null),
     [tab, setTab] = useState(initialTab),
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
@@ -92,22 +103,34 @@ export function AdminMonetization({
     [form, setForm] = useState<Service>(blank),
     [editId, setEditId] = useState<string | undefined>(),
     [uploading, setUploading] = useState(false);
+  const data:Data|null=preview?(realPreview?(storedData?{...storedData,owner:false,promoEnabled:false,privateCreditsEnabled:false}:null):{owner:false,mode:"live",salesVersion:"",configured:false,balance:previewBalance,payoutRate:1.6,needsCreditTransition:false,services:[],bookings:[],ledger:[],payments:[]}):storedData;
+  const [promoReady,setPromoReady]=useState(true);
+  const [appliedPromo,setAppliedPromo]=useState<AppliedPromo|null>(null);
+  const checkoutKeys=useRef<Record<string,string>>({});
+  const [purchaseOpen,setPurchaseOpen]=useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const view = ["plans", "billing", "pricing"].includes(tab) ? "wallet" : tab;
+  useEffect(()=>{
+    if(!purchaseOpen)return;
+    const elements:HTMLElement[]=[];
+    let parent=dialog.current?.parentElement;
+    while(parent){elements.push(parent);parent=parent.parentElement;}
+    const saved=elements.map(el=>({el,overflow:el.style.overflow,overscroll:el.style.overscrollBehavior}));
+    for(const {el} of saved){el.style.overflow="hidden";el.style.overscrollBehavior="none";}
+    const stopBackground=(event:TouchEvent)=>{if(!dialog.current?.contains(event.target as Node))event.preventDefault();};
+    document.addEventListener("touchmove",stopBackground,{passive:false});
+    return()=>{document.removeEventListener("touchmove",stopBackground);for(const {el,overflow,overscroll} of saved){el.style.overflow=overflow;el.style.overscrollBehavior=overscroll;}};
+  },[purchaseOpen]);
+
   const load = useCallback(async () => {
+    if(preview&&!realPreview)return;
     const r = await fetch("/api/admin/monetization", { cache: "no-store" }),
       d = await r.json();
     if (!r.ok) throw Error(d.error);
     setData(d);
-  }, []);
+  }, [preview,realPreview]);
   useEffect(() => setTab(initialTab), [initialTab]);
-  useEffect(()=>{
-    if(!data?.owner||view!=="wallet")return;
-    const url=new URL(window.location.href);
-    if(url.searchParams.get("creditOffer")!==adminCreditOffer.id)return;
-    setPanel(adminCreditOffer.id);setAccepted(false);dialog.current?.showModal();
-    url.searchParams.delete("creditOffer");window.history.replaceState(window.history.state,"",url);
-  },[data,view]);
+  useEffect(()=>{if(data?.owner&&new URLSearchParams(window.location.search).get("creditSeason")==="black-friday")setSeason("black-friday");},[data?.owner]);
 
   useEffect(() => {
     let active = true;
@@ -117,13 +140,16 @@ export function AdminMonetization({
     const refresh = () => void load().catch(() => {});
     window.addEventListener("focus", refresh);
     window.addEventListener("mentora-bank-changed", refresh);
+    window.addEventListener("mentora-billing-updated", refresh);
     return () => {
       active = false;
       window.removeEventListener("focus", refresh);
       window.removeEventListener("mentora-bank-changed", refresh);
+      window.removeEventListener("mentora-billing-updated", refresh);
     };
   }, [load]);
   async function send(body: Record<string, unknown>) {
+    if (preview) {setError("Aperçu en lecture seule.");return false;}
     if (busy) return false;
     setBusy(true);
     setError("");
@@ -159,7 +185,7 @@ export function AdminMonetization({
     }
   }
   async function upload(file?: File) {
-    if (!file) return;
+    if (!file || preview) return;
     setUploading(true);
     setError("");
     try {
@@ -182,7 +208,7 @@ export function AdminMonetization({
   const field = <K extends keyof Service>(key: K, value: Service[K]) =>
     setForm((v) => ({ ...v, [key]: value }));
   async function decision(id: string, transition: string) {
-    if(busy)return;
+    if(busy||preview)return;
     setBusy(true);setError("");
     try {
       const r=await fetch("/api/admin/prestations",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"decision",id,transition})});
@@ -198,8 +224,8 @@ export function AdminMonetization({
     ongoing = data.bookings.filter((b) =>
       ["accepted", "completion_pending"].includes(b.status),
     );
-  const purchaseOffers=data.owner?[...rechargeOffers,adminCreditOffer]:rechargeOffers.filter(p=>p.season==="launch");
-  const offers = rechargeOffers.filter((p) => p.season === (data.owner?season:"launch"));
+  const offers=rechargeOffers.filter(p=>p.season==="black-friday");
+  const purchaseOffers=[...offers,...(data.privateCreditsEnabled&&!preview?[adminCreditOffer]:[])];
   if(view==="payouts"&&data.owner)return <Wallet/>;
   return (
     <section className="commerce-screen private-credit-system">
@@ -238,7 +264,7 @@ export function AdminMonetization({
         <small>
           {view === "services" ? "Publie, modifie ou masque tes prestations." : data.mode === "test"
             ? "TEST PRIVÉ · Aucun paiement réel"
-            : data.owner?"PAIEMENTS RÉELS · Compte admin":"Paiement sécurisé"}
+            : data.owner?null:"Paiement sécurisé"}
         </small>
       </header>
       {view!=="services"&&data.mode==="live"&&data.provider&&!data.provider.ready&&<p role="status">{data.provider.message}</p>}
@@ -259,51 +285,11 @@ export function AdminMonetization({
           <article className="commerce-card commerce-balance">
             <CreditCoin />
             <strong>{data.balance.toLocaleString("fr-FR")} crédits</strong>
-            <span>{data.mode==="live"?"Solde réel":"Solde disponible"}</span>
+            <span>{"Solde actuel"}</span>
           </article>
 
-          {data.owner&&<article className="commerce-card admin-credit-control"><h2>Crédits pour tes essais privés</h2><p>10 000 crédits · 1,00 € par achat</p><small>Paiement réel, réservé à ton compte administrateur.</small><button className="commerce-primary" onClick={()=>{setPanel(adminCreditOffer.id);setAccepted(false);setError("");dialog.current?.showModal();}}>Acheter 10 000 crédits · 1,00 €</button></article>}
-          {data.owner&&<nav className="credit-seasons" aria-label="Grille tarifaire privée">
-            {creditSeasons.map((s) => (
-              <button
-                key={s.id}
-                className={season === s.id ? "selected" : ""}
-                aria-pressed={season === s.id}
-                onClick={() => {
-                  setSeason(s.id);
-                  setAccepted(false);
-                }}
-              >
-                {s.label}
-              </button>
-            ))}
-          </nav>}
-          <CreditPromotion season={data.owner?season:"launch"}/>
-          <div className={`credit-offers ${season}`}>
-            {offers.map((p) => (
-              <button
-                key={p.id}
-                className="credit-offer"
-                onClick={() => {
-                  setPanel(p.id);
-                  setAccepted(false);
-                  setError("");
-                  dialog.current?.showModal();
-                }}
-              >
-                <CreditCoin small />
-                <span>
-                  <strong>Pack {p.name}</strong>
-                  {season!=="black-friday"&&<small className="credit-offer-tag">{p.tag}</small>}
-                  <span className="credit-amount-row"><b>{p.credits.toLocaleString("fr-FR")} crédits</b>{p.bonusCredits>0&&<small className="credit-bonus-pill">+{p.bonusCredits} bonus</small>}</span>
-                  <small>
-                    {euro((p.cents * 100) / p.credits)} / 100 crédits
-                  </small>
-                </span>
-                <span className="credit-price-stack">{season!=="standard"&&<del aria-label={`Prix de référence ${euro(p.referenceCents)}`}>{euro(p.referenceCents)}</del>}<b className="credit-offer-price">{euro(p.cents)}</b></span>
-              </button>
-            ))}
-          </div>
+          <BlackFridayOffers offers={offers} onSelect={id=>{checkoutKeys.current={};setAppliedPromo(null);setPanel(id);setAccepted(false);setError("");dialog.current?.showModal();setPurchaseOpen(true);}}/>
+          {data.privateCreditsEnabled&&!preview&&<button className="commerce-row" onClick={()=>{checkoutKeys.current={};setAppliedPromo(null);setPanel(adminCreditOffer.id);setAccepted(false);setError("");dialog.current?.showModal();setPurchaseOpen(true);}}><CreditCoin/><span>10 000 crédits</span><strong>1 €</strong></button>}
           <button className="commerce-row" onClick={() => toggle("history")}>
             <FileText size={20} />
             Historique des crédits
@@ -364,7 +350,8 @@ export function AdminMonetization({
             </div>
           )}
           <dialog
-            className="credit-purchase-dialog"
+            className={`credit-purchase-dialog admin-credit-dialog`}
+            onClose={()=>setPurchaseOpen(false)}
             ref={dialog}
             aria-labelledby="credit-purchase-title"
           >
@@ -383,7 +370,7 @@ export function AdminMonetization({
               return p ? (
                 <>
                   <CreditCoin />
-                  <h3>Pack {p.name}</h3>
+                  <h3>{p.id===adminCreditOffer.id?"10 000 crédits":`Pack ${p.name}`}</h3>
                   <p>
                     {p.credits.toLocaleString("fr-FR")} crédits ·{" "}
                     {euro(p.cents)}
@@ -391,8 +378,9 @@ export function AdminMonetization({
                   <p>
                     {data.mode === "test"
                       ? "Paiement Stripe en mode test"
-                      : "Paiement réel sécurisé"}
+                      : "Paiement sécurisé"}
                   </p>
+                  {data.promoEnabled&&!preview&&<PromoCodeField key={p.id} offer={p.id} onChange={setAppliedPromo} onReady={setPromoReady}/>}
                   <TestSalesAcceptance
                     live={data.mode === "live"}
                     checked={accepted}
@@ -401,18 +389,19 @@ export function AdminMonetization({
                   {error && <p role="alert">{error}</p>}
                   <button
                     className="commerce-primary"
-                    disabled={busy || !accepted || !data.configured}
+                    disabled={busy || !accepted || !data.configured || !!data.promoEnabled&&!promoReady}
                     onClick={() =>
                       void send({
                         action: "checkout",
                         offer: p.id,
-                        key: crypto.randomUUID(),
+                        key: checkoutKeys.current[p.id+":"+(appliedPromo?.offer===p.id?appliedPromo.code:"")] ||= crypto.randomUUID(),
+                        ...(appliedPromo?.offer===p.id&&data.promoEnabled?{promoCode:appliedPromo.code,promoRevision:appliedPromo.revision,promoPaidCents:appliedPromo.paidCents}:{}),
                       })
                     }
                   >
-                    Payer {euro(p.cents)}
+                    Payer {euro(appliedPromo?.offer===p.id&&data.promoEnabled?appliedPromo.paidCents:p.cents)}
                   </button>
-                  {!data.configured && <p>Le paiement est indisponible.</p>}
+                  {!data.configured && <p>{preview?"Aperçu en lecture seule.":"Le paiement est indisponible."}</p>}
                 </>
               ) : null;
             })()}
@@ -614,7 +603,7 @@ export function AdminMonetization({
           )}
         </>
       )}
-      {view === "payouts" && (
+      {view === "payouts" && !preview && (
         <>
           <ManualBankForm />
           <button className="commerce-row" onClick={() => toggle("earnings")}>

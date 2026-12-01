@@ -1,0 +1,2 @@
+import {canReadBlog} from '@/lib/blog/access';import {user,json} from '@/lib/http';import {query} from '@/lib/db';
+export async function GET(r:Request){if(!await canReadBlog((await user(r))?.id))return json({error:'Accès refusé.'},403);return json({articles:(await query("SELECT published_slug,published_title FROM blog_articles WHERE published_data IS NOT NULL AND deleted_at IS NULL AND status IN('published','scheduled') ORDER BY published_at DESC LIMIT 200")).map(a=>({slug:a.published_slug,title:a.published_title}))});}

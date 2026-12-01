@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useOwnerPreview } from "./owner-preview";
+import {useRolePreview} from "./role-preview";
 import { useFeature } from "./beta";
 import { SITE_ORIGIN } from "@/lib/site";
 type Data = {
@@ -36,7 +36,7 @@ const callbackMessages: Record<string, string> = {
   login: "Connecte-toi à Mentora sur ce domaine, puis reconnecte Discord.",
 };
 export function DiscordAccountSettings({showTitle=true}:{showTitle?:boolean}) {
-  const owner = useOwnerPreview(),
+  const owner = !useRolePreview(),
     feature = useFeature("discordAccount");
   const [data, setData] = useState<Data | null>(null),
     [busy, setBusy] = useState(false),
@@ -236,7 +236,7 @@ export function DiscordAccountSettings({showTitle=true}:{showTitle?:boolean}) {
   );
 }
 export function DiscordProfileRegion({ profileId }: { profileId: string }) {
-  const owner = useOwnerPreview(),
+  const owner = !useRolePreview(),
     feature = useFeature("discordAccount"),
     [region, setRegion] = useState<string | null>(null);
   useEffect(() => {

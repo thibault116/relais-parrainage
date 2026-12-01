@@ -1,5 +1,19 @@
 {
   "framework": "nextjs",
-  "regions": ["cdg1"],
-  "crons": [{ "path": "/api/cron/emails", "schedule": "0 8 * * *" }]
+  "regions": [
+    "cdg1"
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/emails",
+      "schedule": "0 8 * * *"
+    }
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "backup/*": false,
+      "codex/*": false,
+      "claude/*": false
+    }
+  }
 }

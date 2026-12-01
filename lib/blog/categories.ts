@@ -1,0 +1,8 @@
+import {query} from '../db';
+import {categories,categoryName,normalizeSearch,type ArticleData} from './schema';
+export const categoryKey=(name:string)=>normalizeSearch(name.trim());
+export const articleCategories=(data:Pick<ArticleData,'category'> & {categories?:string[]})=>data.categories?.length?data.categories:[data.category];
+export async function registerCategories(q:typeof query,names:string[]){const result:string[]=[];for(const name of names){const label=categoryName.parse(name);const [row]=await q('INSERT INTO blog_categories(id,label) VALUES($1,$2) ON CONFLICT(id) DO UPDATE SET label=blog_categories.label RETURNING label',[categoryKey(label),label]);if(!result.includes(String(row.label)))result.push(String(row.label));}return result;}
+export async function listCategories(){const rows=await query('SELECT label FROM blog_categories ORDER BY label');return [...categories,...rows.map(r=>String(r.label)).filter(v=>!categories.includes(v as any))];}
+export async function migrateCategories(){await query('CREATE TABLE IF NOT EXISTS blog_categories(id TEXT PRIMARY KEY,label TEXT NOT NULL)');await query('CREATE TABLE IF NOT EXISTS blog_article_categories(article_id TEXT NOT NULL,category TEXT NOT NULL,PRIMARY KEY(article_id,category))');await query('CREATE INDEX IF NOT EXISTS blog_category_articles ON blog_article_categories(category,article_id)');await registerCategories(query,[...categories]);}
+export async function indexArticleCategories(q:typeof query,id:string,data:ArticleData){await q('DELETE FROM blog_article_categories WHERE article_id=$1',[id]);for(const label of articleCategories(data))await q('INSERT INTO blog_article_categories(article_id,category) VALUES($1,$2) ON CONFLICT(article_id,category) DO NOTHING',[id,label]);}
