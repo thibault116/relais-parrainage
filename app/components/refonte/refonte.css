@@ -1,5 +1,5 @@
 /* Refonte progressive (Claude) — styles limités à l'interface privée memberUiV2. */
-.rf-home { display: flex; flex-direction: column; gap: 22px; max-width: 1120px; margin: 0 auto; padding: 18px 16px 24px; min-width: 0; }
+.rf-home { display: flex; flex-direction: column; gap: 22px; max-width: 1120px; margin: 0 auto; padding: 4px 0 24px; min-width: 0; }
 .rf-home-main, .rf-home-aside { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 @media (min-width: 1000px) {
   .rf-home { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; padding-top: 28px; }
@@ -15,7 +15,12 @@ button.rf-hero:active { transform: scale(.99); }
 .rf-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .rf-hero-deco { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--premium-accent) 38%, transparent), transparent 70%); pointer-events: none; }
 .rf-hero-deco .mentora-credit-coin { width: 66px; height: 66px; }
-@media (max-width: 380px) { .rf-hero > div { max-width: 100%; } .rf-hero-deco { opacity: .35; } }
+@media (max-width: 560px) {
+  .rf-hero > div { max-width: 100%; }
+  .rf-hero-title, .rf-hero-sub { padding-right: 60px; }
+  .rf-hero-deco { top: 12px; right: 12px; transform: none; width: 64px; height: 64px; }
+  .rf-hero-deco .mentora-credit-coin { width: 40px; height: 40px; }
+}
 
 .rf-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 12px; font-weight: 700; font-size: .9rem; border: 1px solid var(--premium-line); max-width: 100%; white-space: normal; text-align: center; }
 .rf-btn.primary { background: var(--premium-accent); border-color: transparent; color: #fff !important; }
@@ -66,3 +71,32 @@ button.rf-hero:active { transform: scale(.99); }
 .rf-me-card:hover { border-color: color-mix(in srgb, var(--premium-accent) 45%, var(--premium-line)); }
 .rf-me-card > svg { flex: none; color: var(--premium-muted); }
 .rf-avatar-lg { width: 56px; height: 56px; font-size: 1.1rem; }
+/* Écrans secondaires : aucune marge latérale en plus de celle de .premium-content (pas de vide sur téléphone). */
+.rf-page { display: flex; flex-direction: column; gap: 22px; max-width: 860px; margin: 0 auto; padding: 4px 0 24px; min-width: 0; }
+.rf-page-title { font-size: 1.85rem; font-weight: 800; letter-spacing: -.04em; line-height: 1.15; margin: 0; overflow-wrap: anywhere; }
+.rf-help .rf-eyebrow { margin-bottom: -16px; }
+.rf-error { margin: 0; color: #ff8a8a; font-size: .88rem; }
+.rf-row-col { flex-direction: column; align-items: stretch; gap: 10px; }
+.rf-row-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.rf-row-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.rf-btn:disabled { opacity: .55; }
+.rf-block { width: 100%; }
+.rf-tuto { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+.rf-tuto p { margin: 0 0 6px; color: var(--premium-muted); font-size: .9rem; max-width: 36ch; }
+.rf-faq > .mentora-landing, .rf-faq .landing-container, .rf-faq .landing-section, .rf-faq section { padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; margin-right: 0 !important; max-width: none !important; width: auto !important; }
+.rf-services-requests > p { margin: 0; color: var(--premium-muted); }
+.rf-pairs .accompaniments { margin: 0; padding: 0; }
+.rf-pairs .accompaniments > .section-top, .rf-pairs .accompaniments > p:first-of-type { display: none; }
+
+/* Mes prestations : titre à taille normale, sans phrase d'introduction, bouton d'ajout pleine largeur. */
+.rf-services .commerce-screen > header h1 { font-size: 1.85rem !important; line-height: 1.15; letter-spacing: -.04em; margin: 0; }
+.rf-services .commerce-screen > header > small { display: none; }
+.rf-services .commerce-screen > .commerce-primary { width: 100%; max-width: 100%; white-space: normal; }
+
+/* Paramètres (interface privée seulement) : pas d'« Informations légales », boutons Discord empilés. */
+.premium-workspace .verification-panel:has(> .legal-links) { display: none; }
+.premium-workspace .discord-account-actions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.premium-workspace .discord-account-actions > .btn { width: 100%; margin: 0; white-space: normal; }
+.rf-faq .landing-faq > div:first-child { display: none; }
+.rf-faq .landing-faq { display: block !important; grid-template-columns: none !important; gap: 0 !important; }
+.rf-services .commerce-screen h2 { font-size: 1.15rem !important; line-height: 1.25; letter-spacing: -.015em; }
