@@ -57,7 +57,7 @@ export function PrivateServiceRequests({children}:{children:ReactNode}){
  const [tab,setTab]=useState("services");
  return <section><nav className="service-request-tabs" aria-label="Types de demandes"><button className={tab==="services"?"selected":""} onClick={()=>setTab("services")}>Prestations</button><button className={tab==="free"?"selected":""} onClick={()=>setTab("free")}>Demandes libres</button></nav>{tab==="services"?<ServiceRequests/>:children}</section>;
 }
-function ServiceRequests(){
+export function ServiceRequests(){
  const [data,setData]=useState<Data|null>(null),[selected,setSelected]=useState<Booking|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[declining,setDeclining]=useState(false),[reason,setReason]=useState("");const dialog=useRef<HTMLDialogElement>(null);
  const requests=data?.requests.filter(r=>!["completed","refunded"].includes(r.status))||[];
  const load=useCallback(async()=>setData(await api()),[]);useEffect(()=>{void load().catch(e=>setError(e.message));},[load]);useEffect(()=>{if(selected&&!dialog.current?.open)dialog.current?.showModal();},[selected]);
