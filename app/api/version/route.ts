@@ -1,5 +1,9 @@
+import { after } from "next/server";
+import { welcomeTick } from "@/lib/discord-community/welcome-sync";
+export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 export function GET() {
+  after(welcomeTick);
   return Response.json(
     {
       commit: process.env.VERCEL_GIT_COMMIT_SHA || null,
