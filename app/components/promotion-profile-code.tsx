@@ -8,6 +8,7 @@ export function PromotionProfileCode() {
         id: string;
         code: string;
         discount_bps: number;
+        bonus_bps: number;
         commission_bps: number;
       }[]
     >([]),
@@ -51,7 +52,7 @@ export function PromotionProfileCode() {
             Copier
           </button>
           <small>
-            {c.discount_bps / 100} % de réduction · {c.commission_bps / 100} %
+            {c.discount_bps / 100} % de réduction · {c.bonus_bps / 100} % de crédits offerts · {c.commission_bps / 100} %
             de commission
           </small>
         </div>
