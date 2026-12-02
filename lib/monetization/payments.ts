@@ -46,7 +46,7 @@ export async function checkout(
   expectedPromotion?:{revision:number;paidCents:number},
 ) {
   if(code===adminCreditOffer.id)await requirePromotionActor(owner);
-  if(privatePromoCode){await requirePromotionActor(owner);if(promotionCode)throw Error("Un seul code promo est autorisé.");}
+  if(privatePromoCode){if(promotionCode)throw Error("Un seul code promo est autorisé.");}
   const [accountUser]=await query('SELECT id,email FROM "user" WHERE id=$1',[owner]);
   const actor=await commerceActor(accountUser?{id:String(accountUser.id),email:String(accountUser.email)}:null);
   if(!actor||!allowedPurchase(code,actor.owner))throw Error("Offre indisponible pour ce compte.");
@@ -57,7 +57,7 @@ export async function checkout(
   const s = provider(),
     cid = await customer(owner,provider),
     subscription = isSubscriptionOffer(item) ? item : null;
-  if(privatePromoCode){await configurePromotionWebhook(owner,provider);return privateCheckout(owner,code,key,destination,acceptedTermsVersion,provider,cid,privatePromoCode,expectedPromotion);}
+  if(privatePromoCode){if(await promotionActor(owner))await configurePromotionWebhook(owner,provider);return privateCheckout(owner,code,key,destination,acceptedTermsVersion,provider,cid,privatePromoCode,expectedPromotion);}
   // Keep one pending/active subscription per owner, including concurrent tabs.
   return moneyTransaction(async (q) => {
     await lock(q, owner);
