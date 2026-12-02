@@ -18,3 +18,6 @@ Variable secrète à configurer directement dans le service : DISCORD_TICKET_BOT
 Activer Server Members Intent dans Discord. Le worker ne demande ni présence, ni contenu des conversations. Il se reconnecte et reprend les sessions. Chaque événement est relayé en HTTPS à l’endpoint fixe Mentora, authentifié côté serveur, contrôlé contre l’arrivée réelle du membre et dédoublonné en base. Une requête extérieure sans authentification est refusée. Les erreurs ne journalisent ni token ni corps d’événement.
 
 Le message de bienvenue affiche le nom, la photo et le nombre actuel de membres quand Discord le fournit. Aucun invitant n’est attribué sans preuve. Un envoi à l’état uncertain exige une vérification manuelle plutôt qu’un second message. Le service doit être réellement déployé et le log MENTORA_GATEWAY_READY observé avant d’annoncer l’automatisation active.
+### Sans service permanent (2026-12-02)
+
+`lib/discord-community/welcome-sync.ts` lit les arrivées au plus une fois par minute, déclenché par `/api/version` quand Mentora est ouvert quelque part. Aucun membre déjà présent n'est salué. L'invitant est nommé seulement si les compteurs d'invitations expliquent toutes les arrivées du passage. Nécessite Server Members Intent et, pour l'invitant, « Gérer le serveur ». L'état s'affiche dans Présentation du serveur Discord → Bienvenue.
