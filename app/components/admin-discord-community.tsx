@@ -12,6 +12,6 @@ export function AdminDiscordCommunity(){const [data,setData]=useState<any>(null)
  <button className="commerce-row" disabled={busy} onClick={()=>void run({action:'roles-audit'})}>Vérifier les permissions des rôles</button>{roleAudit&&<div className="commerce-card"><h3>Rôles Discord</h3><p>Position maximale du bot : {roleAudit.botHighestPosition}. Les statuts Discord et les permissions Mentora restent distincts.</p><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify(roleAudit.roles,null,2)}</pre></div>}
  <button className="commerce-row" disabled={busy} onClick={()=>void run({action:'roles-test'})}>Tester les changements de région sur le bot</button>
  <h3>Guides gratuits</h3><p>Publie un salon par guide dans la catégorie Discord « guide ». Les messages existants sont mis à jour sans doublons.</p><button className="commerce-row" disabled={busy} onClick={()=>void run({action:'guides'})}>Publier les 4 guides gratuits sur Discord</button>
- <h3>Bienvenue</h3><p>Messages envoyés : {data.welcomes.filter((w:any)=>w.state==='sent').length}. L’accueil automatique nécessite le service de réception des arrivées en fonctionnement.</p></>}
+ <h3>Bienvenue</h3><p>Messages envoyés : {data.welcomes.filter((w:any)=>w.state==='sent').length}. Accueil automatique : {data.welcomeSync?.status||'première vérification en attente'}</p></>}
  </section>;
 }
