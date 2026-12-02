@@ -67,10 +67,21 @@ export async function toggleRole(i:any,api:DiscordApi=discordApi){
  const id=JSON.parse(String(row.details))[key];if(!id)return 'Rôle indisponible.';const roles=await api<any[]>(`/guilds/${c.guild_id}/roles`),role=roles.find(r=>r.id===id);if(!role||role.managed||role.permissions!=='0')return 'Ce rôle ne peut pas être attribué ici.';
  const member=await api(`/guilds/${c.guild_id}/members/${uid}`),has=(member.roles as string[]).includes(id);await api(`/guilds/${c.guild_id}/members/${uid}/roles/${id}`,has?'DELETE':'PUT');return has?'Notification retirée.':'Notification activée.';
 }
-export async function sendWelcome(event:{id:string;guild:string;user:string;joined:string},api:DiscordApi=discordApi){
+export async function sendWelcome(event:{id:string;guild:string;user:string;joined:string},api:DiscordApi=discordApi,inviter=''){
  const {c,channels}=await communityInventory(api);if(event.guild!==c.guild_id)throw Error('Serveur refusé.');const matches=channels.filter(ch=>channelKind(ch.name)==='welcome'&&ch.type===0);if(matches.length!==1)throw Error('Salon bienvenue introuvable ou ambigu.');const ch=matches[0],member=await api(`/guilds/${c.guild_id}/members/${event.user}`),u=member.user as any;
  if(member.joined_at!==event.joined)throw Error('Arrivée non confirmée.');
  const inserted=await query("INSERT INTO discord_welcomes(event_id,user_id,channel_id,state,created_at) VALUES($1,$2,$3,'sending',$4) ON CONFLICT DO NOTHING RETURNING event_id",[event.id,event.user,ch.id,new Date().toISOString()]);if(!inserted.length)return {duplicate:true};
- const guild=await api(`/guilds/${c.guild_id}?with_counts=true`);const avatar=u.avatar?`https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=256`:undefined;const name=String(member.nick||u.global_name||u.username).replace(/[\\*_~`|<>]/g,'').slice(0,80);
- try{const m=await api(`/channels/${ch.id}/messages`,'POST',{content:`<@${u.id}>`,allowed_mentions:{parse:[],users:[u.id]},nonce:hash(event.id).slice(0,24),enforce_nonce:true,embeds:[{title:`✨ Bienvenue ${name} !`,description:`Bienvenue sur **Mentora** 💜\n${guild.approximate_member_count?`Membre n°${guild.approximate_member_count}\n`:''}Retrouve les règles, choisis tes rôles et viens te présenter à la communauté.`,color:0x883af5,...(avatar?{thumbnail:{url:avatar}}:{}),footer:{text:'Mentora · Bienvenue dans la communauté',icon_url:`${root}/icons/icon-192.png?welcome=${event.id}`} }]});await query("UPDATE discord_welcomes SET message_id=$1,state='sent' WHERE event_id=$2",[String(m.id),event.id]);return {ok:true};}catch(e){await query("UPDATE discord_welcomes SET state='uncertain' WHERE event_id=$1",[event.id]);throw e;}
+ try{
+  const guild=await api(`/guilds/${c.guild_id}?with_counts=true`);
+  const avatar=u.avatar?`https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=256`:`https://cdn.discordapp.com/embed/avatars/${(BigInt(u.id)>>22n)%6n}.png`;
+  const name=String(member.nick||u.global_name||u.username).replace(/[\\*_~`|<>]/g,'').slice(0,80);
+  const facts=[guild.approximate_member_count?`Membre n°${guild.approximate_member_count}`:'',inviter?`invité par <@${inviter}>`:''].filter(Boolean).join(' · ');
+  const m=await api(`/channels/${ch.id}/messages`,'POST',{allowed_mentions:{parse:[]},nonce:hash(event.id).slice(0,24),enforce_nonce:true,embeds:[{title:`✨ Bienvenue ${name} !`,description:`${facts}\n@${String(u.username).replace(/_/g,'\\_')}`.trim(),color:0x883af5,thumbnail:{url:avatar}}]});
+  await query("UPDATE discord_welcomes SET message_id=$1,state='sent' WHERE event_id=$2",[String(m.id),event.id]);return {ok:true};
+ }catch(e){
+  // A definite refusal sent nothing, so a later pass may retry. Anything else stays uncertain.
+  if(e instanceof DiscordFailure&&[400,401,403,404,429].includes(e.status))await query('DELETE FROM discord_welcomes WHERE event_id=$1',[event.id]);
+  else await query("UPDATE discord_welcomes SET state='uncertain' WHERE event_id=$1",[event.id]);
+  throw e;
+ }
 }
