@@ -6,7 +6,7 @@ export const memberRelease = {
     "Mentora change de look : une interface repensée pour le téléphone, organisée en cinq onglets.",
     "L’accueil regroupe tes demandes en attente, les guides gratuits et les derniers articles du blog.",
     "Une visite guidée te présente chaque onglet ; tu peux la relancer depuis Profil, rubrique FAQ et tutoriel.",
-    "Tu préfères l’ancienne version ? Touche « Nouvelle interface » en haut de l’écran pour y revenir.",
+    "Ton solde de crédits reste visible en haut de l’écran : touche-le pour recharger.",
   ],
   guideUrl: "/",
   guideLabel: "Découvrir la nouvelle interface",
