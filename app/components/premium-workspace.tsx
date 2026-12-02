@@ -505,8 +505,12 @@ export function PremiumWorkspace({
               Reprendre
             </button>
             <button
-              aria-label="Masquer la reprise du tutoriel"
-              onClick={() => setResumeHidden(true)}
+              aria-label="Ne plus proposer la visite (elle reste disponible depuis l’accueil et le profil)"
+              onClick={() => {
+                setResumeHidden(true);
+                setTour((t) => ({ ...t, status: "done" }));
+                save({ tourState: "done" });
+              }}
             >
               ×
             </button>
