@@ -1,11 +1,11 @@
 export const memberRelease = {
-  id: "2026-12-02-filtre-credits",
+  id: "2026-12-02-codes-promo",
   discordAudience: "public",
-  title: "Filtre les prestations par crédits",
+  title: "Les codes promo arrivent",
   notes: [
-    "Dans Explorer, rubrique Prestations, indique un nombre de crédits minimum et maximum pour trouver ce qui correspond à ton budget.",
+    "Tu peux maintenant entrer un code promo au moment d’acheter un pack de crédits.",
   ],
-  guideUrl: "/?mobile=marketplace#directory",
-  guideLabel: "Voir les prestations",
+  guideUrl: "/?mobile=credits#profile",
+  guideLabel: "Voir les packs",
 };
 export const retiredMemberReleaseIds = [] as string[];
