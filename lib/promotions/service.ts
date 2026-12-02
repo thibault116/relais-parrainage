@@ -28,6 +28,8 @@ export const codeInput = z
     ownerId: z.string().min(1).max(200),
     discountBps: rate.default(1000),
     commissionBps: rate.default(500),
+    bonusBps: rate.default(0),
+    members: z.boolean().default(false),
     expiresAt: z.iso.datetime().nullable().default(null),
     maxUses: z.number().int().min(1).max(1000000).nullable().default(null),
     firstPurchase: z.boolean().default(false),
@@ -101,7 +103,7 @@ export async function saveCode(actor: string, input: unknown) {
     );
     if (!old)
       await q(
-        "INSERT INTO money_promo_codes(id,code,owner_id,discount_bps,commission_bps,expires_at,max_uses,first_purchase,allow_campaign,status,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11)",
+        "INSERT INTO money_promo_codes(id,code,owner_id,discount_bps,commission_bps,expires_at,max_uses,first_purchase,allow_campaign,status,created_at,updated_at,bonus_bps,members) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11,$12,$13)",
         [
           id,
           d.code,
@@ -114,11 +116,13 @@ export async function saveCode(actor: string, input: unknown) {
           d.allowCampaign ? 1 : 0,
           d.status,
           now,
+          d.bonusBps,
+          d.members ? 1 : 0,
         ],
       );
     else
       await q(
-        "UPDATE money_promo_codes SET code=$2,owner_id=$3,discount_bps=$4,commission_bps=$5,expires_at=$6,max_uses=$7,first_purchase=$8,allow_campaign=$9,status=$10,updated_at=$11,revision=revision+1 WHERE id=$1",
+        "UPDATE money_promo_codes SET code=$2,owner_id=$3,discount_bps=$4,commission_bps=$5,expires_at=$6,max_uses=$7,first_purchase=$8,allow_campaign=$9,status=$10,updated_at=$11,bonus_bps=$12,members=$13,revision=revision+1 WHERE id=$1",
         [
           id,
           d.code,
@@ -131,6 +135,8 @@ export async function saveCode(actor: string, input: unknown) {
           d.allowCampaign ? 1 : 0,
           d.status,
           now,
+          d.bonusBps,
+          d.members ? 1 : 0,
         ],
       );
     await audit(q, actor, old ? "code-modified" : "code-created", id, {
@@ -159,24 +165,27 @@ export async function setCodeStatus(
     await audit(q, actor, "code-" + status, id, { before: old.status });
   });
 }
+export async function memberCodesOpen() {
+  return !!(await query("SELECT id FROM money_promo_codes WHERE members=1 AND status='active' LIMIT 1")).length;
+}
 export async function quote(
   buyer: string,
   raw: string,
   offerId: string,
   q = query,
 ) {
-  await requirePromotionActor(buyer);
-  const name = promoName.parse(raw),
+  const insider = await promotionActor(buyer),
+    name = promoName.parse(raw),
     item = checkoutOffer(offerId);
   if (
     !item ||
     isSubscriptionOffer(item) ||
-    (offerId !== adminCreditOffer.id &&
+    ((offerId !== adminCreditOffer.id || !insider) &&
       !rechargeOffers.some((p) => p.id === offerId))
   )
     throw Error("Ce pack n’est pas éligible aux codes promo.");
   const [c] = await q("SELECT * FROM money_promo_codes WHERE code=$1", [name]);
-  if (!c || c.status !== "active") throw Error("Code invalide ou désactivé.");
+  if (!c || c.status !== "active" || (!insider && !c.members)) throw Error("Code invalide ou désactivé.");
   if (c.expires_at && Date.parse(String(c.expires_at)) <= Date.now())
     throw Error("Ce code a expiré.");
   if (
@@ -192,7 +201,7 @@ export async function quote(
           [buyer, String(c.owner_id)],
         )
       ).length) &&
-    !(await promotionActor(buyer))
+    !insider
   )
     throw Error("Tu ne peux pas utiliser ton propre code.");
   if (
@@ -223,7 +232,8 @@ export async function quote(
     "SELECT hold_days FROM money_promo_config WHERE id='main'",
   );
   const discount = percent(item.cents, Number(c.discount_bps)),
-    paid = item.cents - discount;
+    paid = item.cents - discount,
+    bonus = percent(item.credits, Number(c.bonus_bps));
   if (paid < 50)
     throw Error("Le prix après remise doit atteindre 0,50 € minimum.");
   return {
@@ -236,7 +246,8 @@ export async function quote(
     grossCents: item.cents,
     discountCents: discount,
     paidCents: paid,
-    credits: item.credits,
+    credits: item.credits + bonus,
+    bonusCredits: bonus,
     commissionCents: percent(paid, Number(c.commission_bps)),
     holdDays: Number(config.hold_days),
     firstPurchase: !!c.first_purchase,
@@ -387,6 +398,10 @@ export async function recordPromoCommission(
       Number(actual.amount) !== Number(p.paid_cents)
     )
       throw Error("Paiement confirmé introuvable.");
+    if (!Number(p.commission_cents)) {
+      await q("UPDATE money_promo_orders SET status='confirmed' WHERE order_id=$1", [order]);
+      return;
+    }
     await q(
       "INSERT INTO money_ambassador_commissions(payment_id,payment_intent,owner_id,order_id,gross_cents,paid_cents,original_cents,net_cents,dispute,fraud_hold,available_at,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$7,'unverified',1,$8,$9) ON CONFLICT(payment_id) DO NOTHING",
       [
@@ -725,7 +740,7 @@ async function transactionRows(owner?: string) {
 export async function personalAffiliate(owner: string) {
   await requirePromotionActor(owner);
   const codes = await query(
-    "SELECT id,code,status,discount_bps,commission_bps FROM money_promo_codes WHERE owner_id=$1 AND status<>'deleted' ORDER BY created_at DESC",
+    "SELECT id,code,status,discount_bps,commission_bps,bonus_bps FROM money_promo_codes WHERE owner_id=$1 AND status<>'deleted' ORDER BY created_at DESC",
     [owner],
   );
   const rows = await query(
