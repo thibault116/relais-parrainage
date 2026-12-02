@@ -76,12 +76,16 @@ try {
         },
         ...(body ? { body: JSON.stringify(body) } : {}),
       });
-  for (const who of [undefined, "admin", "member", "beginner"]) {
-    assert.equal((await GET(request(who))).status, 403);
-    assert.equal(
-      (await PUT(request(who, { enabled: true, tourStep: 7 }))).status,
-      403,
-    );
+  // Public release: anonymous visitors are refused, every signed-in member gets their own preferences.
+  assert.equal((await GET(request())).status, 403);
+  assert.equal((await PUT(request(undefined, { enabled: true }))).status, 403);
+  for (const who of ["admin", "member", "beginner"]) {
+    const r = await GET(request(who));
+    assert.equal(r.status, 200);
+    assert.equal((await r.json()).userId, accounts[who].id);
+    assert.equal((await PUT(request(who, { enabled: false }))).status, 200);
+    assert.equal((await memberUIPreferences(accounts[who].id)).enabled, false);
+    assert.equal((await memberUIPreferences(owner)).enabled, true);
   }
   assert(await memberUIActor(owner));
   const initial = await memberUIPreferences(owner);
@@ -108,27 +112,18 @@ try {
   await query("UPDATE beta_preferences SET enabled=0 WHERE user_id=$1", [
     owner,
   ]);
-  assert(!(await memberUIActor(owner)));
-  assert.equal((await GET(request("owner"))).status, 403);
-  await query("UPDATE beta_preferences SET enabled=1 WHERE user_id=$1", [
-    owner,
-  ]);
-  await query(
-    "UPDATE private_feature_owners SET enabled=0 WHERE feature='memberUiV2'",
-  );
-  assert(!(await memberUIActor(owner)));
-  await query(
-    "UPDATE private_feature_owners SET enabled=1 WHERE feature='memberUiV2'",
-  );
-  await query("DELETE FROM moderators WHERE user_id=$1", [owner]);
-  assert(!(await memberUIActor(owner)));
+  assert(await memberUIActor(owner));
+  assert.equal((await GET(request("owner"))).status, 200);
+  await query("INSERT INTO profile_blocks VALUES($1)", [accounts.member.id]);
+  assert(!(await memberUIActor(accounts.member.id)));
+  assert.equal((await GET(request("member"))).status, 403);
   assert.equal((await query('SELECT COUNT(*) AS n FROM "user"'))[0].n, 4);
   assert.equal(
     (await query("SELECT SUM(delta) AS b FROM money_ledger"))[0].b,
     1234,
   );
   console.log(
-    "PASS pinned principal + role + beta/kill switch, other admin/member/anonymous API denial, CSRF, strict preferences (no role mutation), tutorial persistence/restart, legacy switch, actual account balance unchanged. No payment or message sent.",
+    "PASS public release: every signed-in member (beta or not), own preferences only, anonymous and blocked denial, CSRF, strict preferences (no role mutation), tutorial persistence/restart, legacy switch, actual account balance unchanged. No payment or message sent.",
   );
 } finally {
   const db = database();
