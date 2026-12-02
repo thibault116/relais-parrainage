@@ -1,14 +1,11 @@
 export const memberRelease = {
-  id: "2026-12-02-nouvelle-interface",
+  id: "2026-12-02-filtre-credits",
   discordAudience: "public",
-  title: "La nouvelle interface Mentora est là",
+  title: "Filtre les prestations par crédits",
   notes: [
-    "Mentora change de look : une interface repensée pour le téléphone, organisée en cinq onglets.",
-    "L’accueil regroupe tes demandes en attente, les guides gratuits et les derniers articles du blog.",
-    "Une visite guidée te présente chaque onglet ; tu peux la relancer depuis Profil, rubrique FAQ et tutoriel.",
-    "Ton solde de crédits reste visible en haut de l’écran : touche-le pour recharger.",
+    "Dans Explorer, rubrique Prestations, indique un nombre de crédits minimum et maximum pour trouver ce qui correspond à ton budget.",
   ],
-  guideUrl: "/",
-  guideLabel: "Découvrir la nouvelle interface",
+  guideUrl: "/?mobile=marketplace#directory",
+  guideLabel: "Voir les prestations",
 };
 export const retiredMemberReleaseIds = [] as string[];
