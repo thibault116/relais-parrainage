@@ -13,7 +13,7 @@ button.rf-hero:active { transform: scale(.99); }
 .rf-hero-sub { color: var(--premium-muted); font-size: .92rem; line-height: 1.45; }
 .rf-hero-cta { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--premium-accent); margin-top: 6px; }
 .rf-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.rf-hero-deco { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--premium-accent) 38%, transparent), transparent 70%); pointer-events: none; }
+.rf-hero-deco { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(circle, #883af552, transparent 68%); pointer-events: none; }
 .rf-hero-deco .mentora-credit-coin { width: 66px; height: 66px; }
 @media (max-width: 560px) {
   .rf-hero > div { max-width: 100%; }
@@ -23,7 +23,7 @@ button.rf-hero:active { transform: scale(.99); }
 }
 
 .rf-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 12px; font-weight: 700; font-size: .9rem; border: 1px solid var(--premium-line); max-width: 100%; white-space: normal; text-align: center; }
-.rf-btn.primary { background: var(--premium-accent); border-color: transparent; color: #fff !important; }
+.rf-btn.primary { background: var(--brand-gradient); box-shadow: inset 0 1px 0 #ffffff30, 0 4px 18px #883af533; border-color: transparent; color: #fff !important; }
 .rf-btn.ghost { background: transparent; }
 
 .rf-shortcuts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
@@ -37,14 +37,14 @@ button.rf-hero:active { transform: scale(.99); }
 .rf-head { display: flex; align-items: center; gap: 8px; }
 .rf-head h2 { font-size: 1.12rem; font-weight: 750; letter-spacing: -.015em; margin: 0; }
 .rf-link { margin-left: auto; background: none; border: 0; color: var(--premium-accent) !important; font-weight: 700; font-size: .88rem; text-decoration: none; white-space: nowrap; }
-.rf-count { background: var(--premium-accent); color: #fff; border-radius: 10px; font-size: .75rem; font-weight: 700; padding: 1px 8px; }
+.rf-count { background: var(--purple-fill); color: #fff; border-radius: 10px; font-size: .75rem; font-weight: 700; padding: 1px 8px; }
 .rf-list { display: flex; flex-direction: column; gap: 8px; }
 .rf-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 12px; border-radius: 14px; background: var(--premium-panel); border: 1px solid var(--premium-line); text-align: left; min-width: 0; }
 .rf-row:hover { border-color: color-mix(in srgb, var(--premium-accent) 45%, var(--premium-line)); }
 .rf-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .rf-row-main strong { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rf-row-main small { color: var(--premium-muted); font-size: .8rem; line-height: 1.35; }
-.rf-avatar { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-weight: 800; font-size: .85rem; color: #fff; background: linear-gradient(140deg, var(--premium-accent), #5b2bb0); }
+.rf-avatar { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-weight: 800; font-size: .85rem; color: #fff; background: var(--brand-gradient); }
 .rf-status { flex: none; font-size: .74rem; font-weight: 700; padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
 .rf-status.todo { color: #f5b942; background: rgba(251, 191, 36, .13); }
 .rf-status.wait { color: var(--premium-accent); background: color-mix(in srgb, var(--premium-accent) 16%, transparent); }
@@ -100,3 +100,16 @@ button.rf-hero:active { transform: scale(.99); }
 .rf-faq .landing-faq > div:first-child { display: none; }
 .rf-faq .landing-faq { display: block !important; grid-template-columns: none !important; gap: 0 !important; }
 .rf-services .commerce-screen h2 { font-size: 1.15rem !important; line-height: 1.25; letter-spacing: -.015em; }
+/* Messages (interface privée) : seulement la recherche et les conversations, sans « Mes prestations » ni filtres. */
+.premium-workspace .service-threads,
+.premium-workspace .mobile-dm > .mobile-segments { display: none !important; }
+
+/* Mon profil (interface privée) : la page profil actuelle, avec un seul bouton Retour. */
+.rf-me-page .mobile-back { display: none !important; }
+
+/* Espace administrateur : toutes les rubriques en tuiles, comme le menu actuel. */
+.rf-admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.rf-admin-grid button { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 14px; min-height: 104px; padding: 16px; border-radius: 18px; background: var(--premium-panel); border: 1px solid var(--premium-line); color: inherit; text-align: left; font-size: .95rem; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
+.rf-admin-grid button > svg { color: var(--premium-accent); flex: none; }
+.rf-admin-grid button:hover { border-color: color-mix(in srgb, var(--premium-accent) 45%, var(--premium-line)); }
+@media (min-width: 901px) { .rf-admin-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
