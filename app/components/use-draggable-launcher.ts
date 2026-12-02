@@ -28,10 +28,12 @@ export function useDraggableLauncher(ref: RefObject<HTMLButtonElement | null>) {
     const height = viewport?.height || window.innerHeight;
     const left = Math.max(8, Math.min(x, width - button.offsetWidth - 8));
     const top = Math.max(8, Math.min(y, height - button.offsetHeight - 8));
-    button.style.left = `${left}px`;
-    button.style.top = `${top}px`;
-    button.style.right = "auto";
-    button.style.bottom = "auto";
+    // Interface privée memberUiV2 : la position choisie l'emporte sur ses placements forcés, pour déplacer le bouton partout.
+    const priority = document.body.classList.contains("premium-member-active") ? "important" : "";
+    button.style.setProperty("left", `${left}px`, priority);
+    button.style.setProperty("top", `${top}px`, priority);
+    button.style.setProperty("right", "auto", priority);
+    button.style.setProperty("bottom", "auto", priority);
     position.current = { x: left, y: top };
   }
   function save() {
@@ -55,7 +57,10 @@ export function useDraggableLauncher(ref: RefObject<HTMLButtonElement | null>) {
     };
     window.addEventListener("resize", resize);
     window.visualViewport?.addEventListener("resize", resize);
+    const classes = new MutationObserver(resize);
+    classes.observe(document.body, { attributes: true, attributeFilter: ["class"] });
     return () => {
+      classes.disconnect();
       if (frame.current !== null) cancelAnimationFrame(frame.current);
       window.removeEventListener("resize", resize);
       window.visualViewport?.removeEventListener("resize", resize);
