@@ -5,7 +5,7 @@ export const featureReleases: Record<string, "beta" | "stable"> = {
   mentorActivity: "stable", // Explicit public release requested by the owner.
   ambassadors: "beta",
   promoAffiliations: "beta",
-  memberUiV2: "beta",
+  memberUiV2: "stable", // Public release of the new interface requested by the owner (2026-12-02); the legacy switch stays available.
   blog: "stable", // Public reading explicitly released by the owner; CMS stays principal-only.
   discordAccount: "stable",
   community: "stable",
