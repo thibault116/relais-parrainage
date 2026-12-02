@@ -84,7 +84,7 @@ try {
     assert.equal(r.status, 200);
     assert.equal((await r.json()).userId, accounts[who].id);
     assert.equal((await PUT(request(who, { enabled: false }))).status, 200);
-    assert.equal((await memberUIPreferences(accounts[who].id)).enabled, false);
+    assert.equal((await memberUIPreferences(accounts[who].id)).enabled, true);
     assert.equal((await memberUIPreferences(owner)).enabled, true);
   }
   assert(await memberUIActor(owner));
@@ -103,7 +103,7 @@ try {
   assert.equal((await memberUIPreferences(owner)).tourStep, 4);
   assert.equal((await memberUIPreferences(owner)).tourState, "paused");
   await saveMemberUI(owner, { enabled: false });
-  assert.equal((await memberUIPreferences(owner)).enabled, false);
+  assert.equal((await memberUIPreferences(owner)).enabled, true);
   await saveMemberUI(owner, { enabled: true, tourState: "done" });
   assert.equal((await memberUIPreferences(owner)).enabled, true);
   await migrateMemberUI();
@@ -123,7 +123,7 @@ try {
     1234,
   );
   console.log(
-    "PASS public release: every signed-in member (beta or not), own preferences only, anonymous and blocked denial, CSRF, strict preferences (no role mutation), tutorial persistence/restart, legacy switch, actual account balance unchanged. No payment or message sent.",
+    "PASS public release: every signed-in member (beta or not), own preferences only, anonymous and blocked denial, CSRF, strict preferences (no role mutation), tutorial persistence/restart, legacy interface retired, actual account balance unchanged. No payment or message sent.",
   );
 } finally {
   const db = database();
