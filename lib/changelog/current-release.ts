@@ -8,7 +8,7 @@ import {announcementArrow} from './emoji';
 export function currentReleasePayload(role:string,bullet=":fleche_droite:",date=new Date().toISOString()){
  if(!/^\d{15,22}$/.test(role)||memberRelease.discordAudience!=="public")throw Error('Annonce publique indisponible.');
  const payload=discordPayload(memberRelease.id,"Les nouveautés de Mentora",{nouveautés:memberRelease.notes.slice(0,3),améliorations:memberRelease.notes.slice(3),corrections:[]},date,role,bullet);
- payload.embeds[0].description+=`\n\n[Voir les offres Black Friday](${SITE_ORIGIN}${memberRelease.guideUrl})`;
+ payload.embeds[0].description+=`\n\n[${memberRelease.guideLabel}](${SITE_ORIGIN}${memberRelease.guideUrl})`;
  if(payload.embeds[0].description.length>2000)throw Error('Annonce trop longue.');
  return payload;
 }
