@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { query } from "../db";
-import { CRM_OWNER_EMAIL, isCrmOwner } from "../crm";
+import { CRM_OWNER_EMAIL } from "../crm";
 import { canUseFeature } from "../beta";
 import { balance } from "../monetization/store";
 import { query as moneyQuery } from "../monetization/db";
@@ -18,15 +18,13 @@ export async function migrateMemberUI() {
 }
 export async function memberUIActor(id: string | null | undefined) {
   if (!id) return false;
+  // Public since 2026-12-02: every signed-in, non-blocked member may use it while the feature is released.
+  // Admin tools inside the interface keep their own server-side checks.
   const [u] = await query(
-    `SELECT u.id,u.email FROM private_feature_owners f JOIN "user" u ON u.id=f.user_id WHERE f.feature='memberUiV2' AND f.enabled=1 AND u.id=$1 AND NOT EXISTS(SELECT 1 FROM profile_blocks WHERE user_id=u.id)`,
+    `SELECT u.id FROM "user" u WHERE u.id=$1 AND NOT EXISTS(SELECT 1 FROM profile_blocks WHERE user_id=u.id)`,
     [id],
   );
-  return (
-    !!u &&
-    (await isCrmOwner({ id: String(u.id), email: String(u.email) })) &&
-    (await canUseFeature(id, "memberUiV2"))
-  );
+  return !!u && (await canUseFeature(id, "memberUiV2"));
 }
 export const preferenceInput = z
   .object({
