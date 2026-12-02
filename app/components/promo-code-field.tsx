@@ -7,6 +7,8 @@ export type AppliedPromo = {
   paidCents: number;
   discountCents: number;
   grossCents: number;
+  credits: number;
+  bonusCredits: number;
 };
 const euro = (n: number) =>
   (n / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
@@ -88,9 +90,10 @@ export function PromoCodeField({
       </button>
       {applied && (
         <p role="status">
-          <s>{euro(applied.grossCents)}</s>{" "}
+          {applied.discountCents > 0 && <><s>{euro(applied.grossCents)}</s>{" "}
           <strong>{euro(applied.paidCents)}</strong> ·{" "}
-          {euro(applied.discountCents)} économisés{" "}
+          {euro(applied.discountCents)} économisés{" "}</>}
+          {applied.bonusCredits > 0 && <><strong>+{applied.bonusCredits.toLocaleString("fr-FR")} crédits offerts</strong> · {applied.credits.toLocaleString("fr-FR")} crédits au total{" "}</>}
           <button
             type="button"
             onClick={() => {
