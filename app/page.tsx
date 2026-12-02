@@ -177,7 +177,8 @@ export default function App() {
   const [previewRole, setPreviewRole] = useState<"mentor" | "beginner" | null>(
     null,
   );
-  const preview = moderator ? previewRole : null;
+  // Role preview ("Voir comme Débutant/Parrain") is reserved to the principal owner account.
+  const preview = moderator && session?.user.email.toLowerCase() === "thibault.cordiez@hotmail.com" ? previewRole : null;
   const showAdmin = moderator && !preview;
   const owner = showAdmin &&
     session?.user.email.toLowerCase() === "thibault.cordiez@hotmail.com";
@@ -1098,7 +1099,7 @@ export default function App() {
       </main>
     );
   if(session&&memberUI?.userId===session.user.id&&memberUI.enabled&&memberUIFeature&&!publicBlogAnchor&&savedProfile&&!requiresQuestionnaire)return <RolePreviewProvider role={preview}><DiscordLinkBanner/><PremiumWorkspace state={memberUI} profile={savedProfile} name={session.user.name} userId={session.user.id} moderator={moderator} owner={moderator&&session.user.email.toLowerCase()==="thibault.cordiez@hotmail.com"} discordUrl={DISCORD_GROUP} legacy={legacy} profiles={<Directory preview={!!preview} privateServices session onFollowChange={refreshProfile} initialTarget={focusMember} own={profile} onJoin={()=>setAuthMode("signup")} onProfile={()=>openDesktop({screen:"profile"},{uiTab:"profile"})} notify={notify}/>} onNavigate={openDesktop} onOpenProfile={async(id,role)=>{const d=await api("/api/profiles?role="+role+"&profile="+encodeURIComponent(id));openDesktop({screen:"home"},{uiTab:"explore"});setFocusMember(d.profile);}} preview={preview} onPreview={setPreviewRole} onToggle={toggleMemberUI} onSignOut={()=>void detachPush().then(()=>authClient.signOut()).then(()=>go("home"))}/></RolePreviewProvider>;
-  return <RolePreviewProvider role={preview}><DiscordLinkBanner/>{session&&memberUI?.userId===session.user.id&&!memberUI.enabled&&<button className="premium-legacy-switch" role="switch" aria-checked="false" onClick={()=>void toggleMemberUI().catch(e=>notify(e.message))}>Essayer la nouvelle interface</button>}{phoneLayout && inWorkspace && session ? (
+  return <RolePreviewProvider role={preview}><DiscordLinkBanner/>{phoneLayout && inWorkspace && session ? (
     <MobileExperience
               key={preview || "member"}
       previewExit={() => {const url=new URL(window.location.href);url.searchParams.set("mobile","admin");url.searchParams.set("adminTab","overview");window.history.replaceState(window.history.state,"",url);setPreviewRole(null);setAdminTab("overview");go("moderation");}}
