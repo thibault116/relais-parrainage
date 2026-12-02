@@ -133,7 +133,6 @@ export function PremiumWorkspace({
   onOpenProfile,
   onPreview,
   preview,
-  onToggle,
   onSignOut,
   moderator = false,
   owner = false,
@@ -170,7 +169,6 @@ export function PremiumWorkspace({
     }),
     [balance, setBalance] = useState(state.balance),
     [error, setError] = useState(""),
-    [switching, setSwitching] = useState(false),
     queue = useRef(Promise.resolve()),
     dock = useRef<HTMLElement>(null),
     [resumeHidden, setResumeHidden] = useState(false);
@@ -446,8 +444,8 @@ export function PremiumWorkspace({
           <Bell size={21} />
         </button>
       </header>
-      <aside className="premium-controls" aria-label="Affichage de l’interface">
-        {moderator && <select
+      {owner && <aside className="premium-controls" aria-label="Aperçu des rôles">
+        <select
           aria-label="Voir l’interface comme"
           value={preview || "account"}
           onChange={(e) => {
@@ -461,25 +459,8 @@ export function PremiumWorkspace({
           <option value="account">Mon compte</option>
           <option value="beginner">Débutant</option>
           <option value="mentor">Parrain</option>
-        </select>}
-        <button
-          role="switch"
-          aria-checked="true"
-          disabled={switching}
-          onClick={async () => {
-            setSwitching(true);
-            try {
-              await queue.current;
-              await onToggle();
-            } catch {
-              setError("Changement impossible. Réessaie.");
-              setSwitching(false);
-            }
-          }}
-        >
-          Nouvelle interface <span aria-hidden="true">●</span>
-        </button>
-      </aside>
+        </select>
+      </aside>}
       {preview && (
         <p className="premium-preview-note">
           Aperçu {mentor ? "Parrain" : "Débutant"} · lecture seule
