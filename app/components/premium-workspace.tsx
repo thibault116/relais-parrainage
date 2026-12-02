@@ -38,7 +38,10 @@ import { MemberUITour, type TourStep } from "./member-ui-tour";
 import { RefonteHome } from "./refonte/refonte-home";
 import { RefonteRequests } from "./refonte/refonte-requests";
 import { RefonteHelp } from "./refonte/refonte-help";
+import "./refonte/refonte-brand.css";
 import { useFeature, useBeta } from "./beta";
+import { useNavigationIndicator } from "./motion-system";
+import { BlackFridayShortcut } from "./black-friday-shortcut";
 import type { Profile } from "@/lib/profile";
 import type { WorkspaceTarget } from "./workspace-destinations";
 import { workspaceGroups, workspaceProfile } from "./workspace-destinations";
@@ -164,7 +167,9 @@ export function PremiumWorkspace({
     [error, setError] = useState(""),
     [switching, setSwitching] = useState(false),
     queue = useRef(Promise.resolve()),
+    dock = useRef<HTMLElement>(null),
     [resumeHidden, setResumeHidden] = useState(false);
+  useNavigationIndicator(dock, enabled ? route.tab : "", true);
   const mentor = (preview || profile?.role) === "mentor",
     shownProfile = profile
       ? {
@@ -417,6 +422,7 @@ export function PremiumWorkspace({
             mentora<span>.</span>
           </strong>
         </button>
+        <BlackFridayShortcut />
         <button
           className="premium-credit-pill"
           data-premium-target="header-balance"
@@ -474,7 +480,12 @@ export function PremiumWorkspace({
           Aperçu {mentor ? "Parrain" : "Débutant"} · lecture seule
         </p>
       )}
-      <nav className="premium-navigation" aria-label="Navigation principale">
+      <nav
+        ref={dock}
+        className="premium-navigation motion-dock"
+        aria-label="Navigation principale"
+      >
+        <span className="motion-nav-indicator" aria-hidden="true" />
         <span className="premium-desktop-caption">TON ESPACE</span>
         {tabs.map(({ id, label, icon: Icon, screen }) => (
           <button
@@ -620,7 +631,7 @@ export function PremiumWorkspace({
             {shownProfile && (
               <button
                 className="rf-me-card"
-                onClick={() => goItem("edit")}
+                onClick={() => navigate("profile", "me")}
                 aria-label="Voir et modifier mon profil"
               >
                 <span className="rf-avatar rf-avatar-lg" aria-hidden="true">
@@ -720,7 +731,7 @@ export function PremiumWorkspace({
                 <h2>Administration</h2>
                 <div className="premium-quick-actions">
                   <button
-                    onClick={() => goItem("admin", { adminTab: "overview" })}
+                    onClick={() => navigate("profile", "admin-menu")}
                   >
                     <Shield />
                     <span>Espace administrateur</span>
@@ -738,7 +749,9 @@ export function PremiumWorkspace({
             <button
               className="premium-back"
               onClick={() =>
-                navigate(
+                route.screen === "admin" && !preview
+                  ? navigate("profile", "admin-menu")
+                  : navigate(
                   route.tab,
                   route.tab === "wallet"
                     ? "credits"
@@ -759,6 +772,27 @@ export function PremiumWorkspace({
                 preview={!!preview}
                 onChat={(id) => navigate("messages", "messages", { chat: id })}
               />
+            ) : route.screen === "admin-menu" && !preview ? (
+              <section className="rf-page" aria-labelledby="rf-admin-title">
+                <h1 id="rf-admin-title" className="rf-page-title">Administration</h1>
+                <div className="rf-admin-grid">
+                  {(
+                    workspaceGroups(mentor, true, true, true, true).find(
+                      (g) => g.title === "Administration",
+                    )?.items || []
+                  ).map((i) => (
+                    <button
+                      key={i.label}
+                      onClick={() => goItem("admin", { adminTab: i.adminTab || "overview" })}
+                    >
+                      <i.icon size={24} />
+                      <span>{i.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ) : route.screen === "me" ? (
+              <div className="rf-me-page">{child("profile")}</div>
             ) : route.screen === "faq" ? (
               <RefonteHelp onTutorial={start} onTutorials={() => goItem("help")} />
             ) : [
