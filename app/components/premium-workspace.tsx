@@ -135,6 +135,8 @@ export function PremiumWorkspace({
   preview,
   onToggle,
   onSignOut,
+  moderator = false,
+  owner = false,
 }: {
   state: MemberUIState;
   profile: Profile | null;
@@ -148,6 +150,9 @@ export function PremiumWorkspace({
   onPreview: (role: "beginner" | "mentor" | null) => void;
   preview: "beginner" | "mentor" | null;
   onToggle: () => Promise<void>;
+  // Real account rights (never the previewed role): moderators get the admin space, the owner gets owner tools.
+  moderator?: boolean;
+  owner?: boolean;
   onSignOut: () => void;
 }) {
   const feature = useFeature("memberUiV2"),
@@ -392,8 +397,8 @@ export function PremiumWorkspace({
           ...(item.adminTab ? { adminTab: item.adminTab } : {}),
         })
       }
-      administrator={!preview}
-      moderator={!preview}
+      administrator={owner && !preview}
+      moderator={moderator && !preview}
       discordUrl={discordUrl}
       profile={shownProfile}
       name={name}
@@ -441,8 +446,8 @@ export function PremiumWorkspace({
           <Bell size={21} />
         </button>
       </header>
-      <aside className="premium-controls" aria-label="Prévisualisation privée">
-        <select
+      <aside className="premium-controls" aria-label="Affichage de l’interface">
+        {moderator && <select
           aria-label="Voir l’interface comme"
           value={preview || "account"}
           onChange={(e) => {
@@ -456,7 +461,7 @@ export function PremiumWorkspace({
           <option value="account">Mon compte</option>
           <option value="beginner">Débutant</option>
           <option value="mentor">Parrain</option>
-        </select>
+        </select>}
         <button
           role="switch"
           aria-checked="true"
@@ -717,7 +722,7 @@ export function PremiumWorkspace({
                 <ArrowUpRight />
               </a>
             </div>
-            {!preview && (
+            {moderator && !preview && (
               <>
                 <h2>Administration</h2>
                 <div className="premium-quick-actions">
@@ -740,7 +745,7 @@ export function PremiumWorkspace({
             {route.screen !== "messages" && <button
               className="premium-back"
               onClick={() =>
-                route.screen === "admin" && !preview
+                route.screen === "admin" && moderator && !preview
                   ? navigate("profile", "admin-menu")
                   : navigate(
                   route.tab,
@@ -763,12 +768,12 @@ export function PremiumWorkspace({
                 preview={!!preview}
                 onChat={(id) => navigate("messages", "messages", { chat: id })}
               />
-            ) : route.screen === "admin-menu" && !preview ? (
+            ) : route.screen === "admin-menu" && moderator && !preview ? (
               <section className="rf-page" aria-labelledby="rf-admin-title">
                 <h1 id="rf-admin-title" className="rf-page-title">Administration</h1>
                 <div className="rf-admin-grid">
                   {(
-                    workspaceGroups(mentor, true, true, true, true).find(
+                    workspaceGroups(mentor, true, owner, true, true).find(
                       (g) => g.title === "Administration",
                     )?.items || []
                   ).map((i) => (
