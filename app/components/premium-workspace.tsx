@@ -545,10 +545,6 @@ export function PremiumWorkspace({
         ) : route.tab === "explore" &&
           ["marketplace", "home", "discover"].includes(route.screen) ? (
           <section className="premium-explore">
-            <div className="premium-title">
-              <span>LES BONNES RENCONTRES</span>
-              <h1>Explore.</h1>
-            </div>
             <div
               className="premium-segment"
               data-premium-target="explore-toggle"
@@ -577,10 +573,6 @@ export function PremiumWorkspace({
         ) : route.tab === "wallet" &&
           ["credits", "payouts"].includes(route.screen) ? (
           <section>
-            <div className="premium-title">
-              <span>CHAQUE PROJET COMMENCE ICI</span>
-              <h1>Portefeuille.</h1>
-            </div>
             <div
               className="premium-segment"
               data-premium-target="wallet-tabs"
@@ -625,7 +617,6 @@ export function PremiumWorkspace({
         ) : route.tab === "profile" && route.screen === "profile" ? (
           <section className="premium-profile">
             <div className="premium-title">
-              <span>À TON IMAGE</span>
               <h1>Ton profil.</h1>
             </div>
             {shownProfile && (
@@ -635,7 +626,7 @@ export function PremiumWorkspace({
                 aria-label="Voir et modifier mon profil"
               >
                 <span className="rf-avatar rf-avatar-lg" aria-hidden="true">
-                  {(shownProfile.name || name)
+                  {shownProfile.photo ? <img src={shownProfile.photo} alt="" /> : (shownProfile.name || name)
                     .split(/\s+/)
                     .filter(Boolean)
                     .slice(0, 2)
@@ -746,7 +737,7 @@ export function PremiumWorkspace({
           </section>
         ) : (
           <section className="premium-existing">
-            <button
+            {route.screen !== "messages" && <button
               className="premium-back"
               onClick={() =>
                 route.screen === "admin" && !preview
@@ -764,7 +755,7 @@ export function PremiumWorkspace({
               }
             >
               <ArrowLeft size={18} /> Retour
-            </button>
+            </button>}
             {route.screen === "requests" ? (
               <RefonteRequests
                 key={String(preview)}
