@@ -196,7 +196,7 @@ try {
     },
     customers: {
       create: async () => ({
-        id: "cus_" + (billingLive() ? "live" : "test"),
+        id: "cus_" + (billingLive() ? "live" : "test") + ++count,
         livemode: billingLive(),
       }),
     },
@@ -308,7 +308,7 @@ try {
   );
   await assert.rejects(
     () => promos.quote(members.admin.id, "MENTORA10", offer.id),
-    /Accès/,
+    /invalide/,
   );
   await promos.saveCode(owner, { ...input, code: "OWNCODE", ownerId: owner });
   assert.equal((await promos.quote(owner, "OWNCODE", offer.id)).ownerId, owner);
@@ -748,6 +748,33 @@ try {
       (await query("SELECT COUNT(*) AS n FROM money_promo_commissions"))[0].n,
       1,
     );
+  });
+  await withMoneyMode("live", async () => {
+    const buyer = members.beginner.id, commissions = (await query("SELECT * FROM money_ambassador_commissions")).length;
+    await rawQuery("UPDATE private_feature_owners SET enabled=1");
+    await assert.rejects(() => promos.quote(buyer, "MENTORA10", offer.id), /invalide/);
+    assert(!(await promos.memberCodesOpen()));
+    await promos.saveCode(owner, { code: "BONUS10", ownerId: owner, discountBps: 0, commissionBps: 0, bonusBps: 1000, members: true, allowCampaign: true });
+    assert(await promos.memberCodesOpen());
+    await assert.rejects(() => promos.quote(buyer, "BONUS10", adminCreditOffer.id), /éligible/);
+    for (const pack of rechargeOffers.filter((p) => p.season === "black-friday")) {
+      const b = await promos.quote(buyer, "bonus10", pack.id);
+      assert.deepEqual([b.paidCents, b.discountCents, b.credits, b.commissionCents], [pack.cents, 0, pack.credits * 1.1 | 0, 0]);
+    }
+    const updates = webhookUpdates.length;
+    for (const total of [880, 1760]) {
+      await checkout(buyer, offer.id, crypto.randomUUID(), "credits", undefined, provider, undefined, "BONUS10");
+      const s = [...sessions.values()].at(-1)!;
+      assert(!s.discounts && s.amount_total === 999);
+      await pay(s);
+      await pay(s);
+      assert.equal(await balance(query, buyer), total, "Bonus credited once per purchase, reusable without limit");
+    }
+    assert.equal(webhookUpdates.length, updates, "Members never change Stripe webhooks");
+    assert.equal((await query("SELECT * FROM money_ambassador_commissions")).length, commissions);
+    const last = [...sessions.values()].at(-1)!;
+    await recordRefund(last.payment_intent, 999);
+    assert.equal(await balance(query, buyer), 880, "A refund also takes back the bonus");
   });
   const selfUrl = await checkout(
     owner,
