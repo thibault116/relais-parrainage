@@ -19,6 +19,8 @@ const blank = {
   ownerId: "",
   discountBps: 1000,
   commissionBps: 500,
+  bonusBps: 0,
+  members: false,
   expiresAt: null as string | null,
   maxUses: null as number | null,
   firstPurchase: false,
@@ -129,6 +131,8 @@ export function PromoAffiliations() {
       ownerId: c.owner_id,
       discountBps: Number(c.discount_bps),
       commissionBps: Number(c.commission_bps),
+      bonusBps: Number(c.bonus_bps),
+      members: !!c.members,
       expiresAt: c.expires_at,
       maxUses: c.max_uses === null ? null : Number(c.max_uses),
       firstPurchase: !!c.first_purchase,
@@ -238,6 +242,10 @@ export function PromoAffiliations() {
                     })
                   }
                 />
+              </label>
+              <label>
+                Crédits offerts (%)
+                <input required type="number" min={0} max={100} step="0.01" value={form.bonusBps / 100} onChange={(e) => setForm({ ...form, bonusBps: Math.round(Number(e.target.value) * 100) })} />
               </label>
               <label>
                 Commission (%)
@@ -390,6 +398,10 @@ export function PromoAffiliations() {
               />
               Autoriser avec les packs Black Friday
             </label>
+            <label className="promo-check">
+              <input type="checkbox" checked={form.members} onChange={(e) => setForm({ ...form, members: e.target.checked })} />
+              Utilisable par tous les membres
+            </label>
             <p className="promo-muted">
               La commission est calculée sur le montant réellement payé après
               réduction.
@@ -410,6 +422,7 @@ export function PromoAffiliations() {
                 </header>
                 <p>
                   {c.owner_name} · {c.discount_bps / 100} % de réduction ·{" "}
+                  {c.bonus_bps / 100} % de crédits offerts · {c.members ? "Tous les membres" : "Compte principal"} ·{" "}
                   {c.commission_bps / 100} % de commission
                 </p>
                 <p className="promo-muted">
