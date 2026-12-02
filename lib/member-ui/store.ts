@@ -45,7 +45,7 @@ export async function memberUIPreferences(id: string) {
   );
   return {
     userId: id,
-    enabled: !!row.enabled,
+    enabled: true, // The legacy interface was retired on 2026-12-02: everyone stays on the new one.
     tourStep: Number(row.tour_step),
     tourState: String(row.tour_state),
     balance: await balance(moneyQuery, id),
