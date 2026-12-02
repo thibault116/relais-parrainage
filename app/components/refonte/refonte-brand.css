@@ -90,3 +90,10 @@
   .premium-workspace .premium-header .bf-header-shortcut span { font-size: 12px; }
   .premium-workspace .premium-header .bf-header-shortcut strong { font-size: 14px; }
 }
+/* Photo de profil dans l'aperçu Profil. */
+.premium-workspace .rf-avatar { overflow: hidden; }
+.premium-workspace .rf-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Bouton « + » : icône centrée. */
+body.premium-member-active button.suggestion-launcher { align-items: center; justify-content: center; padding: 0; }
+/* Sur téléphone, l'en-tête défile avec la page comme dans l'interface actuelle ; la bande de l'heure reste masquée par body::before. */
+@media (max-width: 900px) { .premium-workspace .premium-header { position: relative; top: auto; } .premium-workspace:has(.mobile-conversation-open) .premium-header { position: sticky; } }
