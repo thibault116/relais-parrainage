@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { commerceActor } from "@/lib/monetization/access";
 import { user, json, guard } from "@/lib/http";
 import { promotionActor } from "@/lib/promotions/access";
 import { quote, personalAffiliate } from "@/lib/promotions/service";
 export async function POST(r: Request) {
   const u = await user(r);
-  if (!(await promotionActor(u?.id)))
+  if (!(await promotionActor(u?.id)) && !(await commerceActor(u)))
     return json({ error: "Accès refusé." }, 403);
   const denied = await guard(r);
   if (denied) return denied;
