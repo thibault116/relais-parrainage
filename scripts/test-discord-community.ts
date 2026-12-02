@@ -7,7 +7,8 @@ import {query,database} from '../lib/db';
 import {migrateDiscordTickets} from '../lib/discord-tickets/store';
 import {migrateDiscordCommunity} from '../lib/discord-community/store';
 import {channelKind,textChunks,repostPayloads,inspectChannel,publishRepost,deleteOriginal,toggleRole,sendWelcome} from '../lib/discord-community/service';
-import type {DiscordApi} from '../lib/discord-tickets/client';
+import {syncWelcomes,provenInviter} from '../lib/discord-community/welcome-sync';
+import {DiscordFailure,type DiscordApi} from '../lib/discord-tickets/client';
 if(process.env.DATABASE_URL||process.env.VERCEL)throw Error('Isolated local test only');
 const cwd=process.cwd(),dir=await mkdtemp(join(tmpdir(),'mentora-community-'));process.chdir(dir);
 try{
@@ -48,5 +49,21 @@ try{
  const event={id:'a'.repeat(64),guild,user:member,joined:'2026-11-18T11:00:00+00:00'};
  await sendWelcome(event,fake);const after=sent.length;await sendWelcome(event,fake);assert.equal(sent.length,after);assert.equal((await query('SELECT state FROM discord_welcomes'))[0].state,'sent');
  await assert.rejects(()=>sendWelcome({...event,id:'b'.repeat(64),joined:'wrong'},fake));
+ const inviterId='121212121212121212',t0=new Date('2026-11-18T12:00:00Z');let uses=4,joined:any[]=[{user:{id:member,username:'Test'},joined_at:'2026-11-18T11:00:00+00:00'}],invitesAllowed=true;
+ const syncApi:DiscordApi=async<T>(path:string,method='GET',data:any=undefined)=>{
+  if(path===`/guilds/${guild}/invites`){if(!invitesAllowed)throw new DiscordFailure(403);return [{code:'abc',uses,inviter:{id:inviterId}}] as T;}
+  if(path===`/guilds/${guild}/members?limit=1000`)return joined as T;
+  const one=joined.find(m=>path===`/guilds/${guild}/members/${m.user.id}`);if(one)return one as T;
+  return fake<T>(path,method,data);
+ };
+ const at=(m:number)=>new Date(t0.getTime()+m*60000),quiet=sent.length;
+ await syncWelcomes(syncApi,at(0));assert.equal(sent.length,quiet,'existing members are never greeted');
+ uses=5;joined=[...joined,{user:{id:'131313131313131313',username:'lwy_x'},joined_at:'2026-11-18T12:01:00+00:00'}];
+ assert('skipped' in await syncWelcomes(syncApi,at(0.5)));await syncWelcomes(syncApi,at(2));await syncWelcomes(syncApi,at(3));
+ assert.equal(sent.length,quiet+1);const card=sent.at(-1).embeds[0];assert(card.description.includes(`Membre n°31 · invité par <@${inviterId}>`)&&card.description.includes('@lwy\\_x')&&card.thumbnail.url);assert.deepEqual(sent.at(-1).allowed_mentions,{parse:[]});
+ invitesAllowed=false;joined=[...joined,{user:{id:'141414141414141414',username:'b'},joined_at:'2026-11-18T12:04:00+00:00'}];
+ await syncWelcomes(syncApi,at(5));assert.equal(sent.length,quiet+2);assert(!sent.at(-1).embeds[0].description.includes('invité'));
+ assert.equal(provenInviter({a:{uses:1,inviter:'x'}},{a:{uses:2,inviter:'x'},b:{uses:1,inviter:'y'}},2),'');
+ console.log('PASS: welcome sync, proven inviter, no greeting of existing members.');
  console.log('PASS: exact texts, archive, verified deletion, idempotence, attachment protection, safe roles, welcome deduplication.');
 }finally{const db=database();if(db instanceof DatabaseSync)db.close();process.chdir(cwd);await rm(dir,{recursive:true,force:true});}
