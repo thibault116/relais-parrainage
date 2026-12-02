@@ -14,5 +14,11 @@ export async function migratePromotions() {
     `CREATE TABLE IF NOT EXISTS money_promo_audit(id TEXT PRIMARY KEY,actor_id TEXT NOT NULL,action TEXT NOT NULL,subject_id TEXT NOT NULL,details TEXT NOT NULL,created_at TEXT NOT NULL)`,
   ])
     await query(sql);
+  // bonus_bps: extra credits at the same price. members: usable by every member, not only the owner account.
+  for (const column of ["bonus_bps", "members"])
+    if (database() instanceof Pool)
+      await query(`ALTER TABLE money_promo_codes ADD COLUMN IF NOT EXISTS ${column} INTEGER NOT NULL DEFAULT 0`);
+    else if (!(await query("PRAGMA table_info(money_promo_codes)")).some((c) => c.name === column))
+      await query(`ALTER TABLE money_promo_codes ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 0`);
   // Existing commission rows keep their historical behavior; only new promotions use manual validation.
 }
