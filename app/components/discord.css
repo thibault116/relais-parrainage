@@ -3,6 +3,7 @@ svg.discord-logo { fill: #5865f2 !important; color: #5865f2 !important; stroke: 
 .discord-logo-badge { display: inline-grid; place-items: center; flex-shrink: 0; padding: 5px; border-radius: 8px; background: #fff; }
 .discord-dm-settings h2 { display: flex; align-items: center; gap: 10px; }
 .discord-dm-choices { display: grid; gap: 4px; margin: 12px 0 18px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; min-width: 0; }
+.discord-dm-choices .email-choice { margin: 0; padding: 8px 0; }
 .discord-dm-choices legend { padding: 0 6px; font-size: 13px; font-weight: 700; }
 .discord-link-banner .discord-link-copy { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .discord-link-banner .discord-link-copy small { display: block; font-weight: 400; opacity: .82; }
