@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { CreditPricing, proCorner } from "../app/components/refonte/refonte-pro";
+import { rechargeOffers } from "../lib/monetization/catalog";
+for (const [from, to] of [["8px", "12px"], ["14px", "12px"], ["24px", "20px"], ["100px", "999px"], ["50%", "50%"], ["18px 18px 5px", "20px 20px 12px"], ["24px 24px 0px 0px", "20px 20px 0px 0px"], ["var(--radius)", "20px"]]) assert.equal(proCorner(from), to);
+const html = renderToStaticMarkup(<CreditPricing offers={rechargeOffers.filter((p) => p.season === "black-friday")} onSelect={() => {}} />);
+assert.equal(html.split("<article").length - 1, 4);
+for (const price of ["9,99", "19,99", "39,99", "89,99"]) assert(html.includes(price));
+assert(!/meilleure offre|le plus choisi/i.test(html), "No claim the prices contradict");
+console.log("PASS three corner sizes, four real packs, no unsupported claim.");
