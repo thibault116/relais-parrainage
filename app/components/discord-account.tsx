@@ -1,4 +1,5 @@
 "use client";
+import { DiscordLogo } from "./discord-logo";
 import { useEffect, useState } from "react";
 import {useRolePreview} from "./role-preview";
 import { useFeature } from "./beta";
@@ -111,7 +112,7 @@ export function DiscordAccountSettings({showTitle=true}:{showTitle?:boolean}) {
     s = a?.snapshot;
   return (
     <section className="verification-panel discord-account-panel">
-      {showTitle&&<h2>Compte Discord</h2>}
+      {showTitle&&<h2><DiscordLogo /> Compte Discord</h2>}
       {error && (
         <p className="form-error" role="alert">
           {error}
@@ -215,13 +216,13 @@ export function DiscordAccountSettings({showTitle=true}:{showTitle?:boolean}) {
             </>
           ) : (
             <>
-              <p>Retrouve tes rôles et ta région Discord dans Mentora.</p>
+              <p>Reçois tes notifications en message privé et retrouve tes rôles Discord dans Mentora.</p>
               <button
                 className="btn primary"
                 disabled={busy || !data.configured}
                 onClick={() => run("connect")}
               >
-                Connecter mon compte Discord
+                <DiscordLogo badge size={16} /> Connecter mon compte Discord
               </button>
             </>
           )}
