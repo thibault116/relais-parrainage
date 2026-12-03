@@ -1,6 +1,7 @@
 "use client";
 // Refonte progressive (Claude) : accueil de l'interface privée memberUiV2.
 // Composant purement visuel : il lit les API existantes et délègue la navigation au parent.
+import { DiscordLogo } from "../discord-logo";
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
@@ -36,14 +37,6 @@ type Article = {
 
 const getJson = (url: string, signal: AbortSignal) =>
   fetch(url, { cache: "no-store", signal }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-
-function Discord({ size = 22 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18 18 0 0 0-5.6 0L8.6 3a19.6 19.6 0 0 0-4.9 1.4C.6 9 .1 13.5.3 18a19.8 19.8 0 0 0 6 3l1.3-2a12.7 12.7 0 0 1-2-1l.5-.4a14 14 0 0 0 11.8 0l.5.4-2 1 1.3 2a19.8 19.8 0 0 0 6-3c.4-5.2-.7-9.7-3.4-13.6ZM8.7 15.3c-1.2 0-2.1-1-2.1-2.3s.9-2.3 2.1-2.3 2.2 1 2.1 2.3c0 1.3-.9 2.3-2.1 2.3Zm6.6 0c-1.2 0-2.1-1-2.1-2.3s.9-2.3 2.1-2.3 2.2 1 2.1 2.3c0 1.3-.9 2.3-2.1 2.3Z" />
-    </svg>
-  );
-}
 
 function ago(iso: string) {
   const t = Date.parse(iso);
@@ -158,7 +151,7 @@ export function RefonteHome({
     { label: "Guides gratuits", icon: <BookOpen size={22} />, go: onGuides, target: "home-guides" },
     { label: "Prestations", icon: <Compass size={22} />, go: onExplore },
     { label: "Acheter des crédits", icon: <Coins size={22} />, go: onWallet },
-    { label: "Discord", icon: <Discord />, go: () => window.open(discordUrl, "_blank", "noopener") },
+    { label: "Discord", icon: <DiscordLogo />, go: () => window.open(discordUrl, "_blank", "noopener") },
     { label: "Tutoriel", icon: <Sparkles size={22} />, go: onTutorial, target: "home-tutorial" },
   ];
 
