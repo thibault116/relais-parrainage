@@ -56,7 +56,7 @@ export const legacyV2Packs = [
     bonusCredits: 800,
   },
 ];
-export type CreditSeason = "launch" | "black-friday" | "standard";
+export type CreditSeason = "launch" | "black-friday" | "standard" | "final";
 export const defaultCreditSeason:CreditSeason="black-friday";
 export const creditSeasons: {
   id: CreditSeason;
@@ -75,6 +75,8 @@ const rechargeTags = [
   "Pour progresser",
   "L’expérience complète",
 ];
+// Owner-only until explicitly opened to members. Larger packs always give more credits per euro.
+const finalOffers = [[999, 450, 0], [1999, 950, 50], [3999, 2000, 200], [8999, 4550, 500]].map(([cents, credits, bonusCredits], i) => ({ id: `credits-v5-final-${credits}`, season: "final" as CreditSeason, name: rechargeNames[i], tag: "", cents, referenceCents: cents, credits, purchasedCredits: credits - bonusCredits, bonusCredits }));
 export const rechargeOffers = creditSeasons.flatMap((season) => {
   const credits =
     season.id === "black-friday"
@@ -98,7 +100,7 @@ export const rechargeOffers = creditSeasons.flatMap((season) => {
     purchasedCredits: amount - bonus[i],
     bonusCredits: bonus[i],
   }));
-});
+}).concat(finalOffers);
 export const adminCreditOffer={id:"credits-admin-v1-10000-eur1",name:"Contrôle privé administrateur",cents:100,credits:10000,adminOnly:true};
 export const packs = rechargeOffers.filter((p) => p.season === defaultCreditSeason);
 export const isRechargeCode = (code: string) =>
