@@ -28,6 +28,7 @@ import "./ambassadors.css";
 import "./wallet.css";
 import "./mentor-profile.css";
 import "./mobile-safe-area.css";
+import "./components/discord.css";
 import { MotionProvider } from "./components/motion-system";
 import { SuggestionWidget } from "./components/suggestions";
 import { ReleaseNotes } from "./components/release-notes";
