@@ -746,7 +746,7 @@ export default function App() {
                 </p>
               ),
             )}
-            {isPending || profileLoading ? (
+            {isPending || (profileLoading && !profile) ? (
               <div className="empty">
                 <LoaderCircle className="spin" />
                 {translateUi(" Chargement de ton profil\u2026")}
