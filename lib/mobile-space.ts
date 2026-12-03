@@ -61,8 +61,8 @@ export async function connectChat(userId: string, profileId: string) {
     [userId, new Date(Date.now() - 86400000).toISOString()],
   );
   if (Number(recent[0].n) > 20) throw Error("RATE");
-  await query(
-    `INSERT INTO private_chats(id,user_a,user_b,requested_by,status,created_at) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(id) DO NOTHING`,
+  const created = await query(
+    `INSERT INTO private_chats(id,user_a,user_b,requested_by,status,created_at) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(id) DO NOTHING RETURNING id`,
     [
       id,
       a,
@@ -74,6 +74,14 @@ export async function connectChat(userId: string, profileId: string) {
   );
   if (pairs.length)
     await query(`UPDATE private_chats SET status='accepted' WHERE id=$1`, [id]);
+  else if (created.length) {
+    const recipient = a === userId ? b : a;
+    for (const sub of await query("SELECT id FROM push_subscriptions WHERE user_id=$1", [recipient]))
+      await query(
+        "INSERT INTO push_outbox(id,subscription_id,user_id,event_id,kind,url,created_at) VALUES($1,$2,$3,$4,'contact_request',$5,$6) ON CONFLICT(id) DO NOTHING",
+        [randomUUID(), String(sub.id), recipient, id, `/?mobile=messages&chat=${id}#profile`, new Date().toISOString()],
+      );
+  }
   return id;
 }
 export async function chatAccess(userId: string, id: string) {
