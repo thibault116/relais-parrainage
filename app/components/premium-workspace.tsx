@@ -1,4 +1,5 @@
 "use client";
+import { DiscordLogo } from "./discord-logo";
 import {
   useCallback,
   useEffect,
@@ -702,7 +703,7 @@ export function PremiumWorkspace({
                 <ChevronRight />
               </button>
               <a href={discordUrl} target="_blank" rel="noopener noreferrer">
-                <MessageCircle />
+                <DiscordLogo />
                 <span>Notre Discord</span>
                 <ArrowUpRight />
               </a>
