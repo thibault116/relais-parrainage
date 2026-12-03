@@ -10,5 +10,5 @@ assert.deepEqual(blackFridayRemaining(now+3600000),{days:6,hours:23,minutes:0,se
 for(const p of offers){assert(allowedPurchase(p.id,true,now));assert(allowedPurchase(p.id,false,now));assert(!allowedPurchase(p.id,true,blackFridayDeadline));assert(!allowedPurchase(p.id,false,blackFridayDeadline));assert.equal(checkoutOffer(p.id)?.credits,p.credits)}
 assert.equal(checkoutOffer('credits-v3-black-friday-510')?.credits,510);assert.equal(checkoutOffer('credits-v3-black-friday-510')?.cents,890);assert(!allowedPurchase('credits-v3-black-friday-510',true,now));
 assert.deepEqual(packs.map(p=>[p.credits,p.cents]),[[800,999],[1500,1999],[3000,3999],[6500,8999]]);
-for(const p of rechargeOffers.filter(p=>p.season!=='black-friday'))for(const owner of [true,false])assert(!allowedPurchase(p.id,owner,now));
+for(const p of rechargeOffers.filter(p=>p.season!=='black-friday'))for(const owner of [true,false])assert.equal(allowedPurchase(p.id,owner,now),owner&&p.season==='final');
 console.log('PASS public Black Friday exact base/bonus/totals/prices, BF-only catalogue, legacy payment reconciliation, fixed Paris deadline, elapsed/reopened clock and expiry, server restrictions for every account.');
