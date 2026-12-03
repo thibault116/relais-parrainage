@@ -1,4 +1,5 @@
 "use client";
+import { DiscordLogo } from "./discord-logo";
 import {BlogHomeSection} from "./blog-home-section";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -528,6 +529,7 @@ export function PublicLanding({
               target="_blank"
               rel="noopener noreferrer"
             >
+              <DiscordLogo size={18} />
               {t("Rejoindre le Discord")}
               <ArrowUpRight size={17} />
             </a>
