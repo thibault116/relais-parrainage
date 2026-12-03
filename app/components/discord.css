@@ -1,0 +1,15 @@
+/* Logo officiel Discord : toujours en bleu, jamais recoloré par les icônes du thème. */
+svg.discord-logo { fill: #5865f2 !important; color: #5865f2 !important; stroke: none !important; flex-shrink: 0; }
+.discord-logo-badge { display: inline-grid; place-items: center; flex-shrink: 0; padding: 5px; border-radius: 8px; background: #fff; }
+.discord-dm-settings h2 { display: flex; align-items: center; gap: 10px; }
+.discord-dm-choices { display: grid; gap: 4px; margin: 12px 0 18px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; min-width: 0; }
+.discord-dm-choices legend { padding: 0 6px; font-size: 13px; font-weight: 700; }
+.discord-link-banner .discord-link-copy { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.discord-link-banner .discord-link-copy small { display: block; font-weight: 400; opacity: .82; }
+.discord-link-banner .discord-join-action { padding: 7px 12px; border: 1px solid #b178e5; border-radius: 9px; text-decoration: none; font-weight: 700; font-size: 13px; }
+@media (max-width: 900px) {
+  aside.discord-link-banner { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .discord-link-banner .discord-link-copy { grid-column: 1 / -1; grid-row: 1; }
+  .discord-link-banner .discord-link-action, .discord-link-banner .discord-join-action { grid-column: auto; grid-row: 2; display: flex; align-items: center; justify-content: center; min-height: 40px; box-sizing: border-box; font-size: 13px; white-space: normal; text-align: center; }
+  .discord-link-banner .discord-only-action { grid-column: 1 / -1; }
+}
