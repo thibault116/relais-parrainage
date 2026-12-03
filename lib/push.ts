@@ -4,6 +4,7 @@ import {query as moneyQuery} from "./monetization/db";
 import { canUseFeature } from "./beta";
 import { privateAllowed } from "./mobile-space";
 import { communityMentionRelevant } from "./community";
+import { deliverDm, dmConfigured, isDmSubscription } from "./discord-dm";
 import webpush from "web-push";
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -88,7 +89,7 @@ export async function subscribe(
 export async function removeSubscription(userId: string, id?: string) {
   const rows = await query(
     "DELETE FROM push_subscriptions WHERE user_id=$1" +
-      (id ? " AND id=$2" : "") +
+      (id ? " AND id=$2" : " AND endpoint NOT LIKE 'discord:%'") +
       " RETURNING id",
     id ? [userId, id] : [userId],
   );
@@ -190,6 +191,10 @@ export async function pushContent(job: Record<string, unknown>) {
       body: `${name}${kind === "community_mention" ? " te mentionne" : ""} : ${preview(m?.body) || "Photo envoyée"}`,
     };
   }
+  if (kind === "contact_request") {
+    const [c] = await query("SELECT p.name FROM private_chats c JOIN profiles p ON p.user_id=c.requested_by WHERE c.id=$1", [String(job.event_id)]);
+    return { title: "Nouvelle demande de contact", body: `${preview(c?.name, 40) || "Un membre"} souhaite échanger avec toi.` };
+  }
   if (kind.startsWith("task_")) {
     const [t] = await query(
       "SELECT t.body,p.name FROM task_push_events e JOIN mentorship_tasks t ON t.id=e.task_id LEFT JOIN profiles p ON p.user_id=e.actor_id WHERE e.id=$1",
@@ -290,6 +295,11 @@ export async function stillRelevant(job: Record<string, unknown>) {
     );
     return !!t;
   }
+  if (job.kind === "contact_request") {
+    if (!(await canUseFeature(String(job.user_id), "privateMessaging"))) return false;
+    const [c] = await query("SELECT user_a,user_b FROM private_chats WHERE id=$1 AND (user_a=$2 OR user_b=$2) AND requested_by<>$2 AND status='pending'", [String(job.event_id), String(job.user_id)]);
+    return !!c && (await privateAllowed(String(c.user_a), String(c.user_b)));
+  }
   if (job.kind === "private_message") {
     if (!(await canUseFeature(String(job.user_id), "privateMessaging")))
       return false;
@@ -373,19 +383,20 @@ export async function sendPush(
   );
 }
 export async function runPushWorker(eventId?: string) {
-  if (!pushConfigured()) return { configured: false, sent: 0 };
+  const web = pushConfigured(), discord = dmConfigured();
+  if (!web && !discord) return { configured: false, sent: 0 };
   let sent = 0;
   const start = Date.now();
   await query("DELETE FROM push_outbox WHERE created_at<$1", [
     new Date(Date.now() - 30 * 86400000).toISOString(),
   ]);
   const jobs = await query(
-    "SELECT * FROM push_outbox WHERE ((status='pending' AND next_attempt<=$1) OR (status='sending' AND lease_until<$1)) AND ($2='' OR event_id=$2) ORDER BY created_at,id LIMIT 30",
-    [now(), eventId || ""],
+    "SELECT * FROM push_outbox WHERE ((status='pending' AND next_attempt<=$1) OR (status='sending' AND lease_until<$1)) AND ($2='' OR event_id=$2) AND (subscription_id LIKE 'discord-%' OR $3='1') AND (subscription_id NOT LIKE 'discord-%' OR $4='1') ORDER BY created_at,id LIMIT 30",
+    [now(), eventId || "", web ? "1" : "0", discord ? "1" : "0"],
   );
   for (const job of jobs) {
     if (Date.now() - start > 16000) break;
-    const lease = new Date(Date.now() + 60000).toISOString();
+    const lease = new Date(Date.now() + 180000).toISOString();
     const claimed = await query(
       "UPDATE push_outbox SET status='sending',lease_until=$2,attempts=attempts+1 WHERE id=$1 AND ((status='pending' AND next_attempt<=$3) OR (status='sending' AND lease_until<$3)) RETURNING id",
       [String(job.id), lease, now()],
@@ -406,6 +417,12 @@ export async function runPushWorker(eventId?: string) {
       continue;
     }
     try {
+      if (isDmSubscription(sub.id)) {
+        const status = await deliverDm(job, () => pushContent(job));
+        await query("UPDATE push_outbox SET status=$2 WHERE id=$1", [String(job.id), status]);
+        if (status === "sent") sent++;
+        continue;
+      }
       await sendPush(sub, {
         ...(await pushContent(job)),
         url: job.url,
