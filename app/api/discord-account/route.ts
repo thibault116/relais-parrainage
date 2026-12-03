@@ -3,16 +3,26 @@ import { json, guard } from "@/lib/http";
 import {
   begin,
   read,
+  refreshMembership,
   sync,
   unlink,
 } from "@/lib/discord-account/service";
 import { NextResponse } from "next/server";
+import { saveDmSettings, testDm } from "@/lib/discord-dm";
+import { dmCategories } from "@/lib/discord-dm-options";
+const dmErrors: Record<string, string> = {
+  wait: "Un test vient d’être envoyé. Patiente une minute.",
+  unlinked: "Relie d’abord ton compte Discord.",
+  closed: "Discord refuse les messages privés du bot. Rejoins le serveur Mentora et autorise les messages privés de ses membres.",
+  unavailable: "Discord est temporairement indisponible. Réessaie.",
+};
 export const runtime = "nodejs";
 export const maxDuration = 60;
 export async function GET(r: Request) {
   const a = await actor(r);
   if (!a) return json({ error: "Connecte-toi à Mentora." }, 401);
   try {
+    await refreshMembership(a);
     return json(await read(a));
   } catch (e) {
     return failure(e);
@@ -31,6 +41,20 @@ export async function POST(r: Request) {
     }
     if (d.action === "unlink") {
       await unlink(a);
+      return json(await read(a));
+    }
+    if (d.action === "dm") {
+      const ids = dmCategories.map((c) => c.id);
+      if (typeof d.enabled !== "boolean" || !Array.isArray(d.muted) || d.muted.some((k: unknown) => !ids.includes(String(k))))
+        return json({ error: "Préférence invalide." }, 400);
+      await read(a);
+      await saveDmSettings(a.id, d.enabled, d.muted.map(String));
+      return json(await read(a));
+    }
+    if (d.action === "dm-test") {
+      await read(a);
+      const result = await testDm(a.id);
+      if (result !== "sent") return json({ error: dmErrors[result] }, result === "wait" ? 429 : 400);
       return json(await read(a));
     }
     if (d.action === "connect") {
