@@ -1,8 +1,9 @@
 import {
-  Bell, BookOpen, Bookmark, CheckCircle2, CircleHelp, Flag, Globe, Home, Inbox,
+  Bell, BookOpen, Bookmark, CheckCircle2, CircleHelp, Flag, Home, Inbox,
   Layers, Menu, MessageCircle, NotebookPen, Plus, Rocket, Search, Settings,
   Shield, Target, TrendingUp, UserRound, Users, type LucideIcon,
 } from "lucide-react";
+import { DiscordLogo } from "./discord-logo";
 
 export type WorkspaceTarget = {
   screen: string;
@@ -14,7 +15,7 @@ export type WorkspaceTarget = {
 
 export type WorkspaceItem = WorkspaceTarget & {
   label: string;
-  icon: LucideIcon;
+  icon: LucideIcon | typeof DiscordLogo;
   external?: "discord";
   keywords?: string;
 };
@@ -44,14 +45,14 @@ export function workspaceGroups(mentor: boolean, moderator: boolean, owner: bool
       title: "Paramètres",
       items: [
         { label: "Général", icon: Settings, screen: "settings", settingsSection: "general", keywords: "langue thème apparence bêta installer" },
-        ...(discordAccount?[{label:"Compte Discord",icon:Globe,screen:"settings",settingsSection:"discord",keywords:"connexion rôles région discord"}]:[]),
+        ...(discordAccount?[{label:"Compte Discord",icon:DiscordLogo,screen:"settings",settingsSection:"discord",keywords:"connexion rôles région discord"}]:[]),
         { label: "Sécurité", icon: Shield, screen: "settings", settingsSection: "security", keywords: "mot de passe password" },
         { label: "Notifications", icon: Bell, screen: "settings", settingsSection: "notifications", keywords: "push email" },
       ],
     },
   ];
   if (moderator || owner) {
-    const tabs: [string, string, LucideIcon][] = [
+    const tabs: [string, string, WorkspaceItem["icon"]][] = [
       ["overview", "Vue d’ensemble", Layers],
       ["accounts", "Comptes", Users],
       ["verification", "Dossiers parrains", Shield],
@@ -64,9 +65,9 @@ export function workspaceGroups(mentor: boolean, moderator: boolean, owner: bool
     if (owner) tabs.push(
       ["crm", "Mon CRM Vinted", TrendingUp],
       ["extension", "Extension Vinted", Layers],
-      ["changelog", "Annonces Discord", MessageCircle],
+      ["changelog", "Annonces Discord", DiscordLogo],
       ["blog", "Blog", NotebookPen],
-      ["tickets", "Tickets Discord", Inbox],
+      ["tickets", "Tickets Discord", DiscordLogo],
       ["withdrawals", "Retraits", TrendingUp],
       ["ambassadors", "Ambassadeurs", Users],
       ["promotions", "Codes promo & Affiliations", Users],
@@ -79,7 +80,7 @@ export function workspaceGroups(mentor: boolean, moderator: boolean, owner: bool
       { label: "FAQ", icon: CircleHelp, screen: "faq" },
       {label:"Blog",icon:NotebookPen,screen:"blog",href:"/#blog"},
       { label: "Tutoriels", icon: NotebookPen, screen: "help" },
-      { label: "Notre Discord", icon: Globe, screen: "discord", external: "discord" },
+      { label: "Notre Discord", icon: DiscordLogo, screen: "discord", external: "discord" },
       ...(owner ? [{ label: "Mentions légales, CGU et CGV", icon: NotebookPen, screen: "legalGuide" }] : []),
     ],
   });
