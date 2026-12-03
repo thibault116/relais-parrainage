@@ -1,4 +1,5 @@
 "use client";
+import { DiscordLogo } from "./discord-logo";
 import { discordInviteUrl } from "@/lib/discord-invite";
 import { useEffect } from "react";
 import { t as translateUi } from "@/app/components/language";
@@ -245,6 +246,7 @@ export function Help({privatePayouts=false}:{privatePayouts?:boolean}) {
         target="_blank"
         rel="noopener noreferrer"
       >
+        <DiscordLogo badge size={17} />
         {translateUi("Rejoindre le groupe Discord")}
       </a>
     </section>
