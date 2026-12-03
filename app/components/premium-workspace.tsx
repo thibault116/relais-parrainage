@@ -40,6 +40,8 @@ import { RefonteHome } from "./refonte/refonte-home";
 import { RefonteRequests } from "./refonte/refonte-requests";
 import { RefonteHelp } from "./refonte/refonte-help";
 import "./refonte/refonte-brand.css";
+import "./refonte/refonte-pro.css";
+import { ProDesign } from "./refonte/refonte-pro";
 import { useFeature, useBeta } from "./beta";
 import { useNavigationIndicator } from "./motion-system";
 import { BlackFridayShortcut } from "./black-friday-shortcut";
@@ -415,6 +417,7 @@ export function PremiumWorkspace({
   if (!enabled) return null;
   return (
     <div className="premium-workspace" data-premium-ui="v2">
+      {owner && !preview && <ProDesign />}
       <header className="premium-header">
         <button
           className="premium-brand"
@@ -599,6 +602,7 @@ export function PremiumWorkspace({
                       route.screen === "payouts" ? "payouts" : "wallet"
                     }
                     previewBalance={balance}
+                    pro={owner && !preview}
                     realPreview
                   />
                 )}
