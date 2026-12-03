@@ -227,7 +227,7 @@ export function AdminMonetization({
     ongoing = data.bookings.filter((b) =>
       ["accepted", "completion_pending"].includes(b.status),
     );
-  const offers=rechargeOffers.filter(p=>p.season==="black-friday"),Offers=pro?CreditPricing:BlackFridayOffers;
+  const offers=rechargeOffers.filter(p=>p.season===(pro?"final":"black-friday")),Offers=pro?CreditPricing:BlackFridayOffers;
   const purchaseOffers=[...offers,...(data.privateCreditsEnabled&&!preview?[adminCreditOffer]:[])];
   if(view==="payouts"&&data.owner)return <Wallet/>;
   return (
