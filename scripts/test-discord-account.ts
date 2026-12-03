@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
 import { database, query } from "../lib/db";
+import { migratePush } from "../lib/push";
+import { migrateDiscordDm } from "../lib/discord-dm";
 import { migrateDiscordAccounts } from "../lib/discord-account/store";
 import { discordAccountAllowed } from "../lib/discord-account/access";
 import {
@@ -162,6 +164,8 @@ try {
   await migrateDiscordTickets();
   await migrateDiscordCommunity();
   await migrateDiscordAccounts();
+  await migratePush();
+  await migrateDiscordDm();
   await query(
     "INSERT INTO discord_ticket_config(id,guild_id,panel_channel,owner_id,bot_id,updated_at) VALUES('main',$1,'channel','founder','bot','now')",
     [guild],
