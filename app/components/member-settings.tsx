@@ -1,6 +1,8 @@
 "use client";
 import { useState, useEffect, type ReactNode, type FormEvent } from "react";
 import { DiscordAccountSettings } from "./discord-account";
+import { DiscordDmSettings } from "./discord-dm-settings";
+import { DiscordLogo } from "./discord-logo";
 import { useFeature } from "./beta";
 import { useOwnerPreview } from "./owner-preview";
 import { LegalLinks } from "./legal-links";
@@ -113,6 +115,7 @@ export function MemberSettings({
                   setSearch("");
                 }}
               >
+                {id === "discord" && <DiscordLogo size={17} />}
                 {t(label)}
               </button>
             ))}
@@ -157,11 +160,12 @@ export function MemberSettings({
           </section>}
         </>
       )}
-      {!normalized && section === "discord" && <DiscordAccountSettings showTitle={false}/>}
+      {!normalized && section === "discord" && <><DiscordAccountSettings showTitle={false}/><DiscordDmSettings/></>}
       {!normalized && section === "security" && <PasswordSettings />}
       {!normalized && section === "notifications" && (
         <>
           <PushSettings />
+          <DiscordDmSettings />
           <EmailPreferences />
         </>
       )}
