@@ -144,8 +144,11 @@ export async function POST(r: Request) {
       .safeParse(await r.json());
     if (!parsed.success) return json({ error: "Données invalides." }, 400);
     const d = parsed.data;
-    if (d.action === "connect")
-      return json({ id: await connectChat(u.id, d.profileId) }, 201);
+    if (d.action === "connect") {
+      const id = await connectChat(u.id, d.profileId);
+      after(() => runPushWorker(id));
+      return json({ id }, 201);
+    }
     const c = await chatAccess(u.id, d.id);
     if (d.action === "send") {
       const id = await sendPrivate(u.id, d.id, d.body);
