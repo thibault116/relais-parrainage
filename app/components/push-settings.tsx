@@ -152,7 +152,7 @@ export function PushSettings() {
       <h2>{t("Notifications sur mes appareils")}</h2>
       <p>
         {t(
-          "Reçois les nouvelles demandes, leurs réponses et le suivi de tes accompagnements, même lorsque Mentora est fermé si ton appareil le permet. Aucun nom, message privé ou justificatif n’apparaît dans la notification.",
+          "Reçois les nouvelles demandes, leurs réponses et le suivi de tes accompagnements, même lorsque Mentora est fermé si ton appareil le permet. Un aperçu du contenu peut apparaître dans la notification.",
         )}
       </p>
       {needsInstall && (
