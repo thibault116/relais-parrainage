@@ -10,6 +10,7 @@ import {
 import { geographicRoles } from "../discord-community/role-options";
 import { discordAccountAllowed } from "./access";
 import { hash, seal, unseal } from "./crypto";
+import { readDmSettings, refreshDmSubscription, refreshGuildMember, setGuildMember } from "../discord-dm";
 export const callbackUrl = `${SITE_ORIGIN}/api/discord-account/callback`;
 export const returnPath = "/?mobile=settings&profileTab=appearance&settingsSection=discord#profile";
 export type Actor = { id: string; sessionId: string };
@@ -30,7 +31,7 @@ export class AccountError extends Error {
   }
 }
 export const messages: Record<string, string> = {
-  forbidden: "Accès réservé au compte administrateur principal en bêta.",
+  forbidden: "Termine ton profil Mentora avant de relier ton compte Discord.",
   configuration: "La connexion Discord doit encore être configurée.",
   expired: "Cette connexion a expiré. Recommence depuis les paramètres.",
   cancelled: "Connexion Discord annulée.",
@@ -279,7 +280,13 @@ export async function complete(
       throw new AccountError("already_linked");
     throw e;
   }
+  await refreshDmSubscription(actor.id);
   await sync(actor, net, api);
+}
+/** Called when the site asks for the state: notices someone who has just joined the server. */
+export async function refreshMembership(actor: Actor) {
+  await authorize(actor);
+  if (await refreshGuildMember(actor.id)) await sync(actor).catch(() => {});
 }
 export async function read(actor: Actor) {
   await authorize(actor);
@@ -293,6 +300,7 @@ export async function read(actor: Actor) {
   return {
     configured: configured(),
     linked: !!r,
+    dm: await readDmSettings(actor.id),
     profileId: p?.id || null,
     account: r
       ? {
@@ -420,6 +428,7 @@ export async function sync(
     const [panel] = await query(
       "SELECT details FROM discord_community_panels WHERE kind='roles'",
     );
+    await setGuildMember(actor.id, true);
     const snapshot = projectRoles(
       member.roles,
       roles,
@@ -440,6 +449,7 @@ export async function sync(
     return snapshot;
   } catch (e) {
     const code = e instanceof AccountError ? e.code : "unavailable";
+    if (code === "not_member") await setGuildMember(actor.id, false);
     const clear = ["revoked", "not_member", "permissions"].includes(code);
     await query(
       `UPDATE discord_account_links SET error_code=$3,status=$4${clear ? ",snapshot='{}'" : ""}${code === "revoked" ? ",token_cipher=''" : ""} WHERE user_id=$1 AND generation=$2 AND lease_id=$5`,
@@ -451,6 +461,7 @@ export async function sync(
         lock,
       ],
     );
+    if (code === "revoked") await refreshDmSubscription(actor.id);
     throw e;
   } finally {
     await query(
@@ -471,6 +482,8 @@ export async function unlink(actor: Actor, net: OAuthFetch = fetch) {
     );
     return r?.token_cipher;
   });
+  await query("UPDATE discord_dm_settings SET member=NULL,checked_at='',error='' WHERE user_id=$1", [actor.id]);
+  await refreshDmSubscription(actor.id);
   if (tokenCipher) {
     try {
       await revoke(unseal<Tokens>(String(tokenCipher)), net);
