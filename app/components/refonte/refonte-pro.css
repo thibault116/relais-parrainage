@@ -57,4 +57,16 @@
   .pro-ui .premium-profile > h2 { break-after: avoid; }
   .pro-ui .premium-profile > .premium-quick-actions { break-inside: avoid; }
 }
+/* Finitions */
+.pro-pricing > header > p { max-width: 64ch; }
+.pro-ui .commerce-row .mentora-credit-coin { flex: none; width: 36px; height: 36px; }
+@media (min-width: 901px) {
+  .pro-ui .premium-controls { left: 404px; margin-top: -2px; }
+  .pro-ui .premium-controls select { margin: 0; }
+  .pro-ui .service-search > *, .pro-ui .service-credit-filter > label { display: flex; align-items: center; height: 56px; min-height: 0; margin: 0; box-sizing: border-box; }
+  .pro-ui .service-search input { margin: 0; }
+  .pro-ui .service-author { align-self: flex-start; justify-content: flex-start; margin: 14px 0 0; }
+  .pro-ui .service-main { align-items: flex-start; }
+  .pro-ui .member-discovery .member-grid { margin-inline: 0; }
+}
 @media (min-width: 1400px) { .pro-ui .member-discovery .member-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
