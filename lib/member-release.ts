@@ -1,11 +1,12 @@
 export const memberRelease = {
-  id: "2026-12-02-filtre-credits",
+  id: "2026-12-03-notifications-discord",
   discordAudience: "public",
-  title: "Filtre les prestations par crédits",
+  title: "Tes notifications en message privé Discord",
   notes: [
-    "Dans Explorer, rubrique Prestations, indique un nombre de crédits minimum et maximum pour trouver ce qui correspond à ton budget.",
+    "Relie ton compte Discord et rejoins le serveur : le bot Mentora t’envoie tes notifications en message privé.",
+    "Choisis ce que tu reçois, ou désactive ces messages, dans Paramètres, rubrique Compte Discord.",
   ],
-  guideUrl: "/?mobile=marketplace#directory",
-  guideLabel: "Voir les prestations",
+  guideUrl: "/?mobile=settings&profileTab=appearance&settingsSection=discord#profile",
+  guideLabel: "Régler mes notifications",
 };
-export const retiredMemberReleaseIds = ["2026-12-02-codes-promo"] as string[];
+export const retiredMemberReleaseIds = [] as string[];
