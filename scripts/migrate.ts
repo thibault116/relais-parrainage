@@ -1,5 +1,6 @@
 import {migrateMemberUI} from "../lib/member-ui/store";
 import {migrateBlog} from "../lib/blog/store";
+import {migrateDiscordDm,backfillDiscordDm} from '../lib/discord-dm';
 import {migrateDiscordAccounts} from '../lib/discord-account/store';
 import {retireOwnerLegacyAccompaniments} from "../lib/legacy-retirement";
 import {withMoneyMode} from "../lib/monetization/mode";
@@ -56,6 +57,8 @@ await migrateChangelog();
 await migrateDiscordTickets();
   await migrateDiscordCommunity();
   await migrateDiscordAccounts();
+  await migrateDiscordDm();
+  await backfillDiscordDm();
   await migratePayoutTests();
 await migrateBlog();
 await migrateMemberUI();
