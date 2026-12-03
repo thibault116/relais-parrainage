@@ -13,7 +13,7 @@ export async function GET(r: Request) {
     const u = await user(r);
     if (!u) return json({ error: "Connexion requise." }, 401);
     const devices = await query(
-      "SELECT id,label,created_at FROM push_subscriptions WHERE user_id=$1 ORDER BY created_at DESC",
+      "SELECT id,label,created_at FROM push_subscriptions WHERE user_id=$1 AND endpoint NOT LIKE 'discord:%' ORDER BY created_at DESC",
       [u.id],
     );
     const [pref] = await query(
@@ -56,7 +56,7 @@ export async function POST(r: Request) {
       .safeParse(await r.json());
     if (!parsed.success) return json({ error: "Abonnement invalide." }, 400);
     const count = await query(
-      "SELECT COUNT(*) AS n FROM push_subscriptions WHERE user_id=$1",
+      "SELECT COUNT(*) AS n FROM push_subscriptions WHERE user_id=$1 AND endpoint NOT LIKE 'discord:%'",
       [u.id],
     );
     if (Number(count[0].n) >= 20)
