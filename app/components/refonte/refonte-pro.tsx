@@ -1,7 +1,6 @@
 "use client";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useLayoutEffect } from "react";
 import { ArrowRight, Check, Layers, ShieldCheck } from "lucide-react";
-import { blackFridayEndsAt, blackFridayRemaining } from "@/lib/monetization/black-friday";
 import type { rechargeOffers } from "@/lib/monetization/catalog";
 import { CreditCoin } from "../credit-coin";
 // Owner-only design preview. Three corner sizes, nothing else: controls 12px, cards 20px, full pills.
@@ -58,14 +57,6 @@ const format = (n: number) => n.toLocaleString("fr-FR");
 const money = (n: number) => (n / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 const uses = ["Pour une première prestation", "Pour avancer régulièrement", "Pour aller plus loin", "Pour les grands projets"];
 export function CreditPricing({ offers, onSelect }: { offers: typeof rechargeOffers; onSelect: (id: string) => void }) {
-  const [left, setLeft] = useState<ReturnType<typeof blackFridayRemaining> | null>(null);
-  useEffect(() => {
-    const update = () => setLeft(blackFridayRemaining());
-    update();
-    const timer = setInterval(update, 1000);
-    return () => clearInterval(timer);
-  }, []);
-  const two = (n: number) => String(n).padStart(2, "0");
   return (
     <section className="pro-pricing" aria-label="Packs de crédits">
       <header>
@@ -73,20 +64,11 @@ export function CreditPricing({ offers, onSelect }: { offers: typeof rechargeOff
           Passe au niveau <em>supérieur.</em>
         </h2>
         <p>Recharge tes crédits et réserve l’aide d’un parrain, quand tu en as besoin.</p>
-        <p className="pro-deadline">
-          {left?.expired ? (
-            "L’offre Black Friday est terminée."
-          ) : (
-            <>
-              <b>Bonus Black Friday</b> jusqu’au <time dateTime={blackFridayEndsAt}>4 décembre, 23 h 59</time>
-              {left && <span role="timer">{`${left.days} j ${two(left.hours)}:${two(left.minutes)}:${two(left.seconds)}`}</span>}
-            </>
-          )}
-        </p>
       </header>
       <div className="pro-packs">
         {offers.map((p, i) => (
-          <article key={p.id} className={i === 2 ? "featured" : ""}>
+          <article key={p.id} className={i === 3 ? "featured" : ""}>
+            {i === 3 && <span className="pro-best">Meilleure offre</span>}
             <div className="pro-coins" aria-hidden="true">
               {Array.from({ length: i + 1 }, (_, n) => (
                 <CreditCoin key={n} />
@@ -103,7 +85,7 @@ export function CreditPricing({ offers, onSelect }: { offers: typeof rechargeOff
               </p>
             )}
             <div className="pro-price">{money(p.cents)}</div>
-            <button disabled={!left || left.expired} onClick={() => onSelect(p.id)} aria-label={`Choisir le pack ${p.name}, ${format(p.credits)} crédits pour ${money(p.cents)}`}>
+            <button onClick={() => onSelect(p.id)} aria-label={`Choisir le pack ${p.name}, ${format(p.credits)} crédits pour ${money(p.cents)}`}>
               Choisir <ArrowRight size={17} />
             </button>
           </article>
