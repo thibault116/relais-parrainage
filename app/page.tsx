@@ -6,6 +6,7 @@ import type {MemberUIState} from "./components/premium-workspace";
 const PremiumWorkspace=dynamic(()=>import("./components/premium-workspace").then(m=>m.PremiumWorkspace),{ssr:false,loading:()=> <div className="premium-loading" role="status" aria-label="Chargement de ton espace"><div className="premium-skeleton short"/><div className="premium-skeleton"/></div>});
 import {BlackFridayShortcut} from "./components/black-friday-shortcut";
 import {DiscordLinkBanner} from "./components/discord-link-banner";
+import {DiscordLogo} from "./components/discord-logo";
 import {useMemberProfiles} from "./components/member-profiles-release";
 import {currentProfileSections} from "@/lib/profile-modern";
 import {MentorProfileCard} from "./components/mentor-profile";
@@ -530,7 +531,7 @@ export default function App() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <MessageCircle size={17} />
+                <DiscordLogo size={18} />
                 <span>{translateUi("Notre Discord")}</span>
               </a>
               {session ? (
@@ -940,7 +941,7 @@ export default function App() {
           inWorkspace &&
           !["menu", "community", "workspace"].includes(view) && (
             <aside className="member-discord">
-              <MessageCircle size={25} />
+              <DiscordLogo size={26} />
               <div>
                 <strong>
                   {translateUi("Retrouve la communaut\u00E9 sur Discord")}
@@ -984,7 +985,7 @@ export default function App() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              <MessageCircle size={19} />
+              <DiscordLogo badge size={17} />
               {translateUi(" Rejoindre le groupe Discord")}{" "}
               <ArrowUpRight size={17} />
             </a>
