@@ -9,6 +9,7 @@ import { Wallet } from "./wallet";
 import { ManualBankForm, ManualBankHistory } from "./manual-bank";
 import { TestSalesAcceptance } from "./test-sales-acceptance";
 import {BlackFridayOffers} from "./black-friday-offers";
+import {CreditPricing} from "./refonte/refonte-pro";
 import {CreditPromotion} from "./credit-promotion";
 import { CreditCoin } from "./credit-coin";
 import { openServiceChat } from "./service-conversations";
@@ -84,11 +85,13 @@ export function AdminMonetization({
   dedicated = false,
   previewBalance = 0,
   realPreview = false,
+  pro = false,
 }: {
   initialTab?: string;
   dedicated?: boolean;
   previewBalance?: number;
   realPreview?: boolean;
+  pro?: boolean;
 }) {
   const preview=useRolePreview();
   const [storedData, setData] = useState<Data | null>(null),
@@ -224,7 +227,7 @@ export function AdminMonetization({
     ongoing = data.bookings.filter((b) =>
       ["accepted", "completion_pending"].includes(b.status),
     );
-  const offers=rechargeOffers.filter(p=>p.season==="black-friday");
+  const offers=rechargeOffers.filter(p=>p.season==="black-friday"),Offers=pro?CreditPricing:BlackFridayOffers;
   const purchaseOffers=[...offers,...(data.privateCreditsEnabled&&!preview?[adminCreditOffer]:[])];
   if(view==="payouts"&&data.owner)return <Wallet/>;
   return (
@@ -288,7 +291,7 @@ export function AdminMonetization({
             <span>{"Solde actuel"}</span>
           </article>
 
-          <BlackFridayOffers offers={offers} onSelect={id=>{checkoutKeys.current={};setAppliedPromo(null);setPanel(id);setAccepted(false);setError("");dialog.current?.showModal();setPurchaseOpen(true);}}/>
+          <Offers offers={offers} onSelect={id=>{checkoutKeys.current={};setAppliedPromo(null);setPanel(id);setAccepted(false);setError("");dialog.current?.showModal();setPurchaseOpen(true);}}/>
           {data.privateCreditsEnabled&&!preview&&<button className="commerce-row" onClick={()=>{checkoutKeys.current={};setAppliedPromo(null);setPanel(adminCreditOffer.id);setAccepted(false);setError("");dialog.current?.showModal();setPurchaseOpen(true);}}><CreditCoin/><span>10 000 crédits</span><strong>1 €</strong></button>}
           <button className="commerce-row" onClick={() => toggle("history")}>
             <FileText size={20} />
