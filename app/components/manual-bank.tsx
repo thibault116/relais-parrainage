@@ -36,7 +36,7 @@ export function ManualBankForm({endpoint=defaultEndpoint,showBalance=true}:{endp
       <button type="submit" className="commerce-row" disabled={busy||!data?.configured||!iban.trim()||holder.trim().length<2}>Enregistrer</button>
     </form>
     {showBalance&&<div className="commerce-stat-grid"><strong>{euro(data?.availableCents||0)} disponibles</strong><strong>{euro(data?.pendingCents||0)} en attente</strong></div>}
-    <div className="manual-bank-request"><button type="button" className="commerce-primary" disabled={busy||!data?.withdrawalsEnabled||!data?.configured||!data.bank||data.availableCents<=0||unsaved} onClick={()=>void request()}>Demander un retrait</button></div>
+    <div className="manual-bank-request" data-premium-target="payouts-withdraw"><button type="button" className="commerce-primary" disabled={busy||!data?.withdrawalsEnabled||!data?.configured||!data.bank||data.availableCents<=0||unsaved} onClick={()=>void request()}>Demander un retrait</button></div>
     {data&&!data.configured&&<p role="status">Enregistrement bancaire en attente d’activation.</p>}
     {error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}
   </section>;
