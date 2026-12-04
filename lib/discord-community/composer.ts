@@ -14,7 +14,8 @@ export async function composerInventory(api:DiscordApi=discordApi){
 const c=await config();if(!c)throw Error('Bot Discord non configuré.');
 const [channels,roles]=await Promise.all([api<any[]>(`/guilds/${c.guild_id}/channels`),api<any[]>(`/guilds/${c.guild_id}/roles`)]);
 const categories=new Map(channels.filter(ch=>ch.type===4).map(ch=>[String(ch.id),{name:String(ch.name),position:Number(ch.position)}]));
-const text=channels.filter(ch=>ch.type===0||ch.type===5).map(ch=>{const cat=categories.get(String(ch.parent_id));return {id:String(ch.id),name:String(ch.name),category:cat?.name||'',sort:[cat?.position??-1,Number(ch.position)]};});
+// Text, announcement, and the text chat of voice and stage channels.
+const text=channels.filter(ch=>[0,5,2,13].includes(ch.type)).map(ch=>{const cat=categories.get(String(ch.parent_id));return {id:String(ch.id),name:String(ch.name),category:cat?.name||'',...([2,13].includes(ch.type)?{voice:true}:{}),sort:[cat?.position??-1,Number(ch.position)]};});
 text.sort((a,b)=>a.sort[0]-b.sort[0]||a.sort[1]-b.sort[1]);
 return {guild:c.guild_id,channels:text.map(({sort,...ch})=>ch),roles:roles.filter(r=>String(r.id)!==c.guild_id&&!r.managed).sort((a,b)=>b.position-a.position).map(r=>({id:String(r.id),name:String(r.name)}))};
 }
