@@ -27,14 +27,14 @@ const own=path.match(/^\/channels\/\d+\/messages\/(\d+)$/);if(own)return {id:own
 throw Error('Unexpected '+method+' '+path);
 };
 const inv=await composerInventory(fake);
-assert.deepEqual(inv.channels.map(c=>c.name),['annonces','général'],'text and announcement channels only, in Discord order');
+assert.deepEqual(inv.channels.map(c=>c.name),['vocal','annonces','général'],'text, announcement and voice chats, in Discord order');assert.equal(inv.channels[0].voice,true);
 assert.deepEqual(inv.roles.map(r=>r.id),[role],'@everyone and bot roles are never offered');
 const plain=messageBody({channel:general,content:'@everyone salut'});assert.deepEqual(plain.allowed_mentions,{parse:[]},'nobody is pinged by default');
 const pinged=messageBody({channel:general,content:'Nouveau',role});assert.equal(pinged.content,`<@&${role}> Nouveau`);assert.deepEqual(pinged.allowed_mentions,{parse:[],roles:[role]});
 const card=messageBody({channel:general,content:'Texte',title:'Titre',color:'#00ff00'});assert.equal(card.embeds[0].color,0x00ff00);assert.equal(card.content,'');
 const t0=new Date('2026-12-04T10:00:00Z');
 const sent=await queueMessage({channel:general,content:'Bonjour',pin:true},fake,t0);assert.equal(sent.state,'sent');assert.equal(posted.length,1);assert(posted[0].enforce_nonce&&posted[0].nonce);
-await assert.rejects(()=>queueMessage({channel:voice,content:'x'},fake,t0),/Salon introuvable/);
+await assert.rejects(()=>queueMessage({channel:cat,content:'x'},fake,t0),/Salon introuvable/);
 await assert.rejects(()=>queueMessage({channel:general,content:'x',role:guild},fake,t0),/Rôle refusé/);
 const later=await queueMessage({channel:news,content:'Plus tard',sendAt:'2026-12-04T12:00:00Z'},fake,t0);assert.equal(later.state,'scheduled');assert.equal(posted.length,1);
 assert.equal(await runDueMessages(fake,new Date('2026-12-04T11:59:00Z')),0);assert.equal(posted.length,1,'not before its time');
