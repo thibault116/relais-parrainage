@@ -9,7 +9,7 @@ import { Wallet } from "./wallet";
 import { ManualBankForm, ManualBankHistory } from "./manual-bank";
 import { TestSalesAcceptance } from "./test-sales-acceptance";
 import {BlackFridayOffers} from "./black-friday-offers";
-import {CreditPricing} from "./refonte/refonte-pro";
+import {CreditPricing,offeredCents} from "./refonte/refonte-pro";
 import {CreditPromotion} from "./credit-promotion";
 import { CreditCoin } from "./credit-coin";
 import { openServiceChat } from "./service-conversations";
@@ -227,7 +227,7 @@ export function AdminMonetization({
     ongoing = data.bookings.filter((b) =>
       ["accepted", "completion_pending"].includes(b.status),
     );
-  const offers=rechargeOffers.filter(p=>p.season===(pro?"final":"black-friday")),Offers=pro?CreditPricing:BlackFridayOffers;
+  const offers=rechargeOffers.filter(p=>p.season==="black-friday"),Offers=pro?CreditPricing:BlackFridayOffers;
   const purchaseOffers=[...offers,...(data.privateCreditsEnabled&&!preview?[adminCreditOffer]:[])];
   if(view==="payouts"&&data.owner)return <Wallet/>;
   return (
@@ -378,6 +378,7 @@ export function AdminMonetization({
                     {p.credits.toLocaleString("fr-FR")} crédits ·{" "}
                     {euro(p.cents)}
                   </p>
+                  {pro&&"bonusCredits"in p&&p.bonusCredits>0&&<p className="pro-offered">dont {p.bonusCredits.toLocaleString("fr-FR")} crédits offerts, soit {euro(offeredCents(p))}</p>}
                   <p>
                     {data.mode === "test"
                       ? "Paiement Stripe en mode test"
