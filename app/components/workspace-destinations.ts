@@ -55,7 +55,7 @@ export function workspaceGroups(mentor: boolean, moderator: boolean, owner: bool
     const tabs: [string, string, WorkspaceItem["icon"]][] = [
       ["overview", "Vue d’ensemble", Layers],
       ["accounts", "Comptes", Users],
-      ["verification", "Dossiers parrains", Shield],
+      ...(owner ? [] : [["verification", "Dossiers parrains", Shield] as [string, string, WorkspaceItem["icon"]]]),
       ["reports", "Signalements", Flag],
       ["ratings", "Avis", CheckCircle2],
       ["suggestions", "Suggestions", Plus],
@@ -63,11 +63,8 @@ export function workspaceGroups(mentor: boolean, moderator: boolean, owner: bool
       ["settings", "Paramètres plateforme", Settings],
     ];
     if (owner) tabs.push(
-      ["crm", "Mon CRM Vinted", TrendingUp],
-      ["extension", "Extension Vinted", Layers],
-      ["changelog", "Annonces Discord", DiscordLogo],
+      ["discord", "Discord", DiscordLogo],
       ["blog", "Blog", NotebookPen],
-      ["tickets", "Tickets Discord", DiscordLogo],
       ["withdrawals", "Retraits", TrendingUp],
       ["ambassadors", "Ambassadeurs", Users],
       ["promotions", "Codes promo & Affiliations", Users],
