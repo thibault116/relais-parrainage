@@ -44,3 +44,4 @@
 .adc-link-button{justify-self:start;padding:6px 14px;border-radius:6px;background:#4e5058;color:#fff;font-size:14px}
 .adc-button-row{grid-template-columns:1fr 1fr}
 @media(max-width:600px){.adc-button-row{grid-template-columns:1fr}}
+.adc-sync{margin-top:12px}
