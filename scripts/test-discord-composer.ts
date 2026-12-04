@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {query,database} from '../lib/db';
 import {migrateDiscordTickets} from '../lib/discord-tickets/store';
 import {migrateDiscordCommunity} from '../lib/discord-community/store';
-import {composerInventory,messageBody,queueMessage,runDueMessages,cancelMessage,editSent,deleteSent,deleteBotMessage,editBotText,channelMessages} from '../lib/discord-community/composer';
+import {composerInventory,messageBody,queueMessage,runDueMessages,cancelMessage,editSent,deleteSent,deleteBotMessage,editBotText,channelMessages,replaceBotMessage} from '../lib/discord-community/composer';
 import {DiscordFailure,type DiscordApi} from '../lib/discord-tickets/client';
 if(process.env.DATABASE_URL||process.env.VERCEL)throw Error('Isolated local test only');
 const cwd=process.cwd(),dir=await mkdtemp(join(tmpdir(),'mentora-composer-'));process.chdir(dir);
@@ -47,5 +47,11 @@ await deleteSent(sent.id,fake);assert.equal(deleted.length,1);assert.equal((awai
 await assert.rejects(()=>deleteBotMessage(general,'100000000000000002',fake),/Seuls les messages du bot/);assert.equal(deleted.length,1,'a member message is never deleted');
 const live=await channelMessages(general,fake);assert.equal(live.length,2);assert(live[0].bot&&!live[1].bot);
 await editBotText(general,'100000000000000001','Nouveau texte',fake);assert.equal(edits.at(-1).content,'Nouveau texte');
-console.log('PASS: Discord composer — channels, inert mentions, scheduling once, cancel, refusal, edit, delete, bot-only management.');
+const banner=messageBody({channel:general,content:'Le lien',banner:'link',button:{label:'Ouvrir Mentora',url:'https://www.mentora-resell.app'}});
+assert.equal(banner.embeds.length,2);assert(String(banner.embeds[0].image?.url).endsWith('/discord/link.png'));assert.equal(banner.embeds[1].description,'Le lien');assert('footer' in banner.embeds[1]);
+assert.deepEqual(banner.components,[{type:1,components:[{type:2,style:5,label:'Ouvrir Mentora',url:'https://www.mentora-resell.app'}]}]);assert.deepEqual(banner.allowed_mentions,{parse:[]});
+await assert.rejects(()=>queueMessage({channel:general,content:'x',banner:'../secret'},fake,t0),/Bannière inconnue/);
+await replaceBotMessage(general,'100000000000000001',{content:'Nouveau',banner:'guide'},fake);assert.equal(edits.at(-1).embeds.length,2);assert.deepEqual(edits.at(-1).allowed_mentions,{parse:[]});
+await assert.rejects(()=>replaceBotMessage(general,'100000000000000002',{content:'x'},fake),/Seuls les messages du bot/);
+console.log('PASS: Discord composer — channels, inert mentions, scheduling once, cancel, refusal, edit, delete, bot-only management, Mentora cards with banner and button, in-place replacement.');
 }finally{const db=database();if(db instanceof DatabaseSync)db.close();process.chdir(cwd);await rm(dir,{recursive:true,force:true});}
