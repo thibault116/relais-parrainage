@@ -1,12 +1,12 @@
 export const memberRelease = {
-  id: "2026-12-03-notifications-discord",
+  id: "2026-12-04-nouveau-design",
   discordAudience: "public",
-  title: "Tes notifications en message privé Discord",
+  title: "Mentora fait peau neuve",
   notes: [
-    "Relie ton compte Discord et rejoins le serveur : le bot Mentora t’envoie tes notifications en message privé.",
-    "Choisis ce que tu reçois, ou désactive ces messages, dans Paramètres, rubrique Compte Discord.",
+    "Un design plus net sur tout l’espace membre, avec des formes harmonisées.",
+    "Nouvel onglet Crédits : chaque pack affiche la valeur en euros des crédits offerts.",
   ],
-  guideUrl: "/?mobile=settings&profileTab=appearance&settingsSection=discord#profile",
-  guideLabel: "Régler mes notifications",
+  guideUrl: "/?mobile=credits#profile",
+  guideLabel: "Voir les crédits",
 };
 export const retiredMemberReleaseIds = [] as string[];
