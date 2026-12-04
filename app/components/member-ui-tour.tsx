@@ -26,7 +26,13 @@ export function MemberUITour({
   const step = steps[Math.min(index, steps.length - 1)],
     bubble = useRef<HTMLDivElement>(null),
     [rect, setRect] = useState<DOMRect | null>(null),
-    [size, setSize] = useState({ w: 390, h: 844 });
+    [size, setSize] = useState({ w: 390, h: 844 }),
+    [bubbleHeight, setBubbleHeight] = useState(250);
+  // Steps have texts of different lengths: place the bubble from its real height.
+  useLayoutEffect(() => {
+    const h = bubble.current?.offsetHeight || 0;
+    if (h && Math.abs(h - bubbleHeight) > 2) setBubbleHeight(h);
+  });
   useEffect(() => {
     onNavigate(step.tab, step.screen);
   }, [step.tab, step.screen, onNavigate]);
@@ -88,13 +94,13 @@ export function MemberUITour({
     };
   }, [onPause]);
   const width = Math.min(340, size.w - 32),
-    below = rect && rect.bottom + 240 < size.h,
+    below = rect && rect.bottom + bubbleHeight + 34 < size.h,
     top = rect
       ? Math.max(
           16,
-          Math.min(size.h - 265, below ? rect.bottom + 18 : rect.top - 245),
+          Math.min(size.h - bubbleHeight - 16, below ? rect.bottom + 18 : rect.top - bubbleHeight - 18),
         )
-      : Math.max(24, (size.h - 250) / 2),
+      : Math.max(16, (size.h - bubbleHeight) / 2),
     left = rect
       ? Math.max(
           16,
@@ -127,7 +133,7 @@ export function MemberUITour({
         aria-modal="true"
         aria-labelledby="premium-tour-title"
         aria-describedby="premium-tour-description"
-        style={{ top, left, width }}
+        style={{ top, left, width, maxHeight: "calc(100dvh - 32px)", overflowY: "auto" }}
       >
         <button
           className="premium-tour-close"
