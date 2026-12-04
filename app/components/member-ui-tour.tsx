@@ -38,7 +38,8 @@ export function MemberUITour({
   }, [step.tab, step.screen, onNavigate]);
   useLayoutEffect(() => {
     let frame = 0,
-      tries = 0;
+      tries = 0,
+      scrolled = false;
     setRect(null);
     const measure = () => {
       setSize({ w: window.innerWidth, h: window.innerHeight });
@@ -46,14 +47,15 @@ export function MemberUITour({
         `[data-premium-target="${step.target}"]`,
       );
       if (el) {
+        // The target may appear after the screen loads: bring it into view once, when found.
+        if (!scrolled) {
+          scrolled = true;
+          el.scrollIntoView({ block: "center", behavior: "instant" });
+        }
         const r = el.getBoundingClientRect();
         setRect(r.width && r.height ? r : null);
       } else if (tries++ < 240) frame = requestAnimationFrame(measure); // about 4 s: some screens load their data first
     };
-    const el = document.querySelector<HTMLElement>(
-      `[data-premium-target="${step.target}"]`,
-    );
-    el?.scrollIntoView({ block: "center", behavior: "instant" });
     frame = requestAnimationFrame(measure);
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, true);
