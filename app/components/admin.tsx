@@ -9,6 +9,8 @@ import { t as translateUi, locale } from "@/app/components/language";
 import { AdminWithdrawals } from "./admin-withdrawals";
 import {AdminDiscordTickets} from "./admin-discord-tickets";
 import { AdminChangelog } from "./admin-changelog";
+import { AdminDiscord } from "./admin-discord";
+import "./admin-discord.css";
 import { AdminCrm } from "./admin-crm";
 import { AdminRetention } from "./admin-retention";
 import { AdminSettings } from "./admin-settings";
@@ -129,6 +131,7 @@ export function AdminDashboard({
                   crm: "Mon CRM Vinted",
                   extension: "Extension Vinted",
                   changelog: "Annonces Discord",
+                  discord: "Discord",
                   blog: "Blog",
                   withdrawals: "Retraits",
                   ambassadors: "Ambassadeurs",
@@ -156,10 +159,8 @@ export function AdminDashboard({
                   ["withdrawals", "Retraits"],
                   ["ambassadors", "Ambassadeurs"],
                   ...(promoEnabled?[["promotions","Codes promo & Affiliations"]]:[]),
-                  ["changelog", "Annonces Discord"],
+                  ["discord", "Discord"],
                   ["blog", "Blog"],
-                  ["crm", "Mon CRM Vinted"],
-                  ["extension", "Extension Vinted"],
                 ]
               : []),
             ["suggestions", "Suggestions"],
@@ -168,7 +169,7 @@ export function AdminDashboard({
             ["accounts", "Comptes"],
             ["reports", "Signalements"],
             ["ratings", "Avis"],
-            ["verification", "Vérification des parrains"],
+            ...(crmOwner ? [] : [["verification", "Vérification des parrains"]]),
           ].map(([id, label]) => (
             <button
               className={tab === id ? "active" : ""}
@@ -190,7 +191,7 @@ export function AdminDashboard({
           </p>
         ),
       )}
-      {tab === "promotions"&&crmOwner&&promoEnabled?<PromoAffiliations/>:tab === "blog" && crmOwner ? <AdminBlog/> : tab === "ambassadors" && crmOwner ? <Ambassadors initialMember={ambassadorMember}/> : tab === "tickets" && crmOwner ? (<AdminDiscordTickets />) : tab === "withdrawals" && crmOwner ? (
+      {tab === "promotions"&&crmOwner&&promoEnabled?<PromoAffiliations/>:tab === "blog" && crmOwner ? <AdminBlog/> : tab === "ambassadors" && crmOwner ? <Ambassadors initialMember={ambassadorMember}/> : tab === "discord" && crmOwner ? (<AdminDiscord />) : tab === "tickets" && crmOwner ? (<AdminDiscordTickets />) : tab === "withdrawals" && crmOwner ? (
         <AdminWithdrawals />
       ) : tab === "changelog" && crmOwner ? (
         <AdminChangelog />
