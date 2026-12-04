@@ -35,7 +35,8 @@ import { CreditCoin } from "./credit-coin";
 import { MobileExperience } from "./mobile-experience";
 import { AdminMonetization } from "./admin-monetization";
 import { PrivateServiceCatalog } from "./private-services";
-import { MemberUITour, type TourStep } from "./member-ui-tour";
+import { MemberUITour } from "./member-ui-tour";
+import { tourSteps } from "./member-ui-tour-steps";
 import { RefonteHome } from "./refonte/refonte-home";
 import { RefonteRequests } from "./refonte/refonte-requests";
 import { RefonteHelp } from "./refonte/refonte-help";
@@ -293,82 +294,7 @@ export function PremiumWorkspace({
     setTour((t) => ({ ...t, status: "paused" }));
     save({ tourState: "paused" });
   }, [save]);
-  const steps: TourStep[] = [
-    {
-      tab: "home",
-      screen: "home",
-      target: "nav-home",
-      title: "Bienvenue chez toi",
-      text: "Tes repères, en cinq onglets. On te montre ?",
-    },
-    {
-      tab: "home",
-      screen: "home",
-      target: "home-guides",
-      title: "Commence gratuitement",
-      text: "Les guides restent gratuits. Lis-les à ton rythme, dans Mentora.",
-    },
-    {
-      tab: "home",
-      screen: "home",
-      target: "home-tutorial",
-      title: "Toujours un coup de main",
-      text: "Relance cette visite ici, ou retrouve l’aide depuis ton Profil.",
-    },
-    {
-      tab: "explore",
-      screen: "marketplace",
-      target: "nav-explore",
-      title: "Explore les possibilités",
-      text: "Recherche une prestation ou rencontre les membres.",
-    },
-    {
-      tab: "explore",
-      screen: "marketplace",
-      target: "explore-toggle",
-      title: "Prestations ou profils",
-      text: "Change de vue, puis utilise la recherche et les filtres existants.",
-    },
-    {
-      tab: "messages",
-      screen: "messages",
-      target: "nav-messages",
-      title: "Garde le contact",
-      text: "Retrouve tes conversations et le suivi de tes prestations ici.",
-    },
-    {
-      tab: "wallet",
-      screen: "credits",
-      target: "header-balance",
-      title: "Tes crédits, toujours visibles",
-      text: "Ce solde sert à réserver des prestations. Touche-le pour recharger.",
-    },
-    {
-      tab: "wallet",
-      screen: "credits",
-      target: "wallet-tabs",
-      title: "Ton espace Portefeuille",
-      text: mentor
-        ? "Crédits pour réserver, Portefeuille pour tes gains et retraits. Deux soldes distincts."
-        : "Achète tes crédits et retrouve leur historique. Les codes disponibles s’appliquent à l’achat.",
-    },
-    {
-      tab: "profile",
-      screen: "profile",
-      target: "nav-profile",
-      title: "Un profil qui te ressemble",
-      text: mentor
-        ? "Présente ton activité, gère tes prestations et retrouve tous tes réglages."
-        : "Modifie ton profil et retrouve tes préférences, la sécurité et ton compte Discord.",
-    },
-    {
-      tab: "profile",
-      screen: "profile",
-      target: "profile-help",
-      title: "Tu es prêt",
-      text: "Guides gratuits, tutoriels et Discord sont toujours à portée de main.",
-    },
-  ];
+  const steps = tourSteps(mentor);
   const goItem = (screen: string, params: Record<string, string> = {}) =>
     navigate(
       ["credits", "payouts"].includes(screen)
@@ -443,6 +369,7 @@ export function PremiumWorkspace({
         <button
           className="premium-icon"
           onClick={() => goItem("notifications")}
+          data-premium-target="header-notifications"
           aria-label="Notifications"
         >
           <Bell size={21} />
@@ -581,6 +508,7 @@ export function PremiumWorkspace({
               </button>
               {mentor && (
                 <button
+                  data-premium-target="wallet-payouts"
                   aria-pressed={route.screen === "payouts"}
                   onClick={() => navigate("wallet", "payouts")}
                 >
@@ -641,7 +569,7 @@ export function PremiumWorkspace({
               <>
                 <h2>Activité de parrain</h2>
                 <div className="premium-quick-actions">
-                  <button onClick={() => goItem("services")}>
+                  <button data-premium-target="profile-services" onClick={() => goItem("services")}>
                     <Layers />
                     <span>Mes prestations</span>
                     <ChevronRight />
@@ -651,7 +579,7 @@ export function PremiumWorkspace({
             )}
             <h2>Mon compte</h2>
             <div className="premium-quick-actions">
-              <button onClick={() => goItem("requests")}>
+              <button data-premium-target="profile-requests" onClick={() => goItem("requests")}>
                 <Inbox />
                 <span>Demandes</span>
                 <ChevronRight />
