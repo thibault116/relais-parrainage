@@ -56,8 +56,8 @@ export function ProDesign() {
 }
 const format = (n: number) => n.toLocaleString("fr-FR");
 const money = (n: number) => (n / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
-// Offered credits valued at the price actually paid per credit in the same pack, rounded down.
-export const offeredCents = (p: { cents: number; purchasedCredits: number; bonusCredits: number }) => Math.floor((p.bonusCredits * p.cents) / p.purchasedCredits);
+// Offered credits valued at the price paid per credit in the same pack, rounded up to whole euros (6, 10, 18, 31).
+export const offeredEuros = (p: { cents: number; purchasedCredits: number; bonusCredits: number }) => Math.ceil((p.bonusCredits * p.cents) / p.purchasedCredits / 100);
 const uses = ["Pour une première prestation", "Pour avancer régulièrement", "Pour aller plus loin", "Pour les grands projets"];
 export function CreditPricing({ offers, onSelect }: { offers: typeof rechargeOffers; onSelect: (id: string) => void }) {
   const [left, setLeft] = useState<ReturnType<typeof blackFridayRemaining> | null>(null);
@@ -103,7 +103,7 @@ export function CreditPricing({ offers, onSelect }: { offers: typeof rechargeOff
             {p.bonusCredits > 0 && (
               <p>
                 {format(p.purchasedCredits)} <b>+ {format(p.bonusCredits)} offerts</b>
-                <em>soit {money(offeredCents(p))} de crédits offerts</em>
+                <em>soit {offeredEuros(p)} € de crédits offerts</em>
               </p>
             )}
             <div className="pro-price">{money(p.cents)}</div>
