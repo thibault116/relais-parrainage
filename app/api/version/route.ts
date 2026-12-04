@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { welcomeTick } from "@/lib/discord-community/welcome-sync";
+import { outboxTick } from "@/lib/discord-community/composer";
 import { runPushWorker } from "@/lib/push";
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
@@ -12,6 +13,7 @@ async function retryNotifications() {
 }
 export function GET() {
   after(welcomeTick);
+  after(outboxTick);
   after(retryNotifications);
   return Response.json(
     {
