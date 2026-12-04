@@ -3,13 +3,13 @@ import {useCallback,useEffect,useMemo,useState} from "react";
 import {AdminChangelog} from "./admin-changelog";
 import {AdminDiscordTickets} from "./admin-discord-tickets";
 // Owner-only Discord tab: write as the Mentora bot in any channel, now or later, and manage what it posted.
-type Channel={id:string;name:string;category:string};
+type Channel={id:string;name:string;category:string;voice?:boolean};
 type Row={id:string;channel_id:string;channel_name:string;payload:string;send_at:string;state:string;message_id:string;error:string;created_at:string;sent_at:string};
 type Live={id:string;author:string;bot:boolean;content:string;embed:{title:string;description:string}|null;at:string;pinned:boolean};
 type Form={channel:string;content:string;card:boolean;title:string;color:string;image:string;banner:string;buttonLabel:string;buttonUrl:string;role:string;pin:boolean;later:boolean;when:string};
 const bannerNames:[string,string][]=[["","Aucune"],["link","Lien Mentora"],["guide","Comment ça marche"],["mobile","Mentora mobile"],["invite","Inviter un reseller"],["rules","Règles"],["roles","Rôles"]];
 const blank:Form={channel:"",content:"",card:false,title:"",color:"#883af5",image:"",banner:"",buttonLabel:"",buttonUrl:"",role:"",pin:false,later:false,when:""};
-const saved="mentora-discord-draft";
+const saved="mentora-discord-draft",known="mentora-discord-known-channels";
 const stateLabel:Record<string,string>={scheduled:"Programmé",sending:"Envoi en cours",sent:"Envoyé",failed:"Refusé par Discord",uncertain:"Envoi incertain",cancelled:"Annulé",deleted:"Supprimé"};
 const date=(v:string)=>new Date(v).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"});
 const local=(d:Date)=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
@@ -27,9 +27,11 @@ const [confirm,setConfirm]=useState("");
 const [busy,setBusy]=useState(false);
 const [error,setError]=useState("");
 const [status,setStatus]=useState("");
+const [rev,setRev]=useState(0);
+const [syncedAt,setSyncedAt]=useState("");
 const [live,setLive]=useState<Live[]|null>(null);
 const [liveEdit,setLiveEdit]=useState<{id:string;content:string}|null>(null);
-const load=useCallback(async()=>{const d=await api("/api/admin/discord-messages");setData(d);return d;},[]);
+const load=useCallback(async()=>{const d=await api("/api/admin/discord-messages");setData(d);setSyncedAt(new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}));return d;},[]);
 useEffect(()=>{
 try{const d=JSON.parse(localStorage.getItem(saved)||"null");if(d)setForm({...blank,...d,later:false,when:""});}catch{}
 void load().catch(e=>setError(e.message));
@@ -40,6 +42,18 @@ return ()=>clearInterval(t);
 useEffect(()=>{if(!editing)localStorage.setItem(saved,JSON.stringify(form));},[form,editing]);
 const loadLive=useCallback(async(channel:string)=>{if(!channel){setLive(null);return;}try{setLive((await api("/api/admin/discord-messages?channel="+channel)).messages);}catch(e){setLive(null);setError((e as Error).message);}},[]);
 useEffect(()=>{void loadLive(form.channel);},[form.channel,loadLive]);
+// Re-reads the server on demand: channels, roles, scheduled messages and the panels below.
+async function sync(){
+if(busy)return;setBusy(true);setError("");setStatus("");
+try{
+let before:string[]|null=null;try{before=JSON.parse(localStorage.getItem(known)||"null");}catch{}
+const d=await api("/api/admin/discord-messages");setData(d);setSyncedAt(new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}));
+await loadLive(form.channel);setRev(v=>v+1);
+const ids=d.channels.map((c:Channel)=>c.id);localStorage.setItem(known,JSON.stringify(ids));
+const added=before?d.channels.filter((c:Channel)=>!before!.includes(c.id)):[];const removed=before?before.filter(id=>!ids.includes(id)).length:0;
+setStatus(`Synchronisé avec Discord : ${d.channels.length} salons et ${d.roles.length} rôles.`+(added.length?` Nouveaux : ${added.map((c:Channel)=>"#"+c.name).join(", ")}.`:"")+(removed?` ${removed} salon${removed>1?"s":""} supprimé${removed>1?"s":""} de Discord.`:"")+(before&&!added.length&&!removed?" Aucun changement depuis la dernière synchronisation.":""));
+}catch(e){setError((e as Error).message);}finally{setBusy(false);}
+}
 const set=<K extends keyof Form>(k:K,v:Form[K])=>{setForm(f=>({...f,[k]:v}));setConfirm("");};
 const channel=data?.channels.find(c=>c.id===form.channel);
 const groups=useMemo(()=>{const m=new Map<string,Channel[]>();for(const c of data?.channels||[])m.set(c.category,[...(m.get(c.category)||[]),c]);return [...m];},[data]);
@@ -69,12 +83,12 @@ setEditing(edit?r:null);setConfirm("");window.scrollTo({top:0,behavior:"smooth"}
 }
 const link=(r:{channel_id:string;message_id:string})=>data&&`https://discord.com/channels/${data.guild}/${r.channel_id}/${r.message_id}`;
 return <section className="adc">
-<header className="adc-head"><h2>Écrire avec le bot Mentora</h2><p>Les messages partent dans le serveur au nom du bot. Personne n’est mentionné, sauf le rôle que tu choisis ; @everyone et @here ne notifient jamais.</p></header>
+<header className="adc-head"><h2>Écrire avec le bot Mentora</h2><p>Les messages partent dans le serveur au nom du bot. Personne n’est mentionné, sauf le rôle que tu choisis ; @everyone et @here ne notifient jamais.</p><div className="adc-actions adc-sync"><button type="button" className="adc-primary" disabled={busy} onClick={()=>void sync()}>{busy?"Synchronisation…":"Synchroniser avec Discord"}</button>{syncedAt&&<span className="adc-hint">Dernière lecture du serveur à {syncedAt}</span>}</div></header>
 {error&&<p className="adc-error" role="alert">{error}</p>}
 {status&&<p className="adc-status" role="status">{status}</p>}
 <form className="adc-card adc-form" onSubmit={e=>{e.preventDefault();submit();}}>
 {editing&&<p className="adc-note">Modification du message envoyé dans #{editing.channel_name}. <button type="button" className="adc-link" onClick={()=>{setEditing(null);setForm(blank);}}>Annuler la modification</button></p>}
-<label>Salon<select required disabled={!!editing} value={form.channel} onChange={e=>set("channel",e.target.value)}><option value="">Choisis un salon</option>{groups.map(([cat,list])=><optgroup key={cat} label={cat||"Sans catégorie"}>{list.map(c=><option key={c.id} value={c.id}>#{c.name}</option>)}</optgroup>)}</select></label>
+<label>Salon<select required disabled={!!editing} value={form.channel} onChange={e=>set("channel",e.target.value)}><option value="">Choisis un salon</option>{groups.map(([cat,list])=><optgroup key={cat} label={cat||"Sans catégorie"}>{list.map(c=><option key={c.id} value={c.id}>{c.voice?"🔊 ":"#"}{c.name}</option>)}</optgroup>)}</select></label>
 <div className="adc-switch" role="group" aria-label="Format"><button type="button" aria-pressed={!form.card} onClick={()=>set("card",false)}>Texte</button><button type="button" aria-pressed={form.card} onClick={()=>set("card",true)}>Carte</button></div>
 {form.card&&<label>Bannière du bot<select value={form.banner} onChange={e=>set("banner",e.target.value)}>{bannerNames.map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>}
 {form.card&&<div className="adc-row"><label>Titre<input maxLength={256} value={form.title} onChange={e=>set("title",e.target.value)}/></label><label className="adc-color">Couleur<input type="color" value={form.color} onChange={e=>set("color",e.target.value)}/></label></div>}
@@ -134,7 +148,7 @@ return <section className="adc">
 </div>}
 </article>):<p className="adc-hint">{live?"Aucun message dans ce salon.":"Lecture du salon…"}</p>}
 </>}
-<details className="adc-card adc-more"><summary>Annonces des nouveautés</summary><AdminChangelog/></details>
-<details className="adc-card adc-more"><summary>Tickets, rôles et salons du bot</summary><AdminDiscordTickets/></details>
+<details className="adc-card adc-more"><summary>Annonces des nouveautés</summary><AdminChangelog key={rev}/></details>
+<details className="adc-card adc-more"><summary>Tickets, rôles et salons du bot</summary><AdminDiscordTickets key={rev}/></details>
 </section>;
 }
