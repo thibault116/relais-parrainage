@@ -39,3 +39,8 @@
 .adc-more summary{cursor:pointer;font-weight:600;min-height:28px}
 .adc-more[open] summary{margin-bottom:12px}
 @media(max-width:600px){.adc-card{padding:14px}.adc-actions>button{flex:1 1 auto}}
+.adc-banner{width:100%;border-radius:6px}
+.adc-footer{color:#b5bac1!important;text-align:left!important;font-size:12px}
+.adc-link-button{justify-self:start;padding:6px 14px;border-radius:6px;background:#4e5058;color:#fff;font-size:14px}
+.adc-button-row{grid-template-columns:1fr 1fr}
+@media(max-width:600px){.adc-button-row{grid-template-columns:1fr}}
