@@ -15,6 +15,6 @@ export async function commerceActor(u:{id:string;email:string}|null|undefined){
  return {id:u.id,email:u.email,owner,profile};
 }
 export function allowedPurchase(code:string,_owner:boolean,now=Date.now()){
- return (_owner&&(code===adminCreditOffer.id||rechargeOffers.some(p=>p.id===code&&p.season==="final")))||now<blackFridayDeadline&&rechargeOffers.some(p=>p.id===code&&p.season==="black-friday");
+ return (_owner&&code===adminCreditOffer.id)||now<blackFridayDeadline&&rechargeOffers.some(p=>p.id===code&&p.season==="black-friday");
 }
 export async function principalAccount(id:string){const [u]=await query('SELECT id,email FROM "user" WHERE id=$1',[id]);return !!u&&await isCrmOwner({id:String(u.id),email:String(u.email)});}
