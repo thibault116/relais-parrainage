@@ -524,6 +524,7 @@ export function AdminMonetization({
             <>
               <button
                 className="commerce-primary"
+                data-premium-target="services-add"
                 onClick={() => {
                   setForm(blank);
                   setEditId(undefined);
