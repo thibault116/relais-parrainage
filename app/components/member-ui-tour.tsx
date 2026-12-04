@@ -48,7 +48,7 @@ export function MemberUITour({
       if (el) {
         const r = el.getBoundingClientRect();
         setRect(r.width && r.height ? r : null);
-      } else if (tries++ < 20) frame = requestAnimationFrame(measure);
+      } else if (tries++ < 240) frame = requestAnimationFrame(measure); // about 4 s: some screens load their data first
     };
     const el = document.querySelector<HTMLElement>(
       `[data-premium-target="${step.target}"]`,
