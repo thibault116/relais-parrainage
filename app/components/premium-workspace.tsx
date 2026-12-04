@@ -343,7 +343,7 @@ export function PremiumWorkspace({
   if (!enabled) return null;
   return (
     <div className="premium-workspace" data-premium-ui="v2">
-      {owner && !preview && <ProDesign />}
+      <ProDesign />
       <header className="premium-header">
         <button
           className="premium-brand"
@@ -530,7 +530,7 @@ export function PremiumWorkspace({
                       route.screen === "payouts" ? "payouts" : "wallet"
                     }
                     previewBalance={balance}
-                    pro={owner && !preview}
+                    pro
                     realPreview
                   />
                 )}
