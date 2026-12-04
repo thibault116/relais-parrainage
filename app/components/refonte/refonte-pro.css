@@ -4,6 +4,9 @@
 .pro-pricing h2 { margin: 0 !important; font-size: clamp(34px, 5vw, 60px) !important; font-weight: 800; letter-spacing: -.05em; line-height: 1.04; }
 .pro-pricing h2 em { font-style: normal; background: linear-gradient(100deg, #d6a5ff, #883af5); background-clip: text; -webkit-background-clip: text; color: transparent; }
 .pro-pricing > header > p { max-width: 46ch; margin: 14px auto 0; font-size: 17px; line-height: 1.5; color: var(--premium-muted); }
+.pro-pricing > header > .pro-deadline { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; width: fit-content; max-width: 100%; margin-top: 20px; padding: 8px 18px; border-radius: 999px; background: var(--premium-panel); font-size: 13px; }
+.pro-deadline b { color: var(--premium-accent); }
+.pro-deadline span { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--premium-text); }
 .pro-packs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .pro-packs article { display: flex; flex-direction: column; min-width: 0; padding: 28px 24px 24px; border-radius: 20px; background: var(--premium-panel); transition: transform .25s ease, box-shadow .25s ease; }
 .pro-packs article.featured { background: linear-gradient(165deg, #9a4dfa, #5b16c0); color: #fff; box-shadow: 0 24px 60px -24px #883af5; }
@@ -68,5 +71,6 @@
 }
 @media (min-width: 1400px) { .pro-ui .member-discovery .member-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .pro-packs article { position: relative; }
-.pro-best { position: absolute; top: -14px; right: 20px; padding: 6px 12px; border-radius: 999px; background: #fff; color: #5b16c0; font-size: 12px; font-weight: 700; box-shadow: 0 6px 18px -6px #5b16c088; }
-.pro-ui .bf-header-shortcut { display: none; }
+.pro-packs article.chosen { box-shadow: inset 0 0 0 2px var(--premium-accent); }
+.pro-best { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 5px 12px; border-radius: 999px; background: var(--premium-accent); color: #fff; font-size: 12px; font-weight: 700; }
+.pro-packs p em { display: block; margin-top: 4px; font-style: normal; font-weight: 600; color: var(--premium-text); }
