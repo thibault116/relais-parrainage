@@ -2,7 +2,7 @@ import type Stripe from 'stripe';
 import {query} from './db';
 import {stripeBilling,stripeModeMatches} from './stripe';
 import {rechargeOffers} from './catalog';
-const current=new Set(rechargeOffers.filter(p=>p.season==='black-friday'||p.season==='final').map(p=>p.id));
+const current=new Set(rechargeOffers.filter(p=>p.season==='black-friday').map(p=>p.id));
 export async function retireOldCheckouts(provider:()=>Stripe=stripeBilling){
  const rows=await query("SELECT o.session_id,o.offer FROM money_orders o LEFT JOIN money_retired_checkouts r ON r.session_id=o.session_id WHERE o.session_id IS NOT NULL AND r.session_id IS NULL ORDER BY o.created_at");
  const old=rows.filter(r=>!current.has(String(r.offer)));let expired=0,checked=0;
