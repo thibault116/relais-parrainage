@@ -1,10 +1,13 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {query} from '../db';
 import {config} from '../discord-tickets/store';
+import {SITE_ORIGIN} from '../site';
 import {discordApi,DiscordFailure,type DiscordApi} from '../discord-tickets/client';
 // Owner-only composer: free messages from the Mentora bot, sent now or at a chosen time.
 // Mentions never ping anyone except the one role the owner picks; @everyone and @here stay inert.
-export type Draft={channel:string;content:string;title?:string;color?:string;image?:string;role?:string;pin?:boolean;sendAt?:string};
+export type Draft={channel:string;content:string;title?:string;color?:string;image?:string;banner?:string;button?:{label:string;url:string};role?:string;pin?:boolean;sendAt?:string};
+// Banners already used by the bot's community cards (public/discord/*.png).
+export const banners=['link','guide','mobile','invite','rules','roles'] as const;
 export type OutboxRow={id:string;channel_id:string;channel_name:string;payload:string;send_at:string;state:string;message_id:string;error:string;created_at:string;sent_at:string};
 const snowflake=/^\d{15,22}$/;
 export async function composerInventory(api:DiscordApi=discordApi){
@@ -16,11 +19,14 @@ text.sort((a,b)=>a.sort[0]-b.sort[0]||a.sort[1]-b.sort[1]);
 return {guild:c.guild_id,channels:text.map(({sort,...ch})=>ch),roles:roles.filter(r=>String(r.id)!==c.guild_id&&!r.managed).sort((a,b)=>b.position-a.position).map(r=>({id:String(r.id),name:String(r.name)}))};
 }
 export function messageBody(d:Draft){
-const card=!!(d.title||d.image);
+const card=!!(d.title||d.image||d.banner);
 const ping=d.role?`<@&${d.role}>`:'';
 const content=card?ping:[ping,d.content].filter(Boolean).join(' ');
-const embeds=card?[{title:d.title||undefined,description:d.content||undefined,color:parseInt((d.color||'#883af5').slice(1),16),image:d.image?{url:d.image}:undefined}]:[];
-return {content,embeds,allowed_mentions:d.role?{parse:[],roles:[d.role]}:{parse:[]}};
+const color=parseInt((d.color||'#883af5').slice(1),16);
+// A banner reproduces the bot's community cards: picture on top, then the text with the Mentora footer.
+const embeds=!card?[]:d.banner?[{color,image:{url:`${SITE_ORIGIN}/discord/${d.banner}.png`}},{title:d.title||undefined,description:d.content||undefined,color,image:d.image?{url:d.image}:undefined,footer:{text:'Mentora · La communauté des resellers',icon_url:`${SITE_ORIGIN}/icons/icon-192.png`}}]:[{title:d.title||undefined,description:d.content||undefined,color,image:d.image?{url:d.image}:undefined}];
+const components=d.button?[{type:1,components:[{type:2,style:5,label:d.button.label,url:d.button.url}]}]:[];
+return {content,embeds,components,allowed_mentions:d.role?{parse:[],roles:[d.role]}:{parse:[]}};
 }
 const draftOf=(row:OutboxRow)=>JSON.parse(row.payload) as Draft;
 const fail=(e:unknown)=>e instanceof DiscordFailure&&e.status>=400&&e.status<500;
@@ -28,7 +34,8 @@ export async function queueMessage(d:Draft,api:DiscordApi=discordApi,now=new Dat
 const inv=await composerInventory(api);
 const channel=inv.channels.find(ch=>ch.id===d.channel);if(!channel)throw Error('Salon introuvable.');
 if(d.role&&!inv.roles.some(r=>r.id===d.role))throw Error('Rôle refusé.');
-if(!d.content.trim()&&!d.title&&!d.image)throw Error('Message vide.');
+if(!d.content.trim()&&!d.title&&!d.image&&!d.banner)throw Error('Message vide.');
+if(d.banner&&!banners.includes(d.banner as typeof banners[number]))throw Error('Bannière inconnue.');
 const at=d.sendAt?new Date(d.sendAt):now;if(Number.isNaN(at.getTime()))throw Error('Date invalide.');
 const id=randomUUID();
 await query("INSERT INTO discord_outbox(id,channel_id,channel_name,payload,send_at,state,created_at) VALUES($1,$2,$3,$4,$5,'scheduled',$6)",[id,channel.id,channel.name,JSON.stringify(d),at.toISOString(),now.toISOString()]);
@@ -66,11 +73,11 @@ if(!(await query("UPDATE discord_outbox SET state='cancelled' WHERE id=$1 AND st
 export async function sendNow(id:string,api:DiscordApi=discordApi){
 await row(id);await deliver(id,api);return row(id);
 }
-export async function editSent(id:string,change:Pick<Draft,'content'|'title'|'color'|'image'>,api:DiscordApi=discordApi){
+export async function editSent(id:string,change:Pick<Draft,'content'|'title'|'color'|'image'|'banner'|'button'>,api:DiscordApi=discordApi){
 const r=await row(id);if(r.state!=='sent')throw Error('Seul un message envoyé peut être modifié.');
 const d={...draftOf(r),...change};
-const {content,embeds}=messageBody(d);
-await api(`/channels/${r.channel_id}/messages/${r.message_id}`,'PATCH',{content,embeds,allowed_mentions:{parse:[]}});
+const {content,embeds,components}=messageBody(d);
+await api(`/channels/${r.channel_id}/messages/${r.message_id}`,'PATCH',{content,embeds,components,allowed_mentions:{parse:[]}});
 await query('UPDATE discord_outbox SET payload=$1 WHERE id=$2',[JSON.stringify(d),id]);
 return row(id);
 }
@@ -107,4 +114,11 @@ await api(`/channels/${channel}/messages/${message}`,'PATCH',{content,allowed_me
 export async function togglePin(channel:string,message:string,pin:boolean,api:DiscordApi=discordApi){
 await botMessage(channel,message,api);
 await api(`/channels/${channel}/pins/${message}`,pin?'PUT':'DELETE');
+}
+// Rewrites an existing bot message (text, card, banner, button) in place: no new message, nobody pinged.
+export async function replaceBotMessage(channel:string,message:string,d:Omit<Draft,'channel'|'role'|'pin'|'sendAt'>,api:DiscordApi=discordApi){
+await botMessage(channel,message,api);
+if(d.banner&&!banners.includes(d.banner as typeof banners[number]))throw Error('Bannière inconnue.');
+const {content,embeds,components}=messageBody({...d,channel});
+await api(`/channels/${channel}/messages/${message}`,'PATCH',{content,embeds,components,allowed_mentions:{parse:[]}});
 }
