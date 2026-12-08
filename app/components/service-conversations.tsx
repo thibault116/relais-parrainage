@@ -4,16 +4,32 @@ import {useMessageArrival} from "./motion-system";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {useMobileChatViewport} from "./use-mobile-chat-viewport";
 import { ArrowLeft, Send, MessageCircle } from "lucide-react";
-type Message = {
+import { ServiceMessenger, type Counterpart } from "./service-messenger";
+import { AudioBubble, type ImsgFile } from "./imessage-kit";
+export type Message = {
   id: string;
   role: string;
   kind: string;
   body: string;
   revision: number;
   created_at: string;
+  file?: ImsgFile;
 };
-type Thread = { id: string; snapshot: { title: string }; status: string };
-type Detail = {
+export type ServiceThread = {
+  id: string;
+  snapshot: { title: string };
+  status: string;
+  last_at?: string;
+  last_body?: string;
+  last_role?: string;
+  viewerRole?: "mentor" | "buyer";
+  selfTest?: boolean;
+  counterpart?: Counterpart;
+};
+type Thread = ServiceThread;
+export type Detail = {
+  design?: "messages" | "classic";
+  counterpart?: Counterpart;
   mode: "test" | "live";
   viewerRole:"mentor"|"buyer";selfTest:boolean;canConfirm:boolean;
   booking: {
@@ -48,19 +64,23 @@ export function openServiceChat(id: string) {
     }),
   );
 }
-export function ServiceConversationList({
-  onOpen,
-}: {
-  onOpen: (id: string) => void;
-}) {
+/** Conversations de prestations, rechargées toutes les 15 s. `design` vient du serveur. */
+let knownDesign: "messages" | "classic" | null = null;
+export function useServiceThreads(active = true) {
   const [threads, setThreads] = useState<Thread[]>([]),
+    [design, setDesign] = useState<"messages" | "classic" | null>(null),
     [error, setError] = useState("");
   useEffect(() => {
+    if (!active) return;
     let live = true;
     const load = () =>
       void api()
         .then((d) => {
-          if (live) setThreads(d.threads);
+          if (!live) return;
+          setThreads(d.threads);
+          knownDesign = d.design === "messages" ? "messages" : "classic";
+          setDesign(knownDesign);
+          setError("");
         })
         .catch(() => {
           if (live) setError("Conversations de prestations indisponibles.");
@@ -71,7 +91,18 @@ export function ServiceConversationList({
       live = false;
       clearInterval(timer);
     };
-  }, []);
+  }, [active]);
+  return { threads, design, error };
+}
+export function ServiceConversationList({
+  threads,
+  error,
+  onOpen,
+}: {
+  threads: Thread[];
+  error: string;
+  onOpen: (id: string) => void;
+}) {
   return (
     <section className="service-threads">
       {threads.length > 0 && <h2>Mes prestations</h2>}
@@ -155,6 +186,79 @@ export function ServiceConversation({
       setBusy(false);
     }
   }
+  async function complete() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const r = await fetch("/api/admin/prestations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "decision", id, transition: "complete" }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw Error(d.error);
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function send() {
+    key.current ||= crypto.randomUUID();
+    if (await act({ action: "send", id, role, body, key: key.current })) {
+      setBody("");
+      key.current = null;
+    }
+  }
+  async function sendFile(file: File, text: string) {
+    if (busy) return false;
+    setBusy(true);
+    setError("");
+    try {
+      const f = new FormData();
+      f.set("id", id);
+      f.set("role", role);
+      f.set("key", crypto.randomUUID());
+      f.set("body", text);
+      f.set("file", file);
+      const r = await fetch("/api/admin/prestations/chat", { method: "POST", body: f });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw Error(d.error || "Envoi impossible.");
+      if (text) setBody("");
+      await load();
+      requestAnimationFrame(() => feed.current?.scrollTo({ top: feed.current.scrollHeight }));
+      return true;
+    } catch (e) {
+      setError((e as Error).message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (data ? data.design === "messages" : knownDesign === "messages")
+    return (
+      <ServiceMessenger
+        containerRef={container}
+        feedRef={feed}
+        data={data}
+        role={role}
+        setRole={setRole}
+        body={body}
+        setBody={(v) => {
+          setBody(v);
+          key.current = null;
+        }}
+        busy={busy}
+        error={error}
+        onBack={onBack}
+        onSend={send}
+        onSendFile={sendFile}
+        onError={setError}
+        onComplete={complete}
+        onConfirm={(revision, yes) => void act({ action: "confirm", id, revision, yes })}
+      />
+    );
   return (
     <section ref={container} className="service-chat">
       <header>
@@ -198,7 +302,15 @@ export function ServiceConversation({
                   ? "Parrain"
                   : "Débutant"}
             </small>
-            <p>{m.body}</p>
+            {m.file?.mime.startsWith("image/") ? (
+              <a href={m.file.url} target="_blank" rel="noreferrer">
+                <img src={m.file.url} alt="Photo partagée" loading="lazy" style={{ display: "block", maxWidth: "100%", maxHeight: 260, borderRadius: 12 }} />
+              </a>
+            ) : m.file?.mime.startsWith("audio/") ? (
+              <AudioBubble id={m.id} file={m.file} body={m.body} mine={m.role === role} />
+            ) : (
+              <p>{m.body}</p>
+            )}
             {m.kind === "completion" &&
               data.booking.status === "completion_pending" &&
               m.revision === data.booking.revision &&
