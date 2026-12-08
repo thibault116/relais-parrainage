@@ -17,7 +17,8 @@ import { useOwnerPreview } from "./components/owner-preview";
 import { PricingPreview } from "./components/pricing-preview";
 import { LegalLinks } from "./components/legal-links";
 import { OwnerPlanBadge } from "./components/owner-billing";
-import { PublicLanding, PublicFAQ, HowMentoraWorks } from "./components/public-home";
+import { PublicFAQ, HowMentoraWorks } from "./components/public-home";
+import { NewPublicHome } from "./components/accueil/new-public-home";
 import {
   MobileExperience,
   MobileProfileActions, ProfileBookmarkScope,
@@ -480,7 +481,7 @@ export default function App() {
               .then(() => go("home"));
           }}
         />
-      ) : (
+      ) : view === "home" ? null : (
         <header className="header">
           <div className="nav-wrap">
             <a
@@ -671,11 +672,12 @@ export default function App() {
             {translateUi(" Chargement\u2026")}
           </div>
         )}
-        {view === "home" && <PublicLanding onJoin={join} discordUrl={DISCORD_GROUP} onOpen={(screen,slug)=>{
-          const target=screen==='services'?'marketplace':screen;
-          const params:Record<string,string>={...(screen==='services'?{services:'1'}:{}),...(slug?{guide:slug}:{})};
-          if(session){openDesktop({screen:target},params);return;}
-          const url=new URL(window.location.href);url.search='';url.searchParams.set('mobile',target);Object.entries(params).forEach(([key,value])=>url.searchParams.set(key,value));const route=workspaceRoutes[target];if(route?.[1])url.searchParams.set('profileTab',route[1]);url.hash=route?.[0]||(target==='community'?'community':'workspace');window.history.pushState({},'',url);setAuthMode('login');
+        {view === "home" && <NewPublicHome signedIn={!!session} onAction={(action)=>{
+          if(action==="signup")join("beginner");
+          else if(action==="beginner"||action==="mentor")join(action);
+          else if(action==="login")setAuthMode("login");
+          else if(action==="help")go("help");
+          else go(inWorkspace ? "profile" : "directory");
         }}/>}
         {!isPending && session && view === "directory" && (
           <Directory
@@ -991,7 +993,7 @@ export default function App() {
             </a>
           </section>
           </>}
-          <footer className="footer wrap">
+          {view !== "home" && <footer className="footer wrap">
             <InstallMentora />
             <a className="brand" href="#home" onClick={() => go("home")}>
               <span className="brand-mark">
@@ -1009,8 +1011,7 @@ export default function App() {
             </span>
             <a className="footer-free-guides" href="/?mobile=guides#workspace">{translateUi("4 guides gratuits")}</a>
             <LegalLinks />
-            {view==="home"&&<p className="landing-footer-disclosure">{translateUi("Crédits achetés séparément, sans abonnement. Les prestations sont distinctes des guides gratuits. Aucun résultat de vente n’est garanti.")}</p>}
-          </footer>
+          </footer>}
         </>
       )}
       {authMode === "login" && (
