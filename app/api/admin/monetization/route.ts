@@ -1,3 +1,5 @@
+import {creditSeasonAt} from "@/lib/monetization/black-friday";
+import {rechargeOffers} from "@/lib/monetization/catalog";
 import {memberCodesOpen} from "@/lib/promotions/service";
 import {promotionActor} from "@/lib/promotions/access";
 import {liveProviderStatus,completeLiveWebhook} from "@/lib/monetization/live-status";
@@ -37,7 +39,7 @@ export async function GET(r: Request) {
       salesVersion:salesVersion(),
       readiness:billingLive()?liveReadiness():null,
       plans:[],
-      packs:packs.filter(p=>p.season==="black-friday"),
+      packs:rechargeOffers.filter(p=>p.season===creditSeasonAt()),
       comparison:[],
       needsCreditTransition:!!(await query("SELECT subscription_id FROM money_accounts WHERE owner_id=$1 AND subscription_id IS NOT NULL AND status IN ('active','trialing','past_due','unpaid','incomplete')",[id])).length,
       payoutRate: payoutRate(),
