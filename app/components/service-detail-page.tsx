@@ -4,8 +4,11 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, MessageCircle } from "lucide-react";
 import { profileExperienceLabel, type PublicProfile } from "@/lib/profile";
 import type { Service } from "./private-services";
+import { LoyaltyPrice, LoyaltySection, type LoyaltyView } from "./loyalty";
+import { Gift } from "lucide-react";
 
-export function ServiceDetailPage({service,stage,busy,onBack,onRequest,children}:{
+export function ServiceDetailPage({service,stage,busy,onBack,onRequest,children,loyalty=null}:{
+  loyalty?: LoyaltyView | null;
   service: Service;
   stage: "detail" | "request" | "sent";
   busy: boolean;
@@ -26,6 +29,7 @@ export function ServiceDetailPage({service,stage,busy,onBack,onRequest,children}
     return ()=>controller.abort();
   },[profileId]);
   const offer = service.data;
+  const quote = loyalty?.quote ?? null;
   const author = service.profile;
   const authorUrl = author ? `/?mobile=home&member=${encodeURIComponent(author.id)}#directory` : "";
   return <div className="service-page-shell">
@@ -59,6 +63,7 @@ export function ServiceDetailPage({service,stage,busy,onBack,onRequest,children}
             {mentor?.bio && <blockquote>{mentor.bio}</blockquote>}
             <a className="service-page-profile" href={authorUrl}>Voir son profil <ArrowRight size={19}/></a>
           </section>}
+          <LoyaltySection data={loyalty} heading="h2" className="service-page-section"/>
           <section className="service-page-section service-booking-steps">
             <h2>Comment se passe la réservation ?</h2>
             <ol>
@@ -67,11 +72,11 @@ export function ServiceDetailPage({service,stage,busy,onBack,onRequest,children}
               <li><span>3</span><p>Après acceptation, échangez en message privé pour organiser la prestation.</p></li>
             </ol>
           </section>
-        </> : <div className="service-page-request"><span className="service-price">{serviceCreditLabel(offer.credits)}</span>{children}</div>}
+        </> : <div className="service-page-request">{quote?<LoyaltyPrice quote={quote}/>:<span className="service-price">{serviceCreditLabel(offer.credits)}</span>}{children}</div>}
       </div>
     </div>
     {stage === "detail" && <footer className="service-page-booking">
-      <div><span>Prix de la prestation</span><strong>{serviceCreditLabel(offer.credits)}</strong></div>
+      <div><span>Prix de la prestation</span>{quote?<><s className="loyalty-hint">{serviceCreditLabel(offer.credits)}</s><strong>{serviceCreditLabel(quote.finalCredits)}</strong><span className="loyalty-hint"><Gift size={14}/>Fidélité -{quote.percent} %</span></>:<strong>{serviceCreditLabel(offer.credits)}</strong>}</div>
       <div className="service-page-payment"><span>{offer.duration ? <><Clock size={16}/>{offer.duration} minutes</> : <><MessageCircle size={16}/>À organiser ensemble</>}</span><small>{offer.credits===0?"Aucun crédit nécessaire":"Paiement en crédits"}</small></div>
       <button className="commerce-primary" type="button" disabled={busy} onClick={onRequest}>Demander cette prestation <ArrowRight size={20}/></button>
     </footer>}
