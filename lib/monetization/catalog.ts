@@ -67,7 +67,9 @@ export const creditSeasons: {
   { id: "black-friday", label: "Black Friday", title: "Black Friday" },
   { id: "standard", label: "Tarifs définitifs", title: "Les crédits Mentora" },
 ];
-const legacyBlackFridayOffers=[510,1050,2150,4900].map((credits,i)=>({id:`credits-v3-black-friday-${credits}`,name:["Découverte","Essentiel","Avancé","Maxi"][i],credits,cents:[890,1790,3590,8090][i]}));
+const legacyBlackFridayOffers=[...[510,1050,2150,4900].map((credits,i)=>({id:`credits-v3-black-friday-${credits}`,name:["Découverte","Essentiel","Avancé","Maxi"][i],credits,cents:[890,1790,3590,8090][i]})),
+  // Former launch grid, kept only to reconcile payments opened with it.
+  ...[500,1020,2100,4870].map((credits,i)=>({id:`credits-v3-launch-${credits}`,name:["Découverte","Essentiel","Avancé","Maxi"][i],credits,cents:[999,1999,3999,8999][i]}))];
 const rechargeNames = ["Découverte", "Essentiel", "Avancé", "Maxi"];
 const rechargeTags = [
   "Pour tester",
@@ -79,16 +81,18 @@ export const rechargeOffers = creditSeasons.flatMap((season) => {
   const credits =
     season.id === "black-friday"
       ? [800, 1500, 3000, 6500]
-      : [500, 1020, 2100, 4870];
+      : season.id === "launch"
+        ? [500, 1000, 2000, 5000]
+        : [500, 1020, 2100, 4870];
   const prices =
     season.id === "launch"
-      ? [999, 1999, 3999, 8999]
+      ? [999, 1899, 3699, 8999]
       : season.id === "black-friday"
         ? [999, 1999, 3999, 8999]
         : [1049, 2099, 4299, 9999];
   const bonus = season.id === "black-friday" ? [300, 500, 900, 1630] : [0, 0, 0, 0];
   return credits.map((amount, i) => ({
-    id: `credits-${season.id==="black-friday"?"v4":"v3"}-${season.id}-${amount}`,
+    id: `credits-${season.id==="black-friday"?"v4":season.id==="launch"?"v6":"v3"}-${season.id}-${amount}`,
     season: season.id,
     name: rechargeNames[i],
     tag: rechargeTags[i],
