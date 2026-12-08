@@ -40,11 +40,11 @@ export async function POST(r:Request){
  }
  const denied=await guard(r);if(denied)return denied;
  const d=z.discriminatedUnion("action",[
- z.object({action:z.literal("request"),id:z.string().uuid(),key:z.string().uuid(),notes:z.string().trim().max(1000).default("")}).strict(),
+ z.object({action:z.literal("request"),id:z.string().uuid(),key:z.string().uuid(),notes:z.string().trim().max(1000).default(""),expectedCredits:z.number().int().min(0).optional()}).strict(),
  z.object({action:z.literal("decision"),id:z.string().uuid(),transition:z.enum(["accept","complete","decline","cancel"]),reason:z.string().trim().max(1000).default("")}).strict(),
  ]).parse(await r.json());
- if(d.action==="request"){const id=await book(u!.id,d.id,d.key,d.notes,"À convenir");scheduleServicePush();return json({id});}
+ if(d.action==="request"){const id=await book(u!.id,d.id,d.key,d.notes,"À convenir",d.expectedCredits);scheduleServicePush();return json({id});}
  if(d.transition==="decline"&&d.reason.length<10)return json({error:"Explique le refus en au moins 10 caractères."},400);
  await bookingAction(u!.id,d.id,d.transition,d.reason);scheduleServicePush();return json({ok:true,chat:`service:${d.id}`});
- }catch(e){if(path)await deleteProof(path);const message=(e as Error).message;return json({error:["Crédits insuffisants","Plus de disponibilité","Prestation indisponible","Prestation introuvable","Transition impossible ou déjà effectuée","Limite d’images atteinte."].includes(message)?message:"Action impossible. Vérifie le formulaire puis actualise."},400);}
+ }catch(e){if(path)await deleteProof(path);const message=(e as Error).message;return json({error:["Crédits insuffisants","Plus de disponibilité","Prestation indisponible","Prestation introuvable","Transition impossible ou déjà effectuée","Limite d’images atteinte.","Le prix a changé. Vérifie le montant affiché avant d’envoyer ta demande."].includes(message)?message:"Action impossible. Vérifie le formulaire puis actualise."},400);}
 }
