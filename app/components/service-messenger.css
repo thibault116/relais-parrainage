@@ -1,0 +1,157 @@
+/* Conversations de prestations façon Messages d'Apple, aux couleurs de Mentora. */
+.imsg,.imsg-row{--imsg-mine:#8b3dff;--imsg-theirs:#26252b;--imsg-theirs-ink:#f5f3f7;--imsg-muted:#9a95a3;--imsg-sep:#ffffff14;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",var(--font-sans,system-ui),sans-serif}
+:root[data-theme="light"] :is(.imsg,.imsg-row){--imsg-theirs:#e9e9eb;--imsg-theirs-ink:#111;--imsg-muted:#8a8a8e;--imsg-sep:#0000001a}
+
+/* Avatar rond avec initiale, comme dans Messages. */
+.imsg-avatar{display:grid;place-items:center;flex-shrink:0;border-radius:50%;overflow:hidden;color:#fff;font-weight:600;background:linear-gradient(180deg,#a7a4ad,#7d7a84)}
+.imsg-avatar img{width:100%;height:100%;object-fit:cover}
+.imsg-avatar.md{width:48px;height:48px;font-size:20px}
+.imsg-avatar.lg{width:44px;height:44px;font-size:19px}
+
+/* Liste */
+.imsg-list{display:grid}
+.mobile-app .mobile-chat-row.imsg-row,.mobile-chat-row.imsg-row{align-items:flex-start;gap:12px}
+.imsg-row-avatar{position:relative;flex-shrink:0}
+.imsg-row-avatar i{position:absolute;right:-2px;bottom:-2px;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--imsg-mine);color:#fff;border:2px solid var(--m-bg,var(--bg,#0d0a12))}
+.imsg-row-text{display:grid;gap:2px;flex:1;min-width:0}
+.imsg-row-top{display:flex;align-items:baseline;gap:8px;min-width:0}
+.mobile-chat-row.imsg-row .imsg-row-top strong{flex:1;min-width:0;margin:0;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.imsg-row-top time{flex-shrink:0;font-size:14px;color:var(--imsg-muted)}
+.imsg-row-top time::after{content:"›";margin-left:6px;font-size:17px;opacity:.7}
+.imsg-row-service{display:flex;align-items:center;gap:6px;min-width:0;font-size:13px;font-weight:500;color:#c79bff;white-space:nowrap;overflow:hidden}
+.imsg-row-title{min-width:0;overflow:hidden;text-overflow:ellipsis}
+:root[data-theme="light"] .imsg-row-service{color:#7a2ad6}
+.mobile-chat-row.imsg-row small{margin:0;max-width:none;font-size:14px;line-height:1.35;color:var(--imsg-muted);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* Pastilles d'état */
+:is(.imsg-row-service,.imsg-booking) b{flex-shrink:0;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#ffffff14;color:var(--imsg-muted)}
+:is(.imsg-row-service,.imsg-booking) b[data-status=accepted]{background:#8b3dff2e;color:#d6b8ff}
+:is(.imsg-row-service,.imsg-booking) b[data-status=completion_pending],:is(.imsg-row-service,.imsg-booking) b[data-status=reserved]{background:#ff9f0a2b;color:#ffc46b}
+:is(.imsg-row-service,.imsg-booking) b[data-status=completed]{background:#30d15829;color:#6fe08b}
+:root[data-theme="light"] :is(.imsg-row-service,.imsg-booking) b{background:#0000000d}
+
+/* Conversation (messages privés et prestations) */
+.imsg.service-chat,.imsg.mobile-dm{gap:0!important}
+/* En-tête flottant façon iOS 26 : rien derrière, la conversation défile dessous. */
+.imsg{--imsg-head-h:calc(max(10px,env(safe-area-inset-top)) + 100px)}
+:where(.imsg.service-chat,.imsg.mobile-dm){position:relative}
+.imsg>header.imsg-head{position:absolute;top:0;left:0;right:0;z-index:5;display:grid;grid-template-columns:minmax(64px,1fr) auto minmax(64px,1fr);align-items:start;gap:8px;min-height:0;margin:0;padding:max(10px,env(safe-area-inset-top)) 12px 18px;border:0;background:linear-gradient(to bottom,color-mix(in srgb,var(--m-bg,var(--bg,#0d0a12)) 88%,transparent) 0%,color-mix(in srgb,var(--m-bg,var(--bg,#0d0a12)) 45%,transparent) 60%,transparent);pointer-events:none}
+.imsg>header.imsg-head>*{pointer-events:auto}
+.imsg>header.imsg-head+*{margin-top:var(--imsg-head-h)!important}
+.imsg>header.imsg-head+.imsg-feed{margin-top:0!important;padding-top:calc(var(--imsg-head-h) + 4px)!important}
+.imsg-head-spacer{pointer-events:none!important}
+.imsg-back{justify-self:start;display:inline-flex;align-items:center;gap:8px;height:50px;min-width:50px;margin-top:6px;padding:0 14px 0 9px;border:1px solid #ffffff1f;border-radius:999px;background:color-mix(in srgb,#2c2b31 62%,transparent);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);color:#fff;box-shadow:0 6px 18px #00000047,inset 0 1px 0 #ffffff14;cursor:pointer}
+.imsg-back:not(:has(b)){padding:0 11px 0 9px}
+.imsg-back b{display:grid;place-items:center;min-width:28px;height:26px;padding:0 8px;border-radius:999px;background:#fff;color:#111;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+:root[data-theme="light"] .imsg-back,:root[data-theme="light"] .imsg-peer strong{background:#ffffffd9;border-color:#0000000f;color:#111}
+:root[data-theme="light"] .imsg-back b{background:#111;color:#fff}
+.imsg-peer{display:grid;justify-items:center;gap:0;min-width:0;max-width:62vw;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.imsg-peer .imsg-avatar.lg{width:62px;height:62px;font-size:25px;position:relative;z-index:1;box-shadow:0 4px 14px #0000004d}
+.imsg-peer strong{max-width:100%;margin-top:-8px;padding:6px 14px;border:1px solid #ffffff1f;border-radius:999px;background:color-mix(in srgb,#2c2b31 62%,transparent);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);color:#fff;font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 18px #00000047,inset 0 1px 0 #ffffff14;position:relative;z-index:2}
+.imsg-peer strong::after{content:" ›";color:#ffffff73;font-weight:600}
+/* Téléphone : la barre du haut (logo, crédits, cloche) disparaît pendant une conversation. */
+@media (max-width:900px){.premium-workspace:has(.imsg.service-chat,.imsg.mobile-dm.open) :is(.premium-header,.premium-controls){display:none!important}}
+
+.imsg-booking{display:flex;align-items:center;gap:10px;margin:8px 2px 0;padding:9px 10px;border-radius:16px;background:color-mix(in srgb,var(--ink,#fff) 5%,transparent);border:1px solid var(--imsg-sep);flex-shrink:0}
+.imsg-booking-icon{display:grid;place-items:center;width:30px;height:30px;flex-shrink:0;border-radius:9px;background:var(--imsg-mine);color:#fff}
+.imsg-booking-text{display:grid;flex:1;min-width:0}
+.imsg-booking-text strong{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.imsg-booking-text small{font-size:12px;color:var(--imsg-muted)}
+.imsg-booking-action{display:inline-flex;align-items:center;gap:4px;flex-shrink:0;padding:6px 10px;border:0;border-radius:999px;background:var(--imsg-mine);color:#fff;font-size:13px;font-weight:600;cursor:pointer}
+.imsg-booking-action:disabled{opacity:.5}
+
+.imsg-roles{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin:8px 2px 0;padding:2px;border-radius:9px;background:#7676803d;flex-shrink:0}
+.imsg-roles button{padding:5px;border:0;border-radius:7px;background:none;color:inherit;font-size:13px;font-weight:500}
+.imsg-roles button.selected{background:#636366;color:#fff;box-shadow:0 3px 8px #0000001f}
+:root[data-theme="light"] .imsg-roles button.selected{background:#fff;color:#000}
+
+.imsg .imsg-feed{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:0!important;padding:10px 12px 6px!important}
+.imsg-feed>button{align-self:center;margin:6px 0;padding:6px 12px;border:0;border-radius:999px;background:#ffffff14;color:var(--imsg-muted);font-size:12px}
+.imsg-item{display:flex;flex-direction:column;flex-shrink:0}
+.imsg .imsg-stamp{align-self:center;margin:14px 0 8px;font-size:11px;font-weight:500;color:var(--imsg-muted);text-align:center}
+.imsg .imsg-stamp:first-child{margin-top:4px}
+
+.imsg .imsg-bubble{position:relative;max-width:75%;margin-top:8px;padding:7px 12px;border:0;border-radius:18px;overflow-wrap:anywhere}
+.imsg .imsg-bubble.joined{margin-top:2px}
+.imsg .imsg-bubble p{color:inherit!important;margin:0;font-size:16px;line-height:1.32;white-space:pre-wrap}
+.imsg .imsg-bubble.mine{align-self:flex-end;background:var(--imsg-mine);color:#fff}
+.imsg .imsg-bubble.theirs{align-self:flex-start;background:var(--imsg-theirs);color:var(--imsg-theirs-ink)}
+/* Queue de bulle, uniquement sur le dernier message d'un groupe. */
+.imsg .imsg-bubble.tail.mine{border-bottom-right-radius:5px}
+.imsg .imsg-bubble.tail.theirs{border-bottom-left-radius:5px}
+.imsg .imsg-bubble.tail::after{content:"";position:absolute;bottom:0;width:14px;height:18px;background:inherit;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 18'%3E%3Cpath d='M0 0h4c0 9 3 14.5 10 18H0z'/%3E%3C/svg%3E") no-repeat center/100% 100%;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 18'%3E%3Cpath d='M0 0h4c0 9 3 14.5 10 18H0z'/%3E%3C/svg%3E") no-repeat center/100% 100%}
+.imsg .imsg-bubble.tail.mine::after{right:-7px}
+.imsg .imsg-bubble.tail.theirs::after{left:-7px;transform:scaleX(-1)}
+.imsg .imsg-receipt{align-self:flex-end;margin:3px 4px 0 0;font-size:11px;font-weight:500;color:var(--imsg-muted)}
+
+/* Photos : sans bulle, coins arrondis, comme dans Messages. */
+.imsg .imsg-photo{display:block;max-width:68%;margin-top:8px;padding:0;border:0;border-radius:18px;overflow:hidden;background:var(--imsg-theirs);cursor:zoom-in}
+.imsg .imsg-photo.joined{margin-top:2px}
+.imsg .imsg-photo.mine{align-self:flex-end}
+.imsg .imsg-photo.theirs{align-self:flex-start}
+.imsg .imsg-photo img{display:block;width:100%;max-width:none;height:auto;max-height:340px;object-fit:cover;border-radius:0}
+.imsg-viewer{position:fixed;inset:0;z-index:400;display:grid;place-items:center;padding:20px;background:#000000f0;cursor:zoom-out}
+.imsg-viewer img{max-width:100%;max-height:100%;object-fit:contain}
+.imsg-viewer button{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:50%;background:#ffffff26;color:#fff}
+
+/* Vocaux */
+.imsg-audio{display:flex;align-items:center;gap:9px;min-width:190px;padding:1px 0}
+.imsg-audio-play{display:grid;place-items:center;flex-shrink:0;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:#ffffff2e;color:inherit;cursor:pointer}
+.imsg-audio:not(.mine) .imsg-audio-play{background:var(--imsg-mine);color:#fff}
+.imsg-wave{display:flex;align-items:center;gap:2px;flex:1;height:26px;min-width:0}
+.imsg-wave i{flex:1;min-width:2px;max-width:3px;border-radius:2px;background:currentColor;opacity:.4;transition:opacity .15s}
+.imsg-wave i.on{opacity:1}
+.imsg-audio small{flex-shrink:0;min-width:30px;font-size:13px;font-variant-numeric:tabular-nums;color:inherit;opacity:.85;text-align:right}
+
+.imsg-system{align-self:center;display:grid;justify-items:center;gap:8px;max-width:88%;margin:10px 0 4px;text-align:center}
+.imsg .imsg-system p{margin:0;font-size:12px;line-height:1.4;color:var(--imsg-muted);white-space:pre-wrap}
+.imsg-confirm{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.imsg-confirm button{padding:8px 14px;border:1px solid var(--imsg-sep);border-radius:999px;background:var(--imsg-theirs);color:var(--imsg-theirs-ink);font-size:14px;font-weight:600;cursor:pointer}
+.imsg-confirm button.yes{border-color:transparent;background:var(--imsg-mine);color:#fff}
+.imsg-confirm button:disabled{opacity:.5}
+.imsg-error{margin:4px 12px;font-size:13px;color:#ff6b81}
+
+/* Barre d'envoi : « + », champ arrondi, micro et flèche. */
+.mobile-app form.imsg-composer,form.imsg-composer{position:relative;display:grid!important;grid-template-columns:36px minmax(0,1fr)!important;align-items:end!important;gap:8px!important;flex-shrink:0;padding:6px 8px 6px 6px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.imsg-plus{display:grid;place-items:center;width:36px;height:36px;margin-bottom:4px;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--ink,#fff) 12%,transparent);color:var(--imsg-theirs-ink);cursor:pointer;transition:transform .2s ease}
+.imsg-plus.open{transform:rotate(45deg)}
+.imsg-plus:disabled{opacity:.5}
+.mobile-app .imsg .chat-input-pill.imsg-pill,.imsg .chat-input-pill.imsg-pill{display:flex;flex-direction:column;align-items:stretch;min-height:44px;padding:2px 3px 2px 4px;border-radius:22px;background:transparent;border:1px solid color-mix(in srgb,var(--ink,#fff) 22%,transparent)}
+.imsg-pill-row{display:flex;align-items:flex-end;min-width:0}
+.imsg-pill-row .chat-textbox{flex:1}
+.imsg-mic{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;margin:4px 2px;padding:0;border:0;border-radius:50%;background:none;color:var(--imsg-muted);cursor:pointer}
+.imsg-mic:disabled{opacity:.4}
+.mobile-app .imsg .imsg-send,.imsg .imsg-send{display:grid;place-items:center;flex:0 0 30px;width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;margin:6px 2px!important;padding:5px!important;border:0!important;border-radius:50%!important;background:var(--imsg-mine)!important;color:#fff;cursor:pointer}
+.imsg .imsg-send:disabled{opacity:1;background:#8b3dff66!important}
+.imsg-attachment{position:relative;align-self:flex-start;margin:6px 6px 2px}
+.imsg-attachment img{display:block;width:88px;height:88px;object-fit:cover;border-radius:14px}
+.imsg-attachment button{position:absolute;top:-6px;right:-6px;display:grid;place-items:center;width:22px;height:22px;padding:0;border:2px solid var(--m-bg,#0d0a12);border-radius:50%;background:#8e8e93;color:#fff}
+
+/* Menu du « + » */
+.imsg-sheet-scrim{position:fixed;inset:0;z-index:30;padding:0;border:0;background:transparent}
+.imsg-sheet{position:absolute;left:8px;bottom:calc(100% + 6px);z-index:31;display:grid;min-width:220px;padding:6px;border-radius:18px;background:color-mix(in srgb,#2c2b31 92%,transparent);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:0 14px 40px #00000066;animation:imsg-sheet .18s ease-out;transform-origin:bottom left}
+:root[data-theme="light"] .imsg-sheet{background:color-mix(in srgb,#fff 92%,transparent)}
+.imsg-sheet button{display:flex;align-items:center;gap:12px;padding:9px 10px;border:0;border-radius:12px;background:none;color:inherit;font-size:16px;text-align:left;cursor:pointer}
+.imsg-sheet button:active{background:#ffffff14}
+.imsg-sheet-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;color:#fff}
+.imsg-sheet-icon.camera{background:#8e8e93}
+.imsg-sheet-icon.photos{background:linear-gradient(135deg,#ff9f0a,#ff375f 50%,#5e5ce6)}
+.imsg-sheet-icon.audio{background:var(--imsg-mine)}
+@keyframes imsg-sheet{from{opacity:0;transform:scale(.9) translateY(6px)}to{opacity:1;transform:none}}
+
+/* Enregistrement d'un vocal */
+.imsg-recording{grid-column:1/-1;display:flex;align-items:center;gap:8px;min-width:0}
+.imsg-rec-cancel{display:grid;place-items:center;width:36px;height:36px;flex-shrink:0;padding:0;border:0;border-radius:50%;background:none;color:#ff453a;cursor:pointer}
+.imsg-rec-pill{display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:44px;padding:0 3px 0 12px;border-radius:22px;background:color-mix(in srgb,var(--imsg-mine) 22%,transparent);border:1px solid color-mix(in srgb,var(--imsg-mine) 55%,transparent)}
+.imsg-rec-dot{width:9px;height:9px;flex-shrink:0;border-radius:50%;background:#ff453a;animation:imsg-blink 1s ease-in-out infinite}
+.imsg-rec-wave{display:flex;align-items:center;gap:2px;flex:1;height:26px;min-width:0;overflow:hidden}
+.imsg-rec-wave i{flex:1;min-width:2px;max-width:3px;border-radius:2px;background:#d6b8ff;transition:height .08s linear}
+.imsg-rec-pill time{flex-shrink:0;font-size:14px;font-variant-numeric:tabular-nums;color:var(--imsg-theirs-ink)}
+@keyframes imsg-blink{50%{opacity:.25}}
+
+.imsg-skeleton{background:#ffffff14;animation:imsg-pulse 1.2s ease-in-out infinite alternate}
+@keyframes imsg-pulse{from{opacity:.5}to{opacity:1}}
+/* Pas de bouton flottant par-dessus la conversation (il masquait l'envoi), comme dans Messages. */
+:root body:has(.imsg.service-chat,.imsg.mobile-dm.open) button.suggestion-launcher,:root body.premium-member-active:has(.imsg.service-chat,.imsg.mobile-dm.open) button.suggestion-launcher{display:none!important}
+@media (prefers-reduced-motion:reduce){.imsg *{transition:none!important;animation:none!important}}
+.imsg-composer input[type=file]{display:none!important}
