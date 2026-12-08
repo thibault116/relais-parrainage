@@ -16,7 +16,6 @@ import {
 } from "@/lib/proof-storage";
 import { runPushWorker } from "@/lib/push";
 import { detectChatMedia, voiceLabel } from "@/lib/chat-media";
-import { isCrmOwner } from "@/lib/crm";
 import { z } from "zod";
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -102,9 +101,8 @@ export async function POST(r: Request) {
       if (!c.canSend) throw Error("ACCESS");
       const bytes = Buffer.from(await file.arrayBuffer()),
         media = detectChatMedia(bytes);
-      // Les messages vocaux sont réservés au compte administrateur principal pour l'instant.
-      if (!media || (media.kind === "audio" && !(await isCrmOwner(u))))
-        return json({ error: "Choisis une image JPG, PNG, WebP ou GIF." }, 400);
+      if (!media)
+        return json({ error: "Choisis une photo (JPG, PNG, WebP, GIF) ou un message vocal." }, 400);
       const mime = media.mime;
       saved = await saveProof(crypto.randomUUID(), bytes, mime);
       const message = await sendPrivate(u.id, id, media.kind === "audio" ? voiceLabel(body) : body || "Photo", {
