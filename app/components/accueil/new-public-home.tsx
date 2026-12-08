@@ -33,7 +33,7 @@ export function NewPublicHome({ signedIn, onAction }: { signedIn: boolean; onAct
     const mh = root.getElementById("mh") as HTMLElement;
     const cleanup = initHome(root, mh, (a: HomeAction) => action.current(a));
     const prev = document.documentElement.style.background;
-    document.documentElement.style.background = matchMedia("(max-width: 900px)").matches ? "#08030b" : "#131116";
+    document.documentElement.style.background = "#08030b";
     return () => { cleanup(); document.documentElement.style.background = prev; };
   }, [signedIn]);
 
