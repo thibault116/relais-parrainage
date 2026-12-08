@@ -100,8 +100,7 @@ button.rf-hero:active { transform: scale(.99); }
 .rf-faq .landing-faq > div:first-child { display: none; }
 .rf-faq .landing-faq { display: block !important; grid-template-columns: none !important; gap: 0 !important; }
 .rf-services .commerce-screen h2 { font-size: 1.15rem !important; line-height: 1.25; letter-spacing: -.015em; }
-/* Messages (interface privée) : seulement la recherche et les conversations, sans « Mes prestations » ni filtres. */
-.premium-workspace .service-threads,
+/* Messages (interface privée) : les conversations de prestations restent visibles ; seuls les filtres sont masqués. */
 .premium-workspace .mobile-dm > .mobile-segments { display: none !important; }
 
 /* Mon profil (interface privée) : la page profil actuelle, avec un seul bouton Retour. */
