@@ -216,11 +216,11 @@ export function IntakeJourney({
   const [answers, setAnswers] = useState(() =>
     seed(initial, initial.role || initialRole),
   );
+  // Any existing profile (whatever its questionnaire version) edits answers one by one from the summary.
+  const existing = !registration && !!(initial.questionnaire || initial.name);
   const [index, setIndex] = useState(0),
     [ready, setReady] = useState(false),
-    [review, setReview] = useState(
-      !registration && initial.questionnaire?.version === 2,
-    );
+    [review, setReview] = useState(existing);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [login, setLogin] = useState(false),
@@ -315,7 +315,7 @@ export function IntakeJourney({
         return;
       }
     }
-    if (!registration && initial.questionnaire?.version === 2) {
+    if (existing) {
       setReview(true);
       return;
     }
@@ -898,7 +898,7 @@ export function IntakeJourney({
                 disabled={busy}
                 onClick={() => goNext()}
               >
-                {!registration && initial.questionnaire?.version === 2
+                {existing
                   ? "Valider cette modification"
                   : "Continuer"}
                 <ArrowRight size={18} />
@@ -925,7 +925,7 @@ export function IntakeJourney({
           ) : (
             <span />
           )}
-          {!registration && initial.questionnaire?.version === 2 && (
+          {existing && (
             <button
               type="button"
               onClick={() => {
