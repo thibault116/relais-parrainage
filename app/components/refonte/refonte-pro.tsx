@@ -77,7 +77,7 @@ export function CreditPricing({ offers, onSelect }: { offers: typeof rechargeOff
         <p>Recharge tes crédits et réserve l’aide d’un parrain, quand tu en as besoin.</p>
         <p className="pro-deadline">
           {left?.expired ? (
-            "L’offre Black Friday est terminée."
+            "Nouveaux tarifs de lancement : des prix simples, sans abonnement."
           ) : (
             <>
               <b>Bonus Black Friday</b> jusqu’au <time dateTime={blackFridayEndsAt}>4 décembre, 23 h 59</time>
@@ -107,7 +107,7 @@ export function CreditPricing({ offers, onSelect }: { offers: typeof rechargeOff
               </p>
             )}
             <div className="pro-price">{money(p.cents)}</div>
-            <button disabled={!left || left.expired} onClick={() => onSelect(p.id)} aria-label={`Choisir le pack ${p.name}, ${format(p.credits)} crédits pour ${money(p.cents)}`}>
+            <button disabled={!left} onClick={() => onSelect(p.id)} aria-label={`Choisir le pack ${p.name}, ${format(p.credits)} crédits pour ${money(p.cents)}`}>
               Choisir <ArrowRight size={17} />
             </button>
           </article>
