@@ -1,6 +1,7 @@
 "use client";
 import {useRolePreview} from "./role-preview";
 import {ServiceDetailPage} from "./service-detail-page";
+import {useLoyalty} from "./loyalty";
 import {openServiceChat} from "./service-conversations";
 import {serviceCreditLabel,servicePriceCents} from "@/lib/monetization/catalog";
 import {useCallback,useEffect,useRef,useState,type ReactNode} from "react";
@@ -17,6 +18,7 @@ export function PrivateServiceCatalog({profileId,compactProfile=false}:{profileI
  const preview=useRolePreview();
  const [data,setData]=useState<Data|null>(null),[error,setError]=useState(""),[search,setSearch]=useState(""),[sort,setSort]=useState("recent"),[min,setMin]=useState(""),[max,setMax]=useState(""),[selected,setSelected]=useState<Service|null>(null),[compose,setCompose]=useState(false),[notes,setNotes]=useState(""),[busy,setBusy]=useState(false),[sent,setSent]=useState(false);
  const key=useRef(""),dialog=useRef<HTMLDialogElement>(null);
+ const loyalty=useLoyalty(selected?{service:selected.id}:null);
  const reset=useCallback(()=>{dialog.current?.close();setSelected(null);setCompose(false);setSent(false);setNotes("");setError("");},[]);
  const open=useCallback((s:Service)=>{setSelected(s);setCompose(false);setSent(false);setNotes("");setError("");key.current=crypto.randomUUID();},[]);
  useEffect(()=>{let live=true;void api(undefined,profileId).then(d=>{if(live)setData(d);}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[profileId]);
@@ -37,7 +39,7 @@ export function PrivateServiceCatalog({profileId,compactProfile=false}:{profileI
    else {const url=new URL(window.location.href);url.searchParams.delete("service");window.history.replaceState(window.history.state,"",url);}
    reset();
  }
- async function request(){if(preview){setError("Aperçu en lecture seule.");return;}if(!selected||busy)return;setBusy(true);setError("");try{await api({action:"request",id:selected.id,key:key.current,notes});setSent(true);window.dispatchEvent(new Event("mentora-billing-updated"));}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+ async function request(){if(preview){setError("Aperçu en lecture seule.");return;}if(!selected||busy)return;setBusy(true);setError("");try{await api({action:"request",id:selected.id,key:key.current,notes,...(loyalty?{expectedCredits:loyalty.quote?.finalCredits??selected.data.credits}:{})});setSent(true);window.dispatchEvent(new Event("mentora-billing-updated"));}catch(e){setError((e as Error).message);window.dispatchEvent(new Event("mentora-loyalty-updated"));}finally{setBusy(false);}}
  if(profileId&&data&&data.profile?.id!==profileId)return null;
  let services=(data?.services||[]).filter(s=>s.data.published&&`${s.data.title} ${s.data.description}`.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
  if(min)services=services.filter(s=>s.data.credits>=Number(min));
@@ -49,7 +51,7 @@ export function PrivateServiceCatalog({profileId,compactProfile=false}:{profileI
  {error&&!selected&&<p role="alert">{error}</p>}{!data&&!error&&<p role="status">Chargement…</p>}{data&&!services.length&&<p>{min||max||search?"Aucune prestation ne correspond à ta recherche.":"Aucune prestation visible pour le moment."}</p>}
  <div className="service-catalog-list">{services.map(s=><article className="service-catalog-card service-listing" key={s.id}><button className="service-main" onClick={()=>select(s)}><Picture service={s.data}/><span><strong>{s.data.title}</strong><small>{s.data.description}</small><b>{serviceCreditLabel(s.data.credits)}</b></span><ChevronRight size={18}/></button><Author profile={s.profile}/></article>)}</div>
  <dialog ref={dialog} className="service-detail-dialog service-page-dialog" aria-label="Détail de la prestation" onCancel={e=>{e.preventDefault();if(!busy)close();}} onClose={()=>setSelected(null)}>
- {selected&&<ServiceDetailPage service={selected} stage={sent?"sent":compose?"request":"detail"} busy={busy} onBack={()=>compose&&!sent?setCompose(false):close()} onRequest={()=>setCompose(true)}>
+ {selected&&<ServiceDetailPage service={selected} loyalty={loyalty} stage={sent?"sent":compose?"request":"detail"} busy={busy} onBack={()=>compose&&!sent?setCompose(false):close()} onRequest={()=>setCompose(true)}>
  {sent?<><p role="status">Ta demande se trouve dans Demandes → Prestations.</p><button className="commerce-primary" onClick={()=>{close(false);window.dispatchEvent(new CustomEvent("mentora-mobile",{detail:{screen:"requests"}}));}}>Voir mes demandes</button></>:<form onSubmit={e=>{e.preventDefault();void request();}}><label>Précisions sur mon besoin (facultatif)<textarea rows={4} maxLength={1000} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Ta situation, tes objectifs ou les points à préciser…"/></label><small>{notes.length}/1 000</small><div className="commerce-card"><h2>Rappel de la prestation</h2><p className="service-description">{selected.data.description}</p></div><button className="commerce-primary" disabled={busy}><Send size={18}/>{busy?"Envoi en cours…":"Envoyer la demande"}</button></form>}
  {error&&<p role="alert">{error}</p>}
  </ServiceDetailPage>}
