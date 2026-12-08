@@ -7,6 +7,7 @@ import { payoutRate } from "./payout-rate";
 import {billingLive} from "./mode";
 import {principalAccount} from "./access";
 import { migrateConnect } from "./connect-schema";
+import { loyaltyAllowed, loyaltyQuote, migrateLoyalty } from "./loyalty";
 let queue: Promise<unknown> = Promise.resolve();
 export function moneyTransaction<T>(
   work: (q: typeof query) => Promise<T>,
@@ -39,6 +40,7 @@ export async function migrateMonetization() {
   if(database() instanceof Pool)await query("ALTER TABLE money_bookings ADD COLUMN IF NOT EXISTS test_booking INTEGER NOT NULL DEFAULT 0");
   else if(!(await query("PRAGMA table_info(money_bookings)")).some(c=>c.name==="test_booking"))await query("ALTER TABLE money_bookings ADD COLUMN test_booking INTEGER NOT NULL DEFAULT 0");
   await migrateConnect();
+  await migrateLoyalty();
   await migrateAmbassadors();
   await migratePromotions();
 }
@@ -123,6 +125,7 @@ export async function book(
   key: string,
   notes: string,
   slot: string,
+  expectedCredits?: number,
 ) {
   const [service]=await query("SELECT owner_id FROM money_services WHERE id=$1 AND archived=0",[serviceId]);
   if(!service)throw Error("Prestation introuvable");
@@ -130,6 +133,8 @@ export async function book(
   if((await query("SELECT user_id FROM profile_blocks WHERE user_id=$1 OR user_id=$2",[owner,mentor])).length)throw Error("Prestation indisponible");
   if(!(await query("SELECT id FROM profiles WHERE user_id=$1 AND role='mentor'",[mentor])).length)throw Error("Prestation indisponible");
   if(owner===mentor&&!simulation)throw Error("Tu ne peux pas réserver ta propre prestation.");
+  await migrateLoyalty();
+  const loyaltyFlags={mentorAllowed:await loyaltyAllowed(mentor),buyerPrincipal:simulation};
   return moneyTransaction(async (q) => {
     for(const id of [...new Set([owner,mentor])].sort())await lock(q,id);
     const previous = (
@@ -164,7 +169,12 @@ export async function book(
       )[0].n,
     );
     if (active >= d.capacity) throw Error("Plus de disponibilité");
-    if (d.credits > 0 && (await balance(q, owner)) < d.credits)
+    // Fidélité : prix et remise figés au moment de la réservation, calculés uniquement ici.
+    const loyalty = await loyaltyQuote(owner, mentor, d.credits, q, loyaltyFlags);
+    const credits = loyalty ? loyalty.finalCredits : d.credits;
+    if (expectedCredits !== undefined && expectedCredits !== credits)
+      throw Error("Le prix a changé. Vérifie le montant affiché avant d’envoyer ta demande.");
+    if (credits > 0 && (await balance(q, owner)) < credits)
       throw Error("Crédits insuffisants");
     const id = crypto.randomUUID();
     await q(
@@ -173,9 +183,9 @@ export async function book(
         id,
         owner,
         serviceId,
-        JSON.stringify(d),
-        d.credits,
-        Math.round(d.credits * payoutRate()),
+        JSON.stringify(loyalty ? { ...d, credits, loyalty } : d),
+        credits,
+        Math.round(credits * payoutRate()),
         "reserved",
         `${owner}:${key}`,
         notes,
@@ -184,8 +194,8 @@ export async function book(
       ],
     );
     if(simulation)await q("UPDATE money_bookings SET test_booking=1 WHERE id=$1",[id]);
-    if(d.credits>0)await entry(q, owner, -d.credits, "Réservation", `booking:${id}`);
-    await serviceMessage(q,owner,id,"buyer","request",d.credits===0?"Nouvelle demande de prestation gratuite. Aucun crédit ne sera débité.":"Nouvelle demande de prestation. Les crédits sont réservés en attendant la réponse du parrain.",0,`request:${id}`);
+    if(credits>0)await entry(q, owner, -credits, "Réservation", `booking:${id}`);
+    await serviceMessage(q,owner,id,"buyer","request",loyalty?`Nouvelle demande de prestation avec la réduction fidélité de ${loyalty.percent} % : ${credits} crédits au lieu de ${loyalty.baseCredits}. Les crédits sont réservés en attendant la réponse du parrain.`:d.credits===0?"Nouvelle demande de prestation gratuite. Aucun crédit ne sera débité.":"Nouvelle demande de prestation. Les crédits sont réservés en attendant la réponse du parrain.",0,`request:${id}`);
     return id;
   });
 }
