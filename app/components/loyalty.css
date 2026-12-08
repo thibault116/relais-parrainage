@@ -1,0 +1,51 @@
+/* Programme de fidélité : mêmes violets, cartes et rayons que le reste de Mentora. */
+.loyalty-section{display:grid;gap:10px}
+.loyalty-section h2,.loyalty-section h3{display:flex;align-items:center;gap:8px}
+.loyalty-section h2 svg,.loyalty-section h3 svg,.loyalty-editor h2 svg{color:#c77dff}
+.loyalty-intro{font-size:13px;line-height:1.5;opacity:.8;margin:0}
+.loyalty-tiers{display:grid;gap:12px}
+.loyalty-tiers ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.loyalty-tiers li{position:relative;display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #a84bdd55;border-radius:18px;background:linear-gradient(135deg,#41115b33,#19141e);transition:border-color .25s ease,transform .25s ease}
+.loyalty-tiers li.reached{border-color:#c77dffaa}
+.loyalty-tiers li.active{border-color:#e39bff;box-shadow:0 0 0 1px #e39bff55,0 8px 24px #7e12de33;transform:translateY(-1px)}
+.loyalty-step{flex-shrink:0;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:13px;font-weight:800;background:#2a1f34;color:#e8c8ff;border:1px solid #a84bdd77}
+.loyalty-tiers li.reached .loyalty-step{background:linear-gradient(135deg,#b238eb,#7e12de);color:#fff;border-color:transparent}
+.loyalty-step-text{display:grid;gap:2px;min-width:0}
+.loyalty-step-text small{font-size:11px;opacity:.75}
+.loyalty-step-text strong{font-size:18px;color:#f1d4ff}
+.loyalty-tiers li em{position:absolute;top:-9px;right:10px;font-style:normal;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;background:#e39bff;color:#27073d}
+.loyalty-tiers.compact ol{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+.loyalty-progress{display:grid;gap:8px;padding:12px 14px;border-radius:16px;background:#7724a322;border:1px solid #a85ddc55}
+.loyalty-progress p{margin:0;font-size:14px;font-weight:600}
+.loyalty-bar{display:block;height:8px;border-radius:8px;background:#2a1f34;overflow:hidden}
+.loyalty-bar span{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#b238eb,#e39bff);transition:width .6s ease}
+.loyalty-price{display:grid;gap:10px;padding:14px;border-radius:18px;border:1px solid #c77dff88;background:linear-gradient(135deg,#41115b44,#19141e)}
+.loyalty-badge{display:inline-flex;align-items:center;gap:6px;justify-self:start;font-size:12px;font-weight:700;padding:4px 10px;border-radius:12px;background:#d18bee;color:#27073d}
+.loyalty-price dl{margin:0;display:grid;gap:6px}
+.loyalty-price dl div{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.loyalty-price dt{opacity:.8}
+.loyalty-price dd{margin:0;font-weight:600}
+.loyalty-price .total{padding-top:6px;border-top:1px solid #a84bdd44;font-size:16px}
+.loyalty-price .total dd{color:#f1d4ff;font-weight:800}
+.loyalty-hint{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#e8c8ff}
+.loyalty-editor{display:grid;gap:12px;margin-top:16px}
+.loyalty-editor header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.loyalty-editor h2{display:flex;align-items:center;gap:8px;margin:0}
+.loyalty-editor>p{font-size:13px;line-height:1.5;margin:0;opacity:.85}
+.loyalty-switch{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.loyalty-switch input{width:20px;height:20px;accent-color:#b238eb}
+.loyalty-rows{display:grid;gap:8px}
+.loyalty-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;animation:loyalty-in .2s ease}
+.loyalty-row label{display:grid;gap:4px;font-size:12px}
+.loyalty-row input{width:100%;min-width:0;font-size:16px;padding:9px 11px;border-radius:14px;background:var(--surface);color:var(--ink);border:1px solid #9255b666}
+.loyalty-remove{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;border:1px solid #9255b666;background:transparent;color:inherit}
+.loyalty-empty{font-size:13px;opacity:.75;margin:0}
+.loyalty-problem{color:#ffb4c8;font-size:13px;margin:0}
+.loyalty-preview{display:grid;gap:8px}
+.loyalty-preview h3{margin:0;font-size:14px}
+@keyframes loyalty-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.loyalty-row,.loyalty-bar span,.loyalty-tiers li{animation:none;transition:none}}
+:root[data-theme="light"] .loyalty-tiers li,:root[data-theme="light"] .loyalty-price{background:linear-gradient(135deg,#f2e0ff,#fff);color:#21122d}
+:root[data-theme="light"] .loyalty-step-text strong,:root[data-theme="light"] .loyalty-price .total dd{color:#6c129f}
+:root[data-theme="light"] .loyalty-step{background:#f2e0ff;color:#6c129f}
+:root[data-theme="light"] .loyalty-bar{background:#ead6f7}
