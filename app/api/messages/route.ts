@@ -13,9 +13,10 @@ import {
   saveProof,
   readProof,
   deleteProof,
-  detectProofType,
 } from "@/lib/proof-storage";
 import { runPushWorker } from "@/lib/push";
+import { detectChatMedia, voiceLabel } from "@/lib/chat-media";
+import { isCrmOwner } from "@/lib/crm";
 import { z } from "zod";
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -71,7 +72,7 @@ export async function GET(r: Request) {
       return json({ chat: c, messages: [], hasOlder: false });
     const before = url.searchParams.get("before") || "";
     const rows = await query(
-      `SELECT m.id,m.body,m.created_at,CASE WHEN m.author_id=$2 THEN 1 ELSE 0 END AS mine,CASE WHEN m.file_path IS NULL THEN 0 ELSE 1 END AS image FROM private_messages m WHERE m.chat_id=$1 AND ($3='' OR EXISTS(SELECT 1 FROM private_messages ref WHERE ref.id=$3 AND ref.chat_id=$1 AND (m.created_at<ref.created_at OR (m.created_at=ref.created_at AND m.id<ref.id)))) ORDER BY m.created_at DESC,m.id DESC LIMIT 51`,
+      `SELECT m.id,m.body,m.created_at,CASE WHEN m.author_id=$2 THEN 1 ELSE 0 END AS mine,CASE WHEN m.file_path IS NULL THEN 0 ELSE 1 END AS image,m.file_mime AS mime FROM private_messages m WHERE m.chat_id=$1 AND ($3='' OR EXISTS(SELECT 1 FROM private_messages ref WHERE ref.id=$3 AND ref.chat_id=$1 AND (m.created_at<ref.created_at OR (m.created_at=ref.created_at AND m.id<ref.id)))) ORDER BY m.created_at DESC,m.id DESC LIMIT 51`,
       [id, u.id, before],
     );
     return json({
@@ -100,14 +101,13 @@ export async function POST(r: Request) {
       const c = await chatAccess(u.id, id);
       if (!c.canSend) throw Error("ACCESS");
       const bytes = Buffer.from(await file.arrayBuffer()),
-        mime = detectProofType(bytes);
-      if (
-        !mime ||
-        !["image/png", "image/jpeg", "image/webp", "image/gif"].includes(mime)
-      )
+        media = detectChatMedia(bytes);
+      // Les messages vocaux sont réservés au compte administrateur principal pour l'instant.
+      if (!media || (media.kind === "audio" && !(await isCrmOwner(u))))
         return json({ error: "Choisis une image JPG, PNG, WebP ou GIF." }, 400);
+      const mime = media.mime;
       saved = await saveProof(crypto.randomUUID(), bytes, mime);
-      const message = await sendPrivate(u.id, id, body || "Photo", {
+      const message = await sendPrivate(u.id, id, media.kind === "audio" ? voiceLabel(body) : body || "Photo", {
         path: saved,
         mime,
       });
