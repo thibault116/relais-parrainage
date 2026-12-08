@@ -48,7 +48,9 @@ import { PrivateServiceCatalog } from "./private-services";
 import { AdminMonetization } from "./admin-monetization";
 import { MemberGuides } from "./member-guides";
 import { AdminLegalGuide } from "./admin-legal-guide";
-import {ServiceConversation,ServiceConversationList} from "./service-conversations";
+import {ServiceConversation,ServiceConversationList,useServiceThreads,type ServiceThread} from "./service-conversations";
+import { Avatar, ServiceThreadRow, serviceThreadMatches } from "./service-messenger";
+import { AudioBubble, ImsgComposer, ImsgFeed, type ImsgItem } from "./imessage-kit";
 import { JoinOffers } from "./join-offers";
 import {useMobileChatViewport} from "./use-mobile-chat-viewport";
 import { OwnerPlanBadge } from "./owner-billing";
@@ -527,6 +529,7 @@ export function MobileExperience({
   );
   const legacyMode = !!routes[screen];
   const Content = desktopScreen || legacyMode ? "div" : "main";
+  const serviceThreads = useServiceThreads(screen === "messages");
   const conversationOpen = (screen === "messages" && !!chat) || (screen === "community" && channel !== null);
   const selected = ["home","marketplace","community","messages"].includes(screen) ? screen : "";
   const motionContent=useRef<HTMLDivElement>(null),motionDock=useRef<HTMLElement>(null);
@@ -723,25 +726,6 @@ export function MobileExperience({
                   <ChevronRight />
                 </button>
               )}
-              {tile(
-                "Mes profils enregistrés",
-                extras ? `${bookmarks.length} membre(s)` : "En avant-première",
-                Bookmark,
-                "saved",
-              )}
-              {tile(
-                "Mes demandes de message",
-                "Retrouver mes conversations et invitations",
-                MessageCircle,
-                "messages",
-              )}
-
-              {tile(
-                "Modifier mon profil",
-                "Photo, présentation et spécialités",
-                UserRound,
-                "edit",
-              )}
             </>
           )}
           {screen === "menu" && (
@@ -924,8 +908,11 @@ export function MobileExperience({
           {screen === "messages" &&
             (chat.startsWith("service:") ? <ServiceConversation key={chat} id={chat.slice(8)} onBack={()=>setChat("")}/> : (
               <>
-              {!chat&&<ServiceConversationList onOpen={setChat}/>}
+              {!chat&&(serviceThreads.design==="classic"||(serviceThreads.design==="messages"&&!dm))&&(serviceThreads.design==="messages"
+                ?<section className="imsg-list">{serviceThreads.threads.map(t=><ServiceThreadRow key={t.id} thread={t} onOpen={setChat}/>)}</section>
+                :<ServiceConversationList threads={serviceThreads.threads} error={serviceThreads.error} onOpen={setChat}/>)}
               {dm&&<PrivateMessages
+                serviceThreads={serviceThreads.design==="messages"?serviceThreads.threads:undefined}
                 ownerPreview={true}
                 userId={userId}
                 chatId={chat}
@@ -1130,6 +1117,7 @@ function PairNotes({ pairs }: { pairs: Row[] }) {
   );
 }
 function PrivateMessages({
+  serviceThreads,
   ownerPreview=false,
   userId,
   chatId,
@@ -1137,6 +1125,7 @@ function PrivateMessages({
   pairs,
   onProfile,
 }: {
+  serviceThreads?: ServiceThread[];
   ownerPreview?:boolean;
   userId: string;
   chatId: string;
@@ -1279,154 +1268,32 @@ function PrivateMessages({
       setBusy(false);
     }
   }
-  return (
-    <section
-      ref={dmContainer}
-      className={chatId ? "mobile-dm open" : "mobile-dm"}
-    >
-      {error && (
-        <p role="alert" className="mobile-error">
-          {error}
-          <button onClick={() => void refresh()}>Réessayer</button>
-        </p>
-      )}
-      {!chatId ? (
-        <>
-          <div className="mobile-segments">
-            {[
-              ["all", "Tous"],
-              ["pairs", "Binômes"],
-              ["others", "Autres"],
-            ].map(([id, label]) => (
-              <button
-                key={id}
-                className={filter === id ? "selected" : ""}
-                onClick={() => setFilter(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <label className="mobile-search">
-            <Search size={17} />
-            <input
-              placeholder="Rechercher une conversation…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </label>
-          {chats
-            .filter(
-              (c) =>
-                c.name.toLowerCase().includes(search.toLowerCase()) &&
-                (filter === "all" ||
-                  (filter === "pairs"
-                    ? Number(c.is_pair)
-                    : !Number(c.is_pair))),
-            )
-            .map((c) => (
-              <button
-                className="mobile-chat-row"
-                key={c.id}
-                onClick={() => setChatId(c.id)}
-              >
-                <span className="mobile-avatar small">
-                  {c.photo ? (
-                    <img src={"/api/profile-photo?id=" + c.profile_id} alt="" />
-                  ) : (
-                    c.name.slice(0, 1)
-                  )}
-                </span>
-                <span>
-                  <strong>
-                    {c.name} {Number(c.pinned) ? "📌" : ""}
-                  </strong>
-                  <small>
-                    {c.status === "pending"
-                      ? "Demande de contact en attente"
-                      : c.status === "declined"
-                        ? "Demande refusée"
-                        : c.last_body || "Commencer la discussion"}
-                  </small>
-                </span>
-                {Number(c.unread) > 0 && (
-                  <b className="mobile-count">{c.unread}</b>
-                )}
-              </button>
-            ))}
-          {pairs
-            .filter(
-              (p) =>
-                filter !== "others" &&
-                !chats.some((c) => c.profile_id === p.partner_profile_id) &&
-                p.partner_name.toLowerCase().includes(search.toLowerCase()),
-            )
-            .map((p) => (
-              <button
-                key={p.id}
-                className="mobile-tile"
-                onClick={async () => {
-                  try {
-                    const d = await mobileApi("/api/messages", {
-                      action: "connect",
-                      profileId: p.partner_profile_id,
-                    });
-                    setChatId(d.id);
-                  } catch (e) {
-                    setError((e as Error).message);
-                  }
-                }}
-              >
-                <Users />
-                <span>
-                  <strong>{p.partner_name}</strong>
-                  <small>Ouvrir la discussion du binôme</small>
-                </span>
-                <ChevronRight />
-              </button>
-            ))}
-          {!chats.length && !pairs.length && (
-            <p>
-              Retrouve ici tes binômes et tes contacts acceptés. Tu peux
-              demander à contacter un membre depuis sa fiche.
-            </p>
-          )}
-        </>
-      ) : (
-        <>
-          <div className="mobile-dm-heading">
-            <button
-              className="mobile-icon"
-              aria-label="Retour aux messages"
-              onClick={() => setChatId("")}
-            >
-              <ChevronLeft />
-            </button>
-            {selected && (
-              <button
-                className="mobile-avatar small"
-                aria-label="Voir le profil"
-                onClick={() => onProfile(selected.profile_id, selected.role)}
-              >
-                {selected.photo ? (
-                  <img
-                    src={"/api/profile-photo?id=" + selected.profile_id}
-                    alt=""
-                  />
-                ) : (
-                  selected.name.slice(0, 1)
-                )}
-              </button>
-            )}
-            <strong>{selected?.name || "Conversation"}</strong>
-            <button
-              className="mobile-icon"
-              aria-label="Options de conversation"
-              onClick={() => setMenu(!menu)}
-            >
-              <MoreHorizontal />
-            </button>
-          </div>
+  async function sendFile(f: File, text: string) {
+    if (busy) return false;
+    setBusy(true);
+    try {
+      const form = new FormData();
+      form.set("chat", chatId);
+      form.set("file", f);
+      form.set("body", text);
+      await mobileApi("/api/messages", form);
+      if (text) setBody("");
+      archived.current = false;
+      await refresh();
+      requestAnimationFrame(() => feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: "instant" }));
+      return true;
+    } catch (e) {
+      setError((e as Error).message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  // Messagerie façon iPhone : compte administrateur principal (reconnu par la présence de serviceThreads).
+  const imessage = !!serviceThreads;
+  const unreadElsewhere = chats.reduce((n, c) => n + (c.id === chatId ? 0 : Number(c.unread) || 0), 0);
+  const extras = (
+    <>
           {menu && selected && (
             <div className="mobile-chat-menu">
               <button
@@ -1516,7 +1383,10 @@ function PrivateMessages({
               )}
             </div>
           )}
-          <div className="mobile-dm-feed" ref={feed}>
+    </>
+  );
+  const history = (
+    <>
             {older && (
               <button
                 onClick={async () => {
@@ -1548,15 +1418,233 @@ function PrivateMessages({
                 Revenir aux derniers messages
               </button>
             )}
+    </>
+  );
+  return (
+    <section
+      ref={dmContainer}
+      className={chatId ? `mobile-dm open${imessage ? " imsg" : ""}` : "mobile-dm"}
+    >
+      {error && (
+        <p role="alert" className="mobile-error">
+          {error}
+          <button onClick={() => void refresh()}>Réessayer</button>
+        </p>
+      )}
+      {!chatId ? (
+        <>
+          <div className="mobile-segments">
+            {[
+              ["all", "Tous"],
+              ["pairs", "Binômes"],
+              ["others", "Autres"],
+            ].map(([id, label]) => (
+              <button
+                key={id}
+                className={filter === id ? "selected" : ""}
+                onClick={() => setFilter(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <label className="mobile-search">
+            <Search size={17} />
+            <input
+              placeholder="Rechercher une conversation…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </label>
+          {(() => {
+            const dmRows = chats
+            .filter(
+              (c) =>
+                c.name.toLowerCase().includes(search.toLowerCase()) &&
+                (filter === "all" ||
+                  (filter === "pairs"
+                    ? Number(c.is_pair)
+                    : !Number(c.is_pair))),
+            )
+            .map((c) => (
+              <button
+                className="mobile-chat-row"
+                key={c.id}
+                onClick={() => setChatId(c.id)}
+              >
+                <span className="mobile-avatar small">
+                  {c.photo ? (
+                    <img src={"/api/profile-photo?id=" + c.profile_id} alt="" />
+                  ) : (
+                    c.name.slice(0, 1)
+                  )}
+                </span>
+                <span>
+                  <strong>
+                    {c.name} {Number(c.pinned) ? "📌" : ""}
+                  </strong>
+                  <small>
+                    {c.status === "pending"
+                      ? "Demande de contact en attente"
+                      : c.status === "declined"
+                        ? "Demande refusée"
+                        : c.last_body || "Commencer la discussion"}
+                  </small>
+                </span>
+                {Number(c.unread) > 0 && (
+                  <b className="mobile-count">{c.unread}</b>
+                )}
+              </button>
+            ));
+            if (!serviceThreads) return dmRows;
+            // Compte principal : prestations et messages privés dans une seule liste, la plus récente en haut.
+            const dated = chats
+              .filter(
+                (c) =>
+                  c.name.toLowerCase().includes(search.toLowerCase()) &&
+                  (filter === "all" || (filter === "pairs" ? Number(c.is_pair) : !Number(c.is_pair))),
+              )
+              .map((c, i) => ({ node: dmRows[i], pinned: Number(c.pinned), at: String(c.last_at || c.created_at || "") }));
+            if (filter !== "pairs")
+              for (const t of serviceThreads)
+                if (serviceThreadMatches(t, search))
+                  dated.push({ node: <ServiceThreadRow key={"service-" + t.id} thread={t} onOpen={setChatId} />, pinned: 0, at: String(t.last_at || "") });
+            return dated.sort((a, b) => b.pinned - a.pinned || b.at.localeCompare(a.at)).map((r) => r.node);
+          })()}
+          {pairs
+            .filter(
+              (p) =>
+                filter !== "others" &&
+                !chats.some((c) => c.profile_id === p.partner_profile_id) &&
+                p.partner_name.toLowerCase().includes(search.toLowerCase()),
+            )
+            .map((p) => (
+              <button
+                key={p.id}
+                className="mobile-tile"
+                onClick={async () => {
+                  try {
+                    const d = await mobileApi("/api/messages", {
+                      action: "connect",
+                      profileId: p.partner_profile_id,
+                    });
+                    setChatId(d.id);
+                  } catch (e) {
+                    setError((e as Error).message);
+                  }
+                }}
+              >
+                <Users />
+                <span>
+                  <strong>{p.partner_name}</strong>
+                  <small>Ouvrir la discussion du binôme</small>
+                </span>
+                <ChevronRight />
+              </button>
+            ))}
+          {!chats.length && !pairs.length && !serviceThreads?.length && (
+            <p>
+              Retrouve ici tes binômes et tes contacts acceptés. Tu peux
+              demander à contacter un membre depuis sa fiche.
+            </p>
+          )}
+        </>
+      ) : imessage ? (
+        <>
+          <header className="imsg-head">
+            <button className="imsg-back" onClick={() => setChatId("")} aria-label="Retour aux messages">
+              <ChevronLeft size={28} strokeWidth={2.6} />
+              {unreadElsewhere > 0 && <b>{unreadElsewhere > 999 ? "999+" : unreadElsewhere}</b>}
+            </button>
+            {selected ? (
+              <button className="imsg-peer" aria-label="Options de la conversation" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+                <Avatar person={{ name: String(selected.name || "Membre"), profileId: String(selected.profile_id || ""), photo: !!selected.photo }} size="lg" />
+                <strong>{selected.name}</strong>
+              </button>
+            ) : (
+              <span className="imsg-peer"><span className="imsg-avatar lg imsg-skeleton" aria-label="Chargement" /></span>
+            )}
+            <span className="imsg-head-spacer" />
+          </header>
+          {extras}
+          <ImsgFeed
+            feedRef={feed}
+            before={history}
+            items={messages.map((m): ImsgItem => ({
+              id: String(m.id),
+              mine: !!Number(m.mine),
+              body: String(m.body || ""),
+              at: new Date(String(m.created_at)),
+              file: Number(m.image) === 1 ? { url: "/api/messages?file=" + m.id, mime: String(m.mime || "image/jpeg") } : undefined,
+            }))}
+          />
+          <div ref={bottom} />
+          {canSend ? (
+            <ImsgComposer
+              label="Écrire un message"
+              value={body}
+              onChange={setBody}
+              busy={busy}
+              onSend={() => void send({ preventDefault() {} } as React.FormEvent)}
+              onSendFile={sendFile}
+              onError={setError}
+            />
+          ) : (
+            <p className="mobile-subtitle">
+              L’envoi est indisponible tant que le contact n’est pas accepté ou
+              qu’un blocage est actif.
+            </p>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="mobile-dm-heading">
+            <button
+              className="mobile-icon"
+              aria-label="Retour aux messages"
+              onClick={() => setChatId("")}
+            >
+              <ChevronLeft />
+            </button>
+            {selected && (
+              <button
+                className="mobile-avatar small"
+                aria-label="Voir le profil"
+                onClick={() => onProfile(selected.profile_id, selected.role)}
+              >
+                {selected.photo ? (
+                  <img
+                    src={"/api/profile-photo?id=" + selected.profile_id}
+                    alt=""
+                  />
+                ) : (
+                  selected.name.slice(0, 1)
+                )}
+              </button>
+            )}
+            <strong>{selected?.name || "Conversation"}</strong>
+            <button
+              className="mobile-icon"
+              aria-label="Options de conversation"
+              onClick={() => setMenu(!menu)}
+            >
+              <MoreHorizontal />
+            </button>
+          </div>
+          {extras}
+          <div className="mobile-dm-feed" ref={feed}>
+            {history}
             {messages.map((m) => (
               <article key={m.id} data-motion-message={String(m.id)} className={Number(m.mine) ? "mine" : ""}>
-                {m.image === 1 && (
+                {m.image === 1 && (String(m.mime || "").startsWith("audio/") ? (
+                  <AudioBubble id={String(m.id)} file={{ url: "/api/messages?file=" + m.id, mime: String(m.mime) }} body={String(m.body || "")} mine={!!Number(m.mine)} />
+                ) : (
                   <img
                     src={"/api/messages?file=" + m.id}
                     alt="Image partagée"
                     loading="lazy"
                   />
-                )}
+                ))}
                 <p>{m.body}</p>
                 <small>
                   {new Date(m.created_at).toLocaleTimeString("fr-FR", {
