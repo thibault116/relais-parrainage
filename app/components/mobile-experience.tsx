@@ -1289,7 +1289,7 @@ function PrivateMessages({
       setBusy(false);
     }
   }
-  // Messagerie façon iPhone : compte administrateur principal (reconnu par la présence de serviceThreads).
+  // Messagerie façon iPhone pour tous les membres (serviceThreads est fourni quand le serveur active ce design).
   const imessage = !!serviceThreads;
   const unreadElsewhere = chats.reduce((n, c) => n + (c.id === chatId ? 0 : Number(c.unread) || 0), 0);
   const extras = (
