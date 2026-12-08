@@ -60,8 +60,8 @@ export async function GET(r: Request) {
     });
   }
   const id = url.searchParams.get("id");
-  // Interface « Messages » (façon messagerie) : compte administrateur principal uniquement pour l'instant.
-  const design = actor.owner ? "messages" : "classic";
+  // Interface « Messages » (façon messagerie iPhone) pour tous les membres.
+  const design: "messages" | "classic" = "messages";
   if (!id) {
     const rows = await query(
       "SELECT b.id,b.snapshot,b.status,b.created_at,b.owner_id AS buyer,s.owner_id AS mentor,MAX(m.created_at) AS last_at,(SELECT x.body FROM money_service_messages x WHERE x.booking_id=b.id ORDER BY x.created_at DESC,x.id DESC LIMIT 1) AS last_body,(SELECT x.role FROM money_service_messages x WHERE x.booking_id=b.id ORDER BY x.created_at DESC,x.id DESC LIMIT 1) AS last_role FROM money_bookings b JOIN money_services s ON s.id=b.service_id JOIN money_service_messages m ON m.booking_id=b.id WHERE (b.owner_id=$1 OR s.owner_id=$1) GROUP BY b.id,b.snapshot,b.status,b.created_at,b.owner_id,s.owner_id ORDER BY MAX(m.created_at) DESC",
@@ -120,7 +120,7 @@ export async function POST(r: Request) {
   if(!actor)return json({error:"Accès réservé aux membres."},403);
   if (r.headers.get("content-type")?.startsWith("multipart/form-data")) {
     if (!sameOrigin(r)) return json({ error: "Origine de la requête refusée." }, 403);
-    return sendFile(r, u!, actor.owner);
+    return sendFile(r, u!);
   }
   const denied = await guard(r);
   if (denied) return denied;
@@ -192,8 +192,7 @@ export async function POST(r: Request) {
 }
 
 /** Photo ou message vocal dans une conversation de prestation (compte administrateur principal pour l'instant). */
-async function sendFile(r: Request, u: { id: string }, owner: boolean) {
-  if (!owner) return json({ error: "Envoi de fichiers indisponible." }, 403);
+async function sendFile(r: Request, u: { id: string }) {
   if (Number(r.headers.get("content-length")) > CHAT_MEDIA_MAX + 300_000) return json({ error: "Fichier trop volumineux (4 Mo maximum)." }, 413);
   let saved: string | undefined;
   try {
