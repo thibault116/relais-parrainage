@@ -21,8 +21,10 @@ function setActive(id){
  if(a){ind.style.width=a.offsetWidth+'px';ind.style.transform='translateX('+a.offsetLeft+'px)';}
  const m=R.querySelector('#mtabs a[data-s="'+id+'"]');if(m)m.scrollIntoView({inline:'nearest',block:'nearest'});
 }
+const phone=matchMedia('(max-width:900px)');let lastY=scrollY;
 function spy(){
  nav.classList.toggle('scrolled',scrollY>10);
+ const dy=scrollY-lastY;if(!phone.matches||scrollY<80)nav.classList.remove('hide');else if(dy>6)nav.classList.add('hide');else if(dy<-6)nav.classList.remove('hide');if(Math.abs(dy)>6||scrollY<80)lastY=scrollY;
  const y=scrollY+innerHeight*0.38; let cur='accueil';
  for(const id of ids){const s=R.getElementById(id);if(s&&s.getBoundingClientRect().top+scrollY<=y)cur=id;}
  if(innerHeight+scrollY>=document.documentElement.scrollHeight-4)cur='contact';
