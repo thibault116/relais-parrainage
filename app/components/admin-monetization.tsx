@@ -10,6 +10,7 @@ import { ManualBankForm, ManualBankHistory } from "./manual-bank";
 import { TestSalesAcceptance } from "./test-sales-acceptance";
 import {BlackFridayOffers} from "./black-friday-offers";
 import {CreditPricing,offeredEuros} from "./refonte/refonte-pro";
+import {creditSeasonAt} from "@/lib/monetization/black-friday";
 import {CreditPromotion} from "./credit-promotion";
 import { CreditCoin } from "./credit-coin";
 import { openServiceChat } from "./service-conversations";
@@ -25,6 +26,7 @@ import {
   type CreditSeason,
 } from "@/lib/monetization/catalog";
 import type { serviceSchema } from "@/lib/monetization/store";
+import { LoyaltyEditor } from "./loyalty";
 import type { z } from "zod";
 type Service = z.infer<typeof serviceSchema>;
 type Booking = {
@@ -227,7 +229,7 @@ export function AdminMonetization({
     ongoing = data.bookings.filter((b) =>
       ["accepted", "completion_pending"].includes(b.status),
     );
-  const offers=rechargeOffers.filter(p=>p.season==="black-friday"),Offers=pro?CreditPricing:BlackFridayOffers;
+  const offers=rechargeOffers.filter(p=>p.season===creditSeasonAt()),Offers=pro?CreditPricing:BlackFridayOffers;
   const purchaseOffers=[...offers,...(data.privateCreditsEnabled&&!preview?[adminCreditOffer]:[])];
   if(view==="payouts"&&data.owner)return <Wallet/>;
   return (
@@ -604,6 +606,7 @@ export function AdminMonetization({
               ) : (
                 <p>Aucune prestation en cours.</p>
               )}
+              <LoyaltyEditor readOnly={!!preview} />
             </>
           )}
         </>
