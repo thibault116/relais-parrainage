@@ -10,6 +10,9 @@ export const runtime = "nodejs";
 export async function GET(request: Request) {
   try {
     const id = new URL(request.url).searchParams.get("id");
+    // Profils fictifs de la démo de l'accueil : photos libres de droits publiques.
+    const demo: Record<string, string> = { "demo-p1": "a0", "demo-p2": "a1", "demo-p3": "a2", "demo-p4": "a3", "demo-p5": "a5", "demo-me": "a4" };
+    if (id && demo[id]) return Response.redirect(new URL(`/accueil/demo/${demo[id]}.jpg`, request.url), 302);
     const row = (
       await query(
         "SELECT p.*, (SELECT COUNT(*) FROM profile_blocks b WHERE b.user_id=p.user_id) AS blocked FROM profiles p WHERE id=$1",
