@@ -4300,3 +4300,6 @@ html[data-reduce-motion=true] *,html[data-reduce-motion=true] *::before,html[dat
 
 /* Private Discord account settings; existing theme tokens cover light and dark. */
 .discord-account-identity{display:flex;align-items:center;gap:12px;margin:16px 0}.discord-account-identity img{border-radius:50%;object-fit:cover}.discord-account-identity p{margin:4px 0 0}.discord-account-roles{display:grid;gap:12px;margin:20px 0}.discord-account-roles>div{display:grid;gap:4px}.discord-account-roles dt{font-size:.85rem;opacity:.72}.discord-account-roles dd{margin:0;overflow-wrap:anywhere}.discord-account-actions{display:flex;gap:10px;flex-wrap:wrap}.discord-account-actions .btn{min-height:44px;max-width:100%;white-space:normal}.discord-profile-region{display:inline-flex;padding:6px 12px;border-radius:99px;background:color-mix(in srgb,#883af5 15%,transparent);font-size:.9rem;margin:8px 0}.discord-account-panel{min-width:0;overflow-wrap:anywhere}
+
+/* Démo de l'accueil (iframe « mentora-demo ») : pas de bandeaux ni de boutons flottants. */
+html[data-mentora-demo] .update-banner,html[data-mentora-demo] .update-banner-space,html[data-mentora-demo] .release-notes,html[data-mentora-demo] .discord-link-banner,html[data-mentora-demo] .discord-link-spacer,html[data-mentora-demo] .suggestion-widget,html[data-mentora-demo] .suggestion-fab{display:none!important}
