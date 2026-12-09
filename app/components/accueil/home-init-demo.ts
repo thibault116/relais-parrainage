@@ -94,20 +94,6 @@ img.addEventListener('load',moveCursor);if(img.complete)moveCursor();if(!reduce)
 
 
 
-// démo fictive : téléphone cliquable
-(function(){const ph=R.getElementById('dphone');if(!ph)return;
- const data=JSON.parse(ph.dataset.demo),views=[...ph.querySelectorAll('.dview')],nav=[...ph.querySelectorAll('.dnav button')],scr=ph.querySelector('.dscr'),toast=ph.querySelector('.dtoast');let tt;
- const $=id=>ph.querySelector('#'+id);
- function open(v){views.forEach(x=>x.classList.toggle('on',x.dataset.v===v));const tab=({detail:'explore',chat:'messages'})[v]||v;nav.forEach(b=>b.classList.toggle('on',b.dataset.go===tab));scr.scrollTop=0}
- function say(t){toast.textContent=t;toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),2400)}
- ph.addEventListener('click',e=>{const t=e.target.closest('[data-go],[data-seg],[data-svc],[data-chat],[data-say]');if(!t||!ph.contains(t))return;
-  if(t.dataset.go)open(t.dataset.go);
-  else if(t.dataset.seg){ph.querySelectorAll('[data-seg]').forEach(b=>b.classList.toggle('on',b===t));ph.querySelectorAll('[data-list]').forEach(l=>l.hidden=l.dataset.list!==t.dataset.seg);scr.scrollTop=0}
-  else if(t.dataset.svc){const v=data.s[+t.dataset.svc];$('ddT').textContent=v.t;$('ddD').textContent=v.d;$('ddP').textContent=v.p;$('ddF').textContent=v.f;$('ddLen').textContent=v.l;$('ddN').textContent=v.n;$('ddS').textContent=v.r;$('ddA').src=v.a;open('detail')}
-  else if(t.dataset.chat){const c=data.c[+t.dataset.chat];$('dcN').textContent=c.n;$('dcA').src=c.a;const th=$('dcT');th.textContent='';c.m.forEach(([w,txt],i)=>{const b=document.createElement('div');b.className='dbub'+(w==='out'?' out':'');b.style.animationDelay=(i*.08)+'s';b.textContent=txt;th.appendChild(b)});open('chat')}
-  else if(t.dataset.say)say(t.dataset.say)});
-})();
-
 // liens internes : défilement dans la page
 on(R,'click',e=>{const a=e.target.closest&&e.target.closest('a');if(!a)return;
  const act=a.getAttribute('data-act');if(act){e.preventDefault();ACT(act);return;}
