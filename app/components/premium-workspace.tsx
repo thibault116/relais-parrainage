@@ -347,8 +347,8 @@ export function PremiumWorkspace({
       <header className="premium-header">
         <button
           className="premium-brand"
-          // Compte propriétaire : le logo ouvre la page d'accueil (version démo).
-          onClick={() => owner ? window.location.assign("/?accueil-demo=1") : navigate("home", "home")}
+          // Le logo ouvre la page d'accueil publique (version démo pour le compte propriétaire).
+          onClick={() => window.location.assign(owner ? "/?accueil-demo=1" : "/?accueil=1")}
           aria-label="Accueil Mentora"
         >
           <BrandLogo />
