@@ -7,7 +7,7 @@ import {book,bookingAction,moneyTransaction,lock} from "@/lib/monetization/store
 import {saveProof,readProof,deleteProof,detectProofType} from "@/lib/proof-storage";
 export const runtime="nodejs";
 export async function GET(r:Request){
- const u=await user(r),actor=await commerceActor(u);if(!actor)return json({error:"Accès réservé aux membres."},403);
+ {const demoImage=new URL(r.url).searchParams.get("image")?.match(/^demo-(\d{1,2})$/);if(demoImage)return Response.redirect(new URL(`/accueil/p/${demoImage[1]}.jpg`,r.url),302);}const u=await user(r),actor=await commerceActor(u);if(!actor)return json({error:"Accès réservé aux membres."},403);
  try{
  const image=new URL(r.url).searchParams.get("image");
  if(image){z.string().uuid().parse(image);const [f]=await query("SELECT stored_path,mime FROM money_service_images WHERE id=$1",[image]);
