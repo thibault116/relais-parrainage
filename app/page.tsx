@@ -182,6 +182,11 @@ export default function App() {
   // Role preview ("Voir comme Débutant/Parrain") is reserved to the principal owner account.
   const preview = moderator && session?.user.email.toLowerCase() === "thibault.cordiez@hotmail.com" ? previewRole : null;
   const showAdmin = moderator && !preview;
+  // Version démo de l'accueil, réservée au compte propriétaire : /?accueil-demo=1
+  const [ownerHomeDemo, setOwnerHomeDemo] = useState(false);
+  useEffect(() => {
+    setOwnerHomeDemo(session?.user.email.toLowerCase() === "thibault.cordiez@hotmail.com" && new URLSearchParams(window.location.search).has("accueil-demo"));
+  }, [session?.user.email]);
   const owner = showAdmin &&
     session?.user.email.toLowerCase() === "thibault.cordiez@hotmail.com";
   const [moderationBlock, setModerationBlock] = useState<string | null>(null);
@@ -672,7 +677,8 @@ export default function App() {
             {translateUi(" Chargement\u2026")}
           </div>
         )}
-        {view === "home" && <NewPublicHome signedIn={!!session} onAction={(action)=>{
+        {view === "home" && <NewPublicHome demo={ownerHomeDemo} signedIn={!!session} onAction={(action)=>{
+          if(ownerHomeDemo&&(action==="account"||action==="signup"||action==="beginner"||action==="mentor")){window.location.href="/";return;}
           if(action==="signup")join("beginner");
           else if(action==="beginner"||action==="mentor")join(action);
           else if(action==="login")setAuthMode("login");
@@ -1100,7 +1106,7 @@ export default function App() {
         </button>
       </main>
     );
-  if(session&&memberUI?.userId===session.user.id&&memberUI.enabled&&memberUIFeature&&!publicBlogAnchor&&savedProfile&&!requiresQuestionnaire)return <RolePreviewProvider role={preview}><DiscordLinkBanner/><PremiumWorkspace state={memberUI} profile={savedProfile} name={session.user.name} userId={session.user.id} moderator={moderator} owner={moderator&&session.user.email.toLowerCase()==="thibault.cordiez@hotmail.com"} discordUrl={DISCORD_GROUP} legacy={legacy} profiles={<Directory preview={!!preview} privateServices session onFollowChange={refreshProfile} initialTarget={focusMember} own={profile} onJoin={()=>setAuthMode("signup")} onProfile={()=>openDesktop({screen:"profile"},{uiTab:"profile"})} notify={notify}/>} onNavigate={openDesktop} onOpenProfile={async(id,role)=>{const d=await api("/api/profiles?role="+role+"&profile="+encodeURIComponent(id));openDesktop({screen:"home"},{uiTab:"explore"});setFocusMember(d.profile);}} preview={preview} onPreview={setPreviewRole} onToggle={toggleMemberUI} onSignOut={()=>void detachPush().then(()=>authClient.signOut()).then(()=>go("home"))}/></RolePreviewProvider>;
+  if(session&&!ownerHomeDemo&&memberUI?.userId===session.user.id&&memberUI.enabled&&memberUIFeature&&!publicBlogAnchor&&savedProfile&&!requiresQuestionnaire)return <RolePreviewProvider role={preview}><DiscordLinkBanner/><PremiumWorkspace state={memberUI} profile={savedProfile} name={session.user.name} userId={session.user.id} moderator={moderator} owner={moderator&&session.user.email.toLowerCase()==="thibault.cordiez@hotmail.com"} discordUrl={DISCORD_GROUP} legacy={legacy} profiles={<Directory preview={!!preview} privateServices session onFollowChange={refreshProfile} initialTarget={focusMember} own={profile} onJoin={()=>setAuthMode("signup")} onProfile={()=>openDesktop({screen:"profile"},{uiTab:"profile"})} notify={notify}/>} onNavigate={openDesktop} onOpenProfile={async(id,role)=>{const d=await api("/api/profiles?role="+role+"&profile="+encodeURIComponent(id));openDesktop({screen:"home"},{uiTab:"explore"});setFocusMember(d.profile);}} preview={preview} onPreview={setPreviewRole} onToggle={toggleMemberUI} onSignOut={()=>void detachPush().then(()=>authClient.signOut()).then(()=>go("home"))}/></RolePreviewProvider>;
   return <RolePreviewProvider role={preview}><DiscordLinkBanner/>{phoneLayout && inWorkspace && session ? (
     <MobileExperience
               key={preview || "member"}
