@@ -2,13 +2,15 @@
 import { useEffect, useRef } from "react";
 import { homeCss, homeHtml } from "./home-markup";
 import { initHome } from "./home-init";
+import * as demoHome from "./home-markup-demo";
+import { initHome as initDemoHome } from "./home-init-demo";
 
 export type HomeAction = "signup" | "login" | "beginner" | "mentor" | "help" | "account";
 
 const FONTS = "https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap";
 
 /** Page d'accueil publique : rendue dans un shadow root pour garder son style à l'abri du reste du site. */
-export function NewPublicHome({ signedIn, onAction }: { signedIn: boolean; onAction: (action: HomeAction) => void }) {
+export function NewPublicHome({ signedIn, onAction, demo = false }: { signedIn: boolean; onAction: (action: HomeAction) => void; demo?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const action = useRef(onAction);
   action.current = onAction;
@@ -24,18 +26,18 @@ export function NewPublicHome({ signedIn, onAction }: { signedIn: boolean; onAct
     const el = host.current;
     if (!el) return;
     const root = el.shadowRoot ?? el.attachShadow({ mode: "open" });
-    root.innerHTML = `<style>${homeCss}</style>${homeHtml}`;
+    root.innerHTML = demo ? `<style>${demoHome.homeCss}</style>${demoHome.homeHtml}` : `<style>${homeCss}</style>${homeHtml}`;
     if (signedIn) {
       const login = root.querySelector<HTMLAnchorElement>(".navr .login");
       if (login) { login.textContent = "Mon espace"; login.dataset.act = "account"; }
       root.querySelector<HTMLElement>('.navr .btn[data-act="signup"]')?.remove();
     }
     const mh = root.getElementById("mh") as HTMLElement;
-    const cleanup = initHome(root, mh, (a: HomeAction) => action.current(a));
+    const cleanup = (demo ? initDemoHome : initHome)(root, mh, (a: HomeAction) => action.current(a));
     const prev = document.documentElement.style.background;
     document.documentElement.style.background = "#08030b";
     return () => { cleanup(); document.documentElement.style.background = prev; };
-  }, [signedIn]);
+  }, [signedIn, demo]);
 
   return <div ref={host} className="accueil-v2-host" style={{ display: "block", width: "100%" }} />;
 }
