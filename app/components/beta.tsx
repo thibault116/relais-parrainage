@@ -1,4 +1,5 @@
 "use client";
+import "./demo-app/demo-server"; // Démo de l'accueil : inactif hors de l'iframe "mentora-demo".
 import {useRolePreview} from "./role-preview";
 import {
   createContext,
