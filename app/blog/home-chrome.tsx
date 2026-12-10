@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { homeCss, homeHtml } from "../components/accueil/home-markup-demo";
 
 const FONTS = "https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap";
-const HOME = "/?accueil-demo=1";
+const HOME = "/?accueil=1";
 
 // liens internes de l'accueil (#comment, #faq…) : ils ramènent sur l'accueil à la bonne section ; l'onglet Blog est actif
 const fix = (h: string) => h.replace(/href="#/g, `href="${HOME}#`).replace(/<a href="\/blog">/g, '<a href="/blog" class="on" aria-current="page">');
@@ -13,7 +13,7 @@ const between = (a: string, b: string) => { const i = homeHtml.indexOf(a); retur
 const TOP = fix(between('<nav class="nav"', "<main"));
 const FOOT = fix(between('<div class="foot">', "\n</main>"));
 
-export function HomeChrome({ part }: { part: "top" | "bottom" }) {
+export function HomeChrome({ part, signedIn = false }: { part: "top" | "bottom"; signedIn?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!document.querySelector("link[data-accueil-fonts]")) {
@@ -26,10 +26,12 @@ export function HomeChrome({ part }: { part: "top" | "bottom" }) {
     root.innerHTML = part === "top"
       ? `<style>${homeCss}.mh{min-height:0}.nav{position:relative;background:rgba(8,3,11,.94);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid var(--line)}.spot{display:none}</style><div class="mh">${TOP}</div>`
       : `<style>${homeCss}.mh{min-height:0}</style><div class="mh"><div class="wrap">${FOOT}</div></div>`;
-    // « Se connecter » / « Rejoindre » : le compte est déjà connecté, on ouvre son espace
+    // « Se connecter » / « Rejoindre » : connecté → son espace ; sinon → connexion ou inscription
     const onClick = (e: Event) => {
       const a = (e.target as Element | null)?.closest?.("[data-act]");
-      if (a) { e.preventDefault(); window.location.href = "/"; }
+      if (!a) return;
+      e.preventDefault();
+      window.location.href = signedIn ? "/" : a.getAttribute("data-act") === "login" ? "/?connexion=1" : "/?inscription=1";
     };
     root.addEventListener("click", onClick);
     // pastille violette sous l'onglet Blog
@@ -43,6 +45,6 @@ export function HomeChrome({ part }: { part: "top" | "bottom" }) {
     document.fonts?.ready.then(place).catch(() => {});
     window.addEventListener("resize", place);
     return () => { cancelAnimationFrame(raf); root.removeEventListener("click", onClick); window.removeEventListener("resize", place); };
-  }, [part]);
+  }, [part, signedIn]);
   return <div ref={host} style={part === "top" ? { position: "sticky", top: 0, zIndex: 50, display: "block" } : { display: "block", background: "#08030b" }} />;
 }
