@@ -8,12 +8,15 @@ const FONTS = "https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800
 const HOME = "/?accueil=1";
 
 // liens internes de l'accueil (#comment, #faq…) : ils ramènent sur l'accueil à la bonne section ; l'onglet Blog est actif
-const fix = (h: string) => h.replace(/href="#/g, `href="${HOME}#`).replace(/<a href="\/blog">/g, '<a href="/blog" class="on" aria-current="page">');
+const link = (h: string) => h.replace(/href="#/g, `href="${HOME}#`);
+const fix = (h: string) => link(h).replace(/<a href="\/blog">/g, '<a href="/blog" class="on" aria-current="page">');
 const between = (a: string, b: string) => { const i = homeHtml.indexOf(a); return i < 0 ? "" : homeHtml.slice(i, homeHtml.indexOf(b, i)); };
-const TOP = fix(between('<nav class="nav"', "<main"));
+const TOP_RAW = between('<nav class="nav"', "<main");
+const TOP = fix(TOP_RAW), TOP_PLAIN = link(TOP_RAW);
 const FOOT = fix(between('<div class="foot">', "\n</main>"));
 
-export function HomeChrome({ part, signedIn = false }: { part: "top" | "bottom"; signedIn?: boolean }) {
+// active : l'onglet mis en avant (le blog par défaut ; null pour les autres pages comme l'aide)
+export function HomeChrome({ part, signedIn = false, active = "blog" }: { part: "top" | "bottom"; signedIn?: boolean; active?: "blog" | null }) {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!document.querySelector("link[data-accueil-fonts]")) {
@@ -24,7 +27,7 @@ export function HomeChrome({ part, signedIn = false }: { part: "top" | "bottom";
     const el = host.current; if (!el) return;
     const root = el.shadowRoot ?? el.attachShadow({ mode: "open" });
     root.innerHTML = part === "top"
-      ? `<style>${homeCss}.mh{min-height:0}.nav{position:relative;background:rgba(8,3,11,.94);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid var(--line)}.spot{display:none}</style><div class="mh">${TOP}</div>`
+      ? `<style>${homeCss}.mh{min-height:0}.nav{position:relative;background:#08030b;border-bottom:1px solid var(--line)}@media (min-width:901px){.nav{background:rgba(8,3,11,.94);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4)}}.spot{display:none}</style><div class="mh">${active ? TOP : TOP_PLAIN}</div>`
       : `<style>${homeCss}.mh{min-height:0}</style><div class="mh"><div class="wrap">${FOOT}</div></div>`;
     // « Se connecter » / « Rejoindre » : connecté → son espace ; sinon → connexion ou inscription
     const onClick = (e: Event) => {
@@ -45,6 +48,6 @@ export function HomeChrome({ part, signedIn = false }: { part: "top" | "bottom";
     document.fonts?.ready.then(place).catch(() => {});
     window.addEventListener("resize", place);
     return () => { cancelAnimationFrame(raf); root.removeEventListener("click", onClick); window.removeEventListener("resize", place); };
-  }, [part, signedIn]);
+  }, [part, signedIn, active]);
   return <div ref={host} style={part === "top" ? { position: "sticky", top: 0, zIndex: 50, display: "block" } : { display: "block", background: "#08030b" }} />;
 }
