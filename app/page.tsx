@@ -182,13 +182,11 @@ export default function App() {
   // Role preview ("Voir comme Débutant/Parrain") is reserved to the principal owner account.
   const preview = moderator && session?.user.email.toLowerCase() === "thibault.cordiez@hotmail.com" ? previewRole : null;
   const showAdmin = moderator && !preview;
-  // Version démo de l'accueil, réservée au compte propriétaire : /?accueil-demo=1
+  // Ancien lien de la nouvelle accueil (/?accueil-demo=1) : même effet que /?accueil=1 (accueil publique, même connecté)
   const [ownerHomeDemo, setOwnerHomeDemo] = useState(false);
-  // compte propriétaire : chaque fois que l'accueil public s'affiche, c'est la nouvelle version (avec ou sans ?accueil-demo=1)
-  const ownerAccount = session?.user.email.toLowerCase() === "thibault.cordiez@hotmail.com";
   useEffect(() => {
-    setOwnerHomeDemo(ownerAccount && new URLSearchParams(window.location.search).has("accueil-demo"));
-  }, [ownerAccount]);
+    setOwnerHomeDemo(!!session && new URLSearchParams(window.location.search).has("accueil-demo"));
+  }, [session]);
   // Accueil public demandé par un membre connecté (clic sur le logo) : /?accueil=1
   const [memberHome, setMemberHome] = useState(false);
   useEffect(() => { setMemberHome(new URLSearchParams(window.location.search).has("accueil")); }, []);
@@ -237,6 +235,13 @@ export default function App() {
       login();
       const url = new URL(window.location.href);
       url.searchParams.delete("connexion");
+      window.history.replaceState({}, "", url);
+    }
+    // depuis le blog : « Rejoindre » ouvre l'inscription
+    if (new URLSearchParams(window.location.search).get("inscription") === "1") {
+      setRole("beginner"); setAuthMode("signup");
+      const url = new URL(window.location.href);
+      url.searchParams.delete("inscription");
       window.history.replaceState({}, "", url);
     }
     window.addEventListener("mentora-login", login);
@@ -345,6 +350,8 @@ export default function App() {
   useEffect(() => {
     const read = () => {
       const fragment = window.location.hash.slice(1);
+      // anciens liens /#blog : le blog a maintenant sa propre page
+      if(fragment==="blog"){const q=new URLSearchParams(window.location.search),n=new URLSearchParams();for(const k of ["blogQ","blogCategory","blogPage"]){const v=q.get(k);if(v)n.set(k,v);}window.location.replace("/blog"+(n.size?"?"+n:""));return;}
       setPublicBlogAnchor(fragment==="blog");
       const hash = fragment === "tarifs" ? "pricing" : fragment;
       const params = new URLSearchParams(window.location.search);
@@ -521,7 +528,7 @@ export default function App() {
                 >
                   {translateUi(views[v])}
                 </button>,
-                ...(v === "faq" ? [<a key="blog" href="/#blog" className="public-blog-link" onClick={()=>setMobile(false)}>Blog</a>] : [])
+                ...(v === "faq" ? [<a key="blog" href="/blog" className="public-blog-link" onClick={()=>setMobile(false)}>Blog</a>] : [])
               ])}
               {!session && (
                 <button
@@ -683,7 +690,7 @@ export default function App() {
             {translateUi(" Chargement\u2026")}
           </div>
         )}
-        {view === "home" && <NewPublicHome demo={ownerHomeDemo || ownerAccount} signedIn={!!session} onAction={(action)=>{
+        {view === "home" && <NewPublicHome demo signedIn={!!session} onAction={(action)=>{
           // Guides : réservés aux membres (compte gratuit). Connecté : on les ouvre ; sinon : inscription.
           if(action==="guides"){if(session)window.location.href="/?mobile=guides#workspace";else{setRole("beginner");setAuthMode("signup");}return;}
           if(showPublicHome&&(action==="account"||action==="signup"||action==="beginner"||action==="mentor")){window.location.href="/";return;}
