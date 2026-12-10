@@ -4303,3 +4303,5 @@ html[data-reduce-motion=true] *,html[data-reduce-motion=true] *::before,html[dat
 
 /* Démo de l'accueil (iframe « mentora-demo ») : pas de bandeaux ni de boutons flottants. */
 html[data-mentora-demo] .update-banner,html[data-mentora-demo] .update-banner-space,html[data-mentora-demo] .release-notes,html[data-mentora-demo] .discord-link-banner,html[data-mentora-demo] .discord-link-spacer,html[data-mentora-demo] .suggestion-widget,html[data-mentora-demo] .suggestion-fab{display:none!important}
+/* Bouton « Signaler un problème » : au-dessus de la barre d'onglets du bas de l'accueil et du blog (téléphone) */
+@media (max-width:900px){body:has(.blog-home-look,.accueil-v2-host) .suggestion-launcher{bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}}

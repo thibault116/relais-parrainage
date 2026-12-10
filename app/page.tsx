@@ -18,6 +18,7 @@ import { PricingPreview } from "./components/pricing-preview";
 import { LegalLinks } from "./components/legal-links";
 import { OwnerPlanBadge } from "./components/owner-billing";
 import { PublicFAQ, HowMentoraWorks } from "./components/public-home";
+import { HomeChrome } from "./blog/home-chrome";
 import { NewPublicHome } from "./components/accueil/new-public-home";
 import {
   MobileExperience,
@@ -313,6 +314,13 @@ export default function App() {
       return () => clearTimeout(t);
     }
   }, [toast]);
+  // anciennes pages publiques FAQ / « Comment ça marche » : remplacées par les sections de la nouvelle accueil
+  useEffect(() => {
+    if (!inWorkspace && (view === "faq" || view === "guide")) {
+      setView("home");
+      window.location.hash = view === "faq" ? "faq" : "comment";
+    }
+  }, [view, inWorkspace]);
   const go = (next: View) => {
     if (
       !session &&
@@ -353,7 +361,9 @@ export default function App() {
       // anciens liens /#blog : le blog a maintenant sa propre page
       if(fragment==="blog"){const q=new URLSearchParams(window.location.search),n=new URLSearchParams();for(const k of ["blogQ","blogCategory","blogPage"]){const v=q.get(k);if(v)n.set(k,v);}window.location.replace("/blog"+(n.size?"?"+n:""));return;}
       setPublicBlogAnchor(fragment==="blog");
-      const hash = fragment === "tarifs" ? "pricing" : fragment;
+      // #faq, #guide… : ce sont maintenant des sections de la nouvelle accueil (plus les anciennes pages FAQ / « Comment ça marche »)
+      const homeSection = ["accueil", "prestations", "comment", "guides", "guide", "faq", "contact"].includes(fragment);
+      const hash = homeSection ? "home" : fragment === "tarifs" ? "pricing" : fragment;
       const params = new URLSearchParams(window.location.search);
       const screen = memberScreen(params.get("mobile") || "", params.get("services") || "");
       const desktop = !window.matchMedia("(max-width: 900px)").matches;
@@ -500,102 +510,7 @@ export default function App() {
           }}
         />
       ) : view === "home" ? null : (
-        <header className="header">
-          <div className="nav-wrap">
-            <a
-              href="#home"
-              className="brand"
-              aria-label={translateUi("Mentora, accueil")}
-              onClick={() => go("home")}
-            >
-              <span className="brand-mark">
-                <BrandLogo />
-              </span>
-              {translateUi("mentora")}
-              <span className="brand-dot">.</span>
-            </a>
-            {session&&<BlackFridayShortcut/>}
-            <nav
-              id="main-navigation"
-              aria-label={translateUi("Navigation principale")}
-              className={mobile ? "open" : ""}
-            >
-              {navigation.flatMap((v) => [
-                <button
-                  key={v}
-                  onClick={() => go(v)}
-                  className={view === v ? "active" : ""}
-                >
-                  {translateUi(views[v])}
-                </button>,
-                ...(v === "faq" ? [<a key="blog" href="/blog" className="public-blog-link" onClick={()=>setMobile(false)}>Blog</a>] : [])
-              ])}
-              {!session && (
-                <button
-                  className="mobile-menu-login"
-                  onClick={() => {
-                    setMobile(false);
-                    setAuthMode("login");
-                  }}
-                >
-                  {translateUi("Se connecter")}
-                </button>
-              )}
-            </nav>
-            <div className="nav-actions">
-              <a
-                className="discord-nav"
-                aria-label={translateUi("Rejoindre le groupe Discord")}
-                href={DISCORD_GROUP}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <DiscordLogo size={18} />
-                <span>{translateUi("Notre Discord")}</span>
-              </a>
-              {session ? (
-                <button
-                  className="account"
-                  onClick={() => go(inWorkspace ? "profile" : "directory")}
-                >
-                  <span className="avatar small">
-                    {(preview ? profile!.name : session.user.name).slice(0, 1).toUpperCase()}
-                  </span>
-                  <span>
-                    {translateUi(inWorkspace ? "Mon profil" : "Mon espace")}
-                  </span>
-                </button>
-              ) : (
-                <>
-                  <button
-                    className="login-link"
-                    onClick={() => setAuthMode("login")}
-                  >
-                    {translateUi("Se connecter")}
-                  </button>
-                  <button
-                    className="btn small-btn"
-                    onClick={() => join("beginner")}
-                  >
-                    {translateUi("Rejoindre ")}
-                    <ArrowUpRight size={16} />
-                  </button>
-                </>
-              )}
-              <button
-                className="mobile-toggle"
-                aria-label={translateUi(
-                  mobile ? "Fermer le menu" : "Ouvrir le menu",
-                )}
-                aria-controls="main-navigation"
-                aria-expanded={mobile}
-                onClick={() => setMobile(!mobile)}
-              >
-                {mobile ? <X /> : <Menu />}
-              </button>
-            </div>
-          </div>
-        </header>
+        <HomeChrome part="top" signedIn={!!session} active={null} />
       )}
       <main id="workspace-content" ref={motionMain}>
         {!phoneLayout && session && ["workspace", "menu", "community"].includes(view) && (
@@ -989,50 +904,7 @@ export default function App() {
       </main>
       {!inWorkspace && !isPending && (
         <>
-          {view !== "home" && <>
-          <section className="wrap discord-community">
-            <div>
-              <span className="eyebrow">
-                {translateUi("ON SE RETROUVE SUR DISCORD")}
-              </span>
-              <h2>{translateUi("La communaut\u00E9 t\u2019attend.")}</h2>
-              <p>
-                {translateUi(
-                  "Rejoins le groupe pour \u00E9changer avec les membres et retrouver ton bin\u00F4me.",
-                )}
-              </p>
-            </div>
-            <a
-              className="btn"
-              href={DISCORD_GROUP}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <DiscordLogo badge size={17} />
-              {translateUi(" Rejoindre le groupe Discord")}{" "}
-              <ArrowUpRight size={17} />
-            </a>
-          </section>
-          </>}
-          {view !== "home" && <footer className="footer wrap">
-            <InstallMentora />
-            <a className="brand" href="#home" onClick={() => go("home")}>
-              <span className="brand-mark">
-                <BrandLogo />
-              </span>
-              {translateUi("mentora")}
-              <span className="brand-dot">.</span>
-            </a>
-            <p>{translateUi("On avance mieux ensemble.")}</p>
-            <button onClick={() => go("guide")}>
-              {translateUi("Comment ça marche")}
-            </button>
-            <span>
-              {translateUi("Une initiative ind\u00E9pendante, entre membres.")}
-            </span>
-            <a className="footer-free-guides" href="/?mobile=guides#workspace">{translateUi("4 guides gratuits")}</a>
-            <LegalLinks />
-          </footer>}
+          {view !== "home" && <HomeChrome part="bottom" signedIn={!!session} active={null} />}
         </>
       )}
       {authMode === "login" && (
