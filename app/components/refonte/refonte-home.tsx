@@ -241,7 +241,7 @@ export function RefonteHome({
         )}
         {!!articles.length && (
           <section className="rf-sect rf-panel">
-            <div className="rf-head"><h2>Le blog Mentora</h2><a className="rf-link" href="/#blog">Tout lire</a></div>
+            <div className="rf-head"><h2>Le blog Mentora</h2><a className="rf-link" href="/blog">Tout lire</a></div>
             {articles.map((a) => (
               <a key={a.id} className="rf-blog" href={`/blog/${a.published_slug}`}>
                 {a.published.cover && <img src={a.published.cover} alt={a.published.coverAlt || ""} loading="lazy" />}
