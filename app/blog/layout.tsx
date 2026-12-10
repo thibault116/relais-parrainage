@@ -2,10 +2,20 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { requireBlogViewer } from "@/lib/blog/viewer";
 import "./blog.css";
+import { HomeChrome } from "./home-chrome";
 export const dynamic = "force-dynamic";
 export default async function Layout({ children }: { children: ReactNode }) {
   const viewer = await requireBlogViewer();
   const owner = viewer.owner || viewer.user?.email?.toLowerCase() === "thibault.cordiez@hotmail.com";
+  // compte propriétaire : le blog a la même bannière et le même pied de page que la nouvelle accueil
+  if (owner)
+    return (
+      <div className="blog-shell blog-home-look">
+        <HomeChrome part="top" />
+        {children}
+        <HomeChrome part="bottom" />
+      </div>
+    );
   return (
     <div className="blog-shell">
       <header className="blog-nav">

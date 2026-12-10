@@ -6,5 +6,5 @@ import {BlogHomeSection} from "@/app/components/blog-home-section";
 export default async function Page({searchParams}:{searchParams:Promise<{q?:string;category?:string;page?:string}>}){
   const {owner,user}=await requireBlogViewer();
   if(!owner&&user?.email?.toLowerCase()!=="thibault.cordiez@hotmail.com")redirect(blogLandingHref(await searchParams));
-  return <main className="blog-page-list"><BlogHomeSection commerce={false}/></main>;
+  return <main className="blog-page-list"><BlogHomeSection commerce={false} inlineNewsletter/></main>;
 }
