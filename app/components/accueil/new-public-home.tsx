@@ -35,9 +35,17 @@ export function NewPublicHome({ signedIn, onAction, demo = false }: { signedIn: 
     }
     const mh = root.getElementById("mh") as HTMLElement;
     const cleanup = (demo ? initDemoHome : initHome)(root, mh, (a: HomeAction) => action.current(a));
+    // lien vers une section (ex. depuis le blog : /?accueil=1#faq) : on y descend une fois la page en place
+    const jump = () => {
+      const h = location.hash.slice(1), id = h === "guide" ? "comment" : h;
+      const target = id ? root.getElementById(id) : null;
+      if (target) target.scrollIntoView({ block: "start", behavior: "instant" });
+    };
+    const jumpTimer = window.setTimeout(jump, 120);
+    window.addEventListener("hashchange", jump);
     const prev = document.documentElement.style.background;
     document.documentElement.style.background = "#08030b";
-    return () => { cleanup(); document.documentElement.style.background = prev; };
+    return () => { cleanup(); window.clearTimeout(jumpTimer); window.removeEventListener("hashchange", jump); document.documentElement.style.background = prev; };
   }, [signedIn, demo]);
 
   const page = <div ref={host} className="accueil-v2-host" style={{ display: "block", width: "100%" }} />;
