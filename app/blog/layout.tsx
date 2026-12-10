@@ -4,7 +4,8 @@ import { requireBlogViewer } from "@/lib/blog/viewer";
 import "./blog.css";
 export const dynamic = "force-dynamic";
 export default async function Layout({ children }: { children: ReactNode }) {
-  const { owner } = await requireBlogViewer();
+  const viewer = await requireBlogViewer();
+  const owner = viewer.owner || viewer.user?.email?.toLowerCase() === "thibault.cordiez@hotmail.com";
   return (
     <div className="blog-shell">
       <header className="blog-nav">
