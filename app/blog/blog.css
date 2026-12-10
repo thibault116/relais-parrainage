@@ -2103,3 +2103,8 @@ html[data-theme="light"] .blog-google-preview h3 {
 .landing-blog-loading{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.landing-blog-loading>div{height:240px;border-radius:24px;background:var(--landing-panel,var(--lavender));animation:blog-loading-pulse 1.8s ease-in-out infinite}@keyframes blog-loading-pulse{50%{opacity:.5}}
 @media(max-width:700px){.landing-blog-loading{grid-template-columns:1fr}.landing-blog-loading>div+div{display:none}}
 @media(prefers-reduced-motion:reduce){.landing-blog-loading>div{animation:none}}:root[data-reduce-motion="true"] .landing-blog-loading>div{animation:none}
+
+/* page liste du blog (compte propriétaire) */
+.blog-page-list{width:min(1180px,100%);margin:0 auto;padding:48px 24px 80px;box-sizing:border-box}
+.blog-page-list .landing-eyebrow{display:block;font-size:12px;letter-spacing:2px;font-weight:700;color:var(--blog-muted)}
+.blog-page-list .landing-blog-heading h2{font-size:clamp(34px,5vw,56px);letter-spacing:-1.5px;margin:8px 0}

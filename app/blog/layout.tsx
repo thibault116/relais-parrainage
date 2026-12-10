@@ -8,12 +8,12 @@ export default async function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="blog-shell">
       <header className="blog-nav">
-        <Link className="blog-brand" href="/">
+        <Link className="blog-brand" href={owner ? "/?accueil-demo=1" : "/"}>
           <img src="/icons/icon-192.png" width={34} height={34} alt="" />
           Mentora<span>.</span>
         </Link>
         <nav aria-label="Navigation du blog">
-          <Link href="/#blog">Blog</Link>
+          <Link href={owner ? "/blog" : "/#blog"}>Blog</Link>
           {owner && (
             <Link href="/?mobile=admin&adminTab=blog#moderation">
               Gérer le blog
@@ -26,7 +26,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
       <footer className="blog-footer">
         <strong>Mentora.</strong>
         <p>Des ressources pour apprendre. Une communauté pour avancer.</p>
-        <Link href="/">Retour à Mentora</Link>
+        <Link href={owner ? "/?accueil-demo=1" : "/"}>Retour à Mentora</Link>
       </footer>
     </div>
   );
