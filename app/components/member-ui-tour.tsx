@@ -50,7 +50,7 @@ export function MemberUITour({
         // The target may appear after the screen loads: bring it into view once, when found.
         if (!scrolled) {
           scrolled = true;
-          el.scrollIntoView({ block: "center", behavior: "instant" });
+          centerInView(el);
         }
         const r = el.getBoundingClientRect();
         setRect(r.width && r.height ? r : null);
@@ -67,7 +67,7 @@ export function MemberUITour({
   }, [step.target]);
   useEffect(() => {
     const old = document.activeElement as HTMLElement | null;
-    bubble.current?.focus();
+    bubble.current?.focus({ preventScroll: true });
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -82,17 +82,17 @@ export function MemberUITour({
           last = items[items.length - 1];
         if (e.shiftKey && document.activeElement === first) {
           e.preventDefault();
-          last.focus();
+          last.focus({ preventScroll: true });
         } else if (!e.shiftKey && document.activeElement === last) {
           e.preventDefault();
-          first.focus();
+          first.focus({ preventScroll: true });
         }
       }
     };
     document.addEventListener("keydown", key);
     return () => {
       document.removeEventListener("keydown", key);
-      old?.focus();
+      old?.focus({ preventScroll: true });
     };
   }, [onPause]);
   const width = Math.min(340, size.w - 32),
@@ -182,4 +182,22 @@ export function MemberUITour({
       </div>
     </div>
   );
+}
+
+// Centre la cible du tutoriel en ne faisant défiler que l'app elle-même.
+// (scrollIntoView ferait aussi défiler la page qui contient la démo de l'accueil, et couperait le téléphone.)
+function centerInView(el: HTMLElement) {
+  if (window === window.top) {
+    el.scrollIntoView({ block: "center", behavior: "instant" });
+    return;
+  }
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY;
+    if ((o === "auto" || o === "scroll") && p.scrollHeight > p.clientHeight + 1) {
+      const r = el.getBoundingClientRect(), pr = p.getBoundingClientRect();
+      p.scrollTop += r.top + r.height / 2 - (pr.top + pr.height / 2);
+    }
+  }
+  const r = el.getBoundingClientRect();
+  window.scrollBy({ top: r.top + r.height / 2 - window.innerHeight / 2, behavior: "instant" });
 }
