@@ -682,6 +682,8 @@ export default function App() {
           </div>
         )}
         {view === "home" && <NewPublicHome demo={ownerHomeDemo} signedIn={!!session} onAction={(action)=>{
+          // Guides : réservés aux membres (compte gratuit). Connecté : on les ouvre ; sinon : inscription.
+          if(action==="guides"){if(session)window.location.href="/?mobile=guides#workspace";else{setRole("beginner");setAuthMode("signup");}return;}
           if(showPublicHome&&(action==="account"||action==="signup"||action==="beginner"||action==="mentor")){window.location.href="/";return;}
           if(action==="signup")join("beginner");
           else if(action==="beginner"||action==="mentor")join(action);
