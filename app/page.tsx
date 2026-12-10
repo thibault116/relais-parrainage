@@ -184,9 +184,11 @@ export default function App() {
   const showAdmin = moderator && !preview;
   // Version démo de l'accueil, réservée au compte propriétaire : /?accueil-demo=1
   const [ownerHomeDemo, setOwnerHomeDemo] = useState(false);
+  // compte propriétaire : chaque fois que l'accueil public s'affiche, c'est la nouvelle version (avec ou sans ?accueil-demo=1)
+  const ownerAccount = session?.user.email.toLowerCase() === "thibault.cordiez@hotmail.com";
   useEffect(() => {
-    setOwnerHomeDemo(session?.user.email.toLowerCase() === "thibault.cordiez@hotmail.com" && new URLSearchParams(window.location.search).has("accueil-demo"));
-  }, [session?.user.email]);
+    setOwnerHomeDemo(ownerAccount && new URLSearchParams(window.location.search).has("accueil-demo"));
+  }, [ownerAccount]);
   // Accueil public demandé par un membre connecté (clic sur le logo) : /?accueil=1
   const [memberHome, setMemberHome] = useState(false);
   useEffect(() => { setMemberHome(new URLSearchParams(window.location.search).has("accueil")); }, []);
@@ -681,7 +683,7 @@ export default function App() {
             {translateUi(" Chargement\u2026")}
           </div>
         )}
-        {view === "home" && <NewPublicHome demo={ownerHomeDemo} signedIn={!!session} onAction={(action)=>{
+        {view === "home" && <NewPublicHome demo={ownerHomeDemo || ownerAccount} signedIn={!!session} onAction={(action)=>{
           // Guides : réservés aux membres (compte gratuit). Connecté : on les ouvre ; sinon : inscription.
           if(action==="guides"){if(session)window.location.href="/?mobile=guides#workspace";else{setRole("beginner");setAuthMode("signup");}return;}
           if(showPublicHome&&(action==="account"||action==="signup"||action==="beginner"||action==="mentor")){window.location.href="/";return;}
