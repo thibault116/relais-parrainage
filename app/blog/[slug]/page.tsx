@@ -80,7 +80,7 @@ export default async function Page({
   return (
     <main>
       <div className="blog-breadcrumb">
-        <Link href="/#blog">← Tous les articles</Link>
+        <Link href="/blog">← Tous les articles</Link>
       </div>
       {blogPublic() && (
         <script
