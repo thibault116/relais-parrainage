@@ -75,7 +75,7 @@ export function workspaceGroups(mentor: boolean, moderator: boolean, owner: bool
     title: "Aide et à propos",
     items: [
       { label: "FAQ", icon: CircleHelp, screen: "faq" },
-      {label:"Blog",icon:NotebookPen,screen:"blog",href:"/#blog"},
+      {label:"Blog",icon:NotebookPen,screen:"blog",href:"/blog"},
       { label: "Tutoriels", icon: NotebookPen, screen: "help" },
       { label: "Notre Discord", icon: DiscordLogo, screen: "discord", external: "discord" },
       ...(owner ? [{ label: "Mentions légales, CGU et CGV", icon: NotebookPen, screen: "legalGuide" }] : []),

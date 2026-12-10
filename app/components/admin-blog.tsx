@@ -133,7 +133,7 @@ export function AdminBlog() {
           <p>Rédige, organise et programme tes prochains articles.</p>
         </div>
         <div>
-          <a href="/#blog">Voir le blog ↗</a>
+          <a href="/blog">Voir le blog ↗</a>
           <button onClick={()=>setNewsletter(true)}>Newsletter</button>
           <button
             className="btn"
