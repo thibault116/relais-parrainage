@@ -102,3 +102,62 @@ export const notices = [
   { id: "chat:demo-b1:m4", read: false, title: "Hugo Bernard", body: "Le lot vaut le coup : les 3 vestes en laine…", created_at: ago(12) },
 ];
 
+
+// ---------- Version « parrain » de la démo : Camille propose ses prestations ----------
+export const meMentor = person("demo-me", demoUser.name, "mentor", 4, {
+  specialty: ["Vintage", "Expert en photo"],
+  availability: "En soirée",
+  bio: "Je revends de la mode femme vintage depuis 3 ans. J’aide les débutants à faire des photos et des annonces qui vendent.",
+  teaching: "Photos, annonces et prix justes.",
+  responseTime: "Sous 24 h",
+  goals: "Transmettre une méthode simple, qui tient dans le temps.",
+  revenue: "1 000–2 000 €",
+  experience: 36,
+  capacity: 3,
+});
+const buyer = (id: string, name: string) => ({ ...person(id, name, "beginner", 0, { experience: 1, bio: "Je me lance dans la revente." }), photo: "" } as Profile);
+export const buyers = [buyer("demo-d1", "Lucas Petit"), buyer("demo-d2", "Inès Garcia"), buyer("demo-d3", "Nolan Fabre")];
+export const myServices = [
+  { id: "demo-ms1", data: { title: "Des photos qui vendent", description: "Lumière, fond, angles : je corrige 10 de tes photos et je te donne ma routine pour les suivantes.", credits: 500, published: true, image: "demo-2", category: "Photos", duration: 0, calls: 0, followup: "48 h de suivi par message" } },
+  { id: "demo-ms2", data: { title: "Fixer le bon prix", description: "On reprend tes annonces ensemble pour fixer des prix qui partent vite, sans brader.", credits: 700, published: true, image: "demo-4", category: "Prix", duration: 45, calls: 1, followup: "" } },
+];
+export const mentorBookings = [
+  { id: "demo-mb1", service: myServices[0], buyer: buyers[0], status: "reserved", at: ago(18), notes: "Mes photos sont sombres, je ne sais pas comment les rendre plus nettes." },
+  { id: "demo-mb2", service: myServices[1], buyer: buyers[1], status: "accepted", at: ago(5 * 60), notes: "J’ai 20 annonces en ligne et peu de ventes." },
+  { id: "demo-mb3", service: myServices[0], buyer: buyers[2], status: "completed", at: ago(4 * day), notes: "" },
+];
+export const mentorRequests = mentorBookings.map((b) => ({
+  id: b.id, owner_id: demoUser.id, profile_id: b.buyer.id, service_id: b.service.id, name: b.buyer.name, snapshot: b.service.data,
+  credits: b.service.data.credits, status: b.status, notes: b.notes, reason: "", created_at: b.at, side: "mentor", selfTest: false, mentor: me.id,
+}));
+export const mentorMessages: Record<string, Msg[]> = {
+  "demo-mb2": [
+    msg("p1", "buyer", "Bonjour Camille ! Voici le lien de mes 20 annonces.", 5 * 60),
+    msg("p2", "mentor", "Merci Inès ! Tes prix sont un peu hauts pour l’état indiqué. On en parle à l’appel de demain ?", 4 * 60),
+    msg("p3", "buyer", "Parfait, 18 h ça te va ?", 3 * 60),
+  ],
+  "demo-mb3": [
+    msg("q1", "buyer", "J’ai suivi ta routine, mes photos n’ont plus rien à voir !", 4 * day),
+    msg("q2", "mentor", "Super Nolan 👏 Garde toujours le même fond, ton profil sera reconnaissable.", 4 * day - 40),
+    msg("q3", "buyer", "Trois ventes cette semaine. Merci !", 3 * day),
+  ],
+};
+export const mentorThreads = mentorBookings.filter((b) => mentorMessages[b.id]).map((b) => {
+  const m = mentorMessages[b.id];
+  const last = m[m.length - 1];
+  return { id: b.id, snapshot: b.service.data, status: b.status, created_at: b.at, last_at: last.created_at, last_body: last.body, last_role: last.role, viewerRole: "mentor", selfTest: false, counterpart: { name: b.buyer.name, profileId: b.buyer.id, photo: false } };
+});
+export const payoutRate = 1.6;
+export const mentorMonetization = {
+  services: myServices,
+  bookings: mentorBookings.map((b) => ({ id: b.id, snapshot: b.service.data, credits: b.service.data.credits, payout_cents: Math.round(b.service.data.credits * payoutRate), status: b.status })),
+};
+export const mentorBank = {
+  withdrawalsEnabled: true, configured: true,
+  bank: { holder: demoUser.name, country: "FR", ibanCountry: "FR", last4: "0000" },
+  availableCents: 4800, pendingCents: 1120,
+  history: [{ id: "demo-w1", amount_cents: 3200, status: "paid", created_at: ago(9 * day), kind: "manual" }],
+};
+export const mentorNotices = [
+  { id: "booking:demo-mb1", read: false, title: "Nouvelle demande", body: "Lucas Petit a réservé « Des photos qui vendent ».", created_at: ago(18) },
+];
