@@ -4,6 +4,7 @@ import { homeCss, homeHtml } from "./home-markup";
 import { initHome } from "./home-init";
 import * as demoHome from "./home-markup-demo";
 import { initHome as initDemoHome } from "./home-init-demo";
+import { FxCursors } from "./fx-cursors";
 
 export type HomeAction = "signup" | "login" | "beginner" | "mentor" | "help" | "account" | "guides";
 
@@ -39,5 +40,6 @@ export function NewPublicHome({ signedIn, onAction, demo = false }: { signedIn: 
     return () => { cleanup(); document.documentElement.style.background = prev; };
   }, [signedIn, demo]);
 
-  return <div ref={host} className="accueil-v2-host" style={{ display: "block", width: "100%" }} />;
+  const page = <div ref={host} className="accueil-v2-host" style={{ display: "block", width: "100%" }} />;
+  return demo ? <>{page}<FxCursors /></> : page;
 }
