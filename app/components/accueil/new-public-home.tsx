@@ -5,7 +5,7 @@ import { initHome } from "./home-init";
 import * as demoHome from "./home-markup-demo";
 import { initHome as initDemoHome } from "./home-init-demo";
 
-export type HomeAction = "signup" | "login" | "beginner" | "mentor" | "help" | "account";
+export type HomeAction = "signup" | "login" | "beginner" | "mentor" | "help" | "account" | "guides";
 
 const FONTS = "https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap";
 
