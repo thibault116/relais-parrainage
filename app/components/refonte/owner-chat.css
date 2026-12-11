@@ -1,0 +1,117 @@
+/* Conversation sur téléphone, compte propriétaire uniquement (data-studio) :
+   plein écran comme Messages sur iPhone, onglets masqués, en-tête flouté sous lequel les messages défilent,
+   saisie collée au clavier Mentora. */
+.imsg-more { display: none; }
+
+@media (max-width: 900px) {
+  .premium-workspace[data-studio] .premium-existing .mobile-app.mobile-conversation-open:has(.imsg) {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: auto !important;
+    top: var(--owner-chat-top, 0px) !important;
+    height: calc(var(--owner-chat-height, 100dvh) - var(--mk-h, 0px)) !important;
+    max-height: none !important;
+    z-index: 105 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: var(--premium-bg, var(--m-bg, #0d0a12));
+    transition: height 0.22s cubic-bezier(0.2, 0.9, 0.25, 1);
+  }
+  .premium-workspace[data-studio] .premium-existing .mobile-app.mobile-conversation-open:has(.imsg) .mobile-app-content {
+    height: 100% !important;
+    padding: 0 !important;
+  }
+  .premium-workspace[data-studio] .premium-existing :is(.mobile-dm.open.imsg, .service-chat.imsg) {
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+  /* Onglets, bandeau du haut et bouton suggestion masqués pendant la conversation. */
+  body:has(.premium-workspace[data-studio] .mobile-conversation-open .imsg) :is(.premium-navigation, .premium-header, .premium-controls) {
+    display: none !important;
+  }
+  :root body.premium-member-active:has(.premium-workspace[data-studio] .mobile-conversation-open .imsg) button.suggestion-launcher {
+    display: none !important;
+  }
+
+  /* En-tête : flou progressif façon iOS, les bulles passent dessous. */
+  .premium-workspace[data-studio] .imsg > header.imsg-head {
+    background: none !important;
+  }
+  .premium-workspace[data-studio] .imsg > header.imsg-head::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -26px;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--premium-bg, #0d0a12) 78%, transparent) 0%, color-mix(in srgb, var(--premium-bg, #0d0a12) 40%, transparent) 70%, transparent);
+    backdrop-filter: blur(16px) saturate(170%);
+    -webkit-backdrop-filter: blur(16px) saturate(170%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent);
+    mask-image: linear-gradient(to bottom, #000 62%, transparent);
+  }
+  .premium-workspace[data-studio] .imsg .imsg-peer { cursor: pointer; }
+  .premium-workspace[data-studio] .imsg-more {
+    display: grid;
+    place-items: center;
+    justify-self: end;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid #ffffff1f;
+    border-radius: 999px;
+    background: color-mix(in srgb, #2c2b31 62%, transparent);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    color: #fff;
+    box-shadow: 0 6px 18px #00000047, inset 0 1px 0 #ffffff14;
+    pointer-events: auto;
+  }
+  :root[data-theme="light"] .premium-workspace[data-studio] .imsg-more { background: #ffffffd9; border-color: #0000000f; color: #111; }
+
+  /* Carte de la prestation : flottante sous l'en-tête, la conversation défile aussi derrière. */
+  .premium-workspace[data-studio] .imsg > .imsg-booking {
+    position: absolute !important;
+    left: 10px;
+    right: 10px;
+    top: calc(var(--imsg-head-h) - 8px);
+    z-index: 4;
+    margin: 0 !important;
+    background: color-mix(in srgb, #1f1b27 70%, transparent) !important;
+    border-color: #ffffff1a !important;
+    backdrop-filter: blur(24px) saturate(170%);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    box-shadow: 0 10px 28px #0000004d;
+  }
+  :root[data-theme="light"] .premium-workspace[data-studio] .imsg > .imsg-booking { background: #ffffffcc !important; border-color: #0000000f !important; }
+  .premium-workspace[data-studio] .imsg:has(> .imsg-booking) > .imsg-roles {
+    position: absolute;
+    top: calc(var(--imsg-head-h) + 62px);
+    left: 0;
+    right: 0;
+    z-index: 4;
+    margin: 0 !important;
+  }
+  .premium-workspace[data-studio] .imsg:has(> .imsg-booking) > .imsg-feed {
+    margin-top: 0 !important;
+    padding-top: calc(var(--imsg-head-h) + 70px) !important;
+  }
+  .premium-workspace[data-studio] .imsg:has(> .imsg-booking > *):has(> .imsg-roles) > .imsg-feed {
+    padding-top: calc(var(--imsg-head-h) + 116px) !important;
+  }
+
+  /* Saisie : posée sur le bord de l'écran, ou directement sur le clavier Mentora. */
+  .premium-workspace[data-studio] .imsg form.imsg-composer {
+    padding-bottom: calc(8px + env(safe-area-inset-bottom)) !important;
+  }
+  html.mk-open .premium-workspace[data-studio] .imsg form.imsg-composer {
+    padding-bottom: 6px !important;
+  }
+}
+@media (max-width: 900px) and (prefers-reduced-motion: reduce) {
+  .premium-workspace[data-studio] .premium-existing .mobile-app.mobile-conversation-open:has(.imsg) { transition: none; }
+}
