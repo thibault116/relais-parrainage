@@ -1,0 +1,286 @@
+/* Interface « studio » : compte propriétaire uniquement ([data-studio]), ordinateur uniquement (> 900px).
+   Rien n'est supprimé ni renommé : seule la présentation change. */
+.premium-dock-hint { display: none; }
+
+@media (min-width: 901px) {
+  .premium-workspace[data-studio] {
+    --studio-dock: 96px;
+    --studio-ease: cubic-bezier(.22, 1, .36, 1);
+    --studio-spring: cubic-bezier(.34, 1.45, .55, 1);
+    --studio-card: color-mix(in srgb, var(--premium-panel) 86%, transparent);
+    --studio-edge: inset 0 1px 0 color-mix(in srgb, #fff 6%, transparent);
+    padding-left: var(--studio-dock);
+    background:
+      radial-gradient(900px 520px at 85% -8%, color-mix(in srgb, var(--premium-accent) 11%, transparent), transparent 62%),
+      radial-gradient(700px 480px at 8% 108%, color-mix(in srgb, var(--premium-accent) 6%, transparent), transparent 60%),
+      var(--premium-bg);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+  }
+  .premium-workspace[data-studio] :is(h1, h2, h3, .rf-hello, .rf-hero-title) {
+    font-family: Manrope, sans-serif;
+    text-wrap: balance;
+  }
+
+  /* ---------- Barre latérale façon Dock ---------- */
+  .premium-workspace[data-studio] .premium-navigation {
+    top: 50%;
+    bottom: auto;
+    left: 18px;
+    width: auto;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid color-mix(in srgb, var(--premium-text) 10%, transparent);
+    border-radius: 26px;
+    background: color-mix(in srgb, var(--premium-panel) 62%, transparent);
+    backdrop-filter: blur(26px) saturate(1.7);
+    -webkit-backdrop-filter: blur(26px) saturate(1.7);
+    box-shadow:
+      var(--studio-edge),
+      0 24px 60px -24px #000c,
+      0 0 0 1px color-mix(in srgb, #000 30%, transparent);
+    overflow: visible;
+  }
+  .premium-workspace[data-studio] .premium-navigation > .motion-nav-indicator,
+  .premium-workspace[data-studio] .premium-desktop-caption { display: none !important; }
+
+  .premium-workspace[data-studio] .premium-navigation > button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 52px;
+    height: 52px;
+    min-height: 0;
+    padding: 0;
+    gap: 0;
+    border-radius: 16px;
+    border: 1px solid color-mix(in srgb, var(--premium-text) 9%, transparent);
+    color: var(--premium-muted);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--premium-text) 9%, var(--premium-panel)), var(--premium-panel));
+    box-shadow: var(--studio-edge), 0 6px 14px -8px #0009;
+    transition:
+      width .28s var(--studio-spring),
+      height .28s var(--studio-spring),
+      margin .28s var(--studio-spring),
+      color .2s,
+      background .25s,
+      border-color .25s;
+  }
+  .premium-workspace[data-studio] .premium-navigation > button > svg {
+    width: 44%;
+    height: 44%;
+    transition: transform .28s var(--studio-spring);
+  }
+  /* Grossissement au survol, comme le Dock du Mac (l'icône survolée et ses voisines). */
+  @media (hover: hover) {
+    .premium-workspace[data-studio] .premium-navigation > button:hover {
+      width: 66px;
+      height: 66px;
+      margin-block: 4px;
+      color: var(--premium-text);
+    }
+    .premium-workspace[data-studio] .premium-navigation > button:hover + button,
+    .premium-workspace[data-studio] .premium-navigation > button:has(+ button:hover) {
+      width: 58px;
+      height: 58px;
+      margin-block: 1px;
+    }
+  }
+  .premium-workspace[data-studio] .premium-navigation > button:active > svg { transform: scale(.88); }
+  .premium-workspace[data-studio] .premium-navigation > button.selected {
+    color: #fff;
+    border-color: transparent;
+    background: var(--brand-gradient, linear-gradient(135deg, #b75cf8, #7c3aed));
+    box-shadow: inset 0 1px 0 #ffffff40, 0 10px 24px -10px color-mix(in srgb, var(--premium-accent) 80%, transparent);
+  }
+  /* Point « ouvert » sous l'icône active, comme une app lancée dans le Dock. */
+  .premium-workspace[data-studio] .premium-navigation > button.selected::after {
+    content: "";
+    position: absolute;
+    left: -9px;
+    top: 50%;
+    width: 4px;
+    height: 4px;
+    margin-top: -2px;
+    border-radius: 50%;
+    background: var(--premium-text);
+    opacity: .85;
+  }
+
+  /* Bulle au survol : nom de l'onglet et ce qu'on y trouve. */
+  .premium-workspace[data-studio] .premium-navigation > button > span {
+    position: absolute;
+    left: calc(100% + 18px);
+    top: 50%;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 210px;
+    max-width: 260px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--premium-panel) 94%, #000);
+    border: 1px solid color-mix(in srgb, var(--premium-text) 12%, transparent);
+    box-shadow: 0 18px 40px -16px #000d;
+    color: var(--premium-text);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: left;
+    white-space: normal;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-6px, -50%);
+    transition: opacity .16s, transform .22s var(--studio-ease);
+  }
+  .premium-workspace[data-studio] .premium-navigation > button > span::before {
+    content: "";
+    position: absolute;
+    left: -5px;
+    top: 50%;
+    width: 9px;
+    height: 9px;
+    margin-top: -5px;
+    rotate: 45deg;
+    background: inherit;
+    border-left: inherit;
+    border-bottom: inherit;
+  }
+  .premium-workspace[data-studio] .premium-dock-hint {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--premium-muted);
+  }
+  .premium-workspace[data-studio] .premium-navigation > button:is(:hover, :focus-visible) > span {
+    opacity: 1;
+    transform: translate(0, -50%);
+    transition-delay: .06s;
+  }
+
+  /* ---------- En-tête ---------- */
+  .premium-workspace[data-studio] .premium-header {
+    padding: 14px 36px;
+    gap: 12px;
+    background: color-mix(in srgb, var(--premium-bg) 72%, transparent);
+    backdrop-filter: blur(22px) saturate(1.5);
+    -webkit-backdrop-filter: blur(22px) saturate(1.5);
+    border-bottom-color: color-mix(in srgb, var(--premium-text) 7%, transparent);
+  }
+  .premium-workspace[data-studio] .premium-brand strong { font-family: Manrope, sans-serif; font-size: 24px; }
+  .premium-workspace[data-studio] .premium-credit-pill,
+  .premium-workspace[data-studio] .premium-icon {
+    border: 1px solid color-mix(in srgb, var(--premium-text) 9%, transparent);
+    box-shadow: var(--studio-edge);
+    transition: border-color .2s, transform .2s var(--studio-ease), background .2s;
+  }
+  .premium-workspace[data-studio] .premium-icon { width: 44px; }
+  .premium-workspace[data-studio] :is(.premium-credit-pill, .premium-icon):hover {
+    border-color: color-mix(in srgb, var(--premium-accent) 55%, transparent);
+    transform: translateY(-1px);
+  }
+  .pro-ui .premium-workspace[data-studio] .premium-controls,
+  .premium-workspace[data-studio] .premium-controls { left: calc(var(--studio-dock) + 230px); }
+
+  /* ---------- Contenu ---------- */
+  .pro-ui .premium-workspace[data-studio] .premium-content,
+  .premium-workspace[data-studio] .premium-content {
+    max-width: 1280px;
+    padding: 36px 44px 72px;
+    animation: studio-in .45s var(--studio-ease) both;
+  }
+  .premium-workspace[data-studio] .premium-title h1 { letter-spacing: -.035em; }
+  .premium-workspace[data-studio] .premium-title > span { letter-spacing: .16em; }
+  .premium-workspace[data-studio] .premium-profile > h2,
+  .premium-workspace[data-studio] .rf-head h2 { font-size: 17px; letter-spacing: -.01em; }
+  .premium-workspace[data-studio] .premium-profile > h2 {
+    margin: 30px 0 12px;
+    color: var(--premium-muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+
+  /* Cartes : même matière partout, reflet discret, survol qui soulève. */
+  .premium-workspace[data-studio] :is(.rf-panel, .rf-row, .rf-me-card, .rf-hero, .premium-quick-actions, .premium-segment, .service-catalog-card, .premium-readonly-wallet) {
+    background: var(--studio-card);
+    border-color: color-mix(in srgb, var(--premium-text) 8%, transparent);
+    box-shadow: var(--studio-edge), 0 18px 40px -30px #000c;
+  }
+  .premium-workspace[data-studio] .rf-hero {
+    background:
+      radial-gradient(520px 260px at 100% 50%, color-mix(in srgb, var(--premium-accent) 22%, transparent), transparent 70%),
+      var(--studio-card);
+    border-color: color-mix(in srgb, var(--premium-accent) 30%, transparent);
+  }
+  .premium-workspace[data-studio] :is(.rf-row, .rf-me-card, button.rf-hero, .service-catalog-card, .rf-guide) {
+    transition: transform .25s var(--studio-ease), border-color .2s, box-shadow .25s, background .2s;
+  }
+  @media (hover: hover) {
+    .premium-workspace[data-studio] :is(.rf-row, .rf-me-card, button.rf-hero, .service-catalog-card):hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in srgb, var(--premium-accent) 45%, transparent);
+      box-shadow: var(--studio-edge), 0 24px 44px -28px color-mix(in srgb, var(--premium-accent) 55%, #000);
+    }
+    .premium-workspace[data-studio] .rf-guide:hover { transform: translateX(3px); }
+  }
+  .premium-workspace[data-studio] .rf-panel { padding: 22px; border-radius: 20px; }
+  .premium-workspace[data-studio] .rf-sc-ic {
+    width: 60px;
+    height: 60px;
+    border-radius: 18px;
+    transition: transform .28s var(--studio-spring), border-color .2s, box-shadow .2s;
+  }
+  .premium-workspace[data-studio] .rf-shortcuts { gap: 12px; }
+  .premium-workspace[data-studio] .rf-shortcuts button { font-size: 13px; color: var(--premium-muted); transition: color .2s; }
+  .premium-workspace[data-studio] .rf-shortcuts button:hover { color: var(--premium-text); }
+  .premium-workspace[data-studio] .rf-shortcuts button:hover .rf-sc-ic {
+    transform: translateY(-3px) scale(1.06);
+    box-shadow: 0 14px 26px -14px color-mix(in srgb, var(--premium-accent) 80%, transparent);
+  }
+  .premium-workspace[data-studio] .rf-btn { min-height: 42px; padding: 0 18px; transition: transform .2s var(--studio-ease), filter .2s; }
+  .premium-workspace[data-studio] .rf-btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+
+  /* Listes d'actions (Profil) */
+  .premium-workspace[data-studio] .premium-quick-actions { border-radius: 18px; }
+  .premium-workspace[data-studio] .premium-quick-actions > :is(button, a) { transition: background .18s, padding .25s var(--studio-ease); }
+  .premium-workspace[data-studio] .premium-quick-actions > :is(button, a):hover {
+    background: color-mix(in srgb, var(--premium-accent) 8%, transparent);
+    padding-left: 24px;
+  }
+
+  /* Sélecteurs à onglets (Prestations / Profils, Crédits / Portefeuille) */
+  .premium-workspace[data-studio] .premium-segment { padding: 5px; border-radius: 16px; }
+  .premium-workspace[data-studio] .premium-segment button { border-radius: 12px; transition: background .25s, color .2s, box-shadow .25s; }
+  .premium-workspace[data-studio] .premium-segment button[aria-pressed="false"]:hover { background: color-mix(in srgb, var(--premium-text) 6%, transparent); }
+
+  /* Champs */
+  .premium-workspace[data-studio] :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"]) {
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .premium-workspace[data-studio] :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"]):focus {
+    border-color: var(--premium-accent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--premium-accent) 18%, transparent);
+  }
+
+  /* Barre de défilement discrète */
+  .premium-workspace[data-studio] * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--premium-text) 18%, transparent) transparent; }
+
+  /* Bouton « + » (suggestion) aligné sur la nouvelle mise en page */
+  body:has(.premium-workspace[data-studio]) .suggestion-launcher { right: 28px !important; bottom: 28px !important; }
+}
+
+@keyframes studio-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .premium-workspace[data-studio] .premium-content { animation: none; }
+}
