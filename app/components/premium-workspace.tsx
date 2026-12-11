@@ -43,6 +43,7 @@ import { RefonteHelp } from "./refonte/refonte-help";
 import "./refonte/refonte-brand.css";
 import "./refonte/refonte-pro.css";
 import "./refonte/refonte-studio.css";
+import "./refonte/owner-chat.css";
 import { ProDesign } from "./refonte/refonte-pro";
 import { useFeature, useBeta } from "./beta";
 import { useNavigationIndicator } from "./motion-system";
@@ -203,6 +204,12 @@ export function PremiumWorkspace({
     },
     [onNavigate],
   );
+  useEffect(() => {
+    try {
+      if (owner) localStorage.setItem("mentora-owner-ui", "1");
+      else localStorage.removeItem("mentora-owner-ui");
+    } catch {}
+  }, [owner]);
   useEffect(() => {
     const open = (e: Event) => {
       const d = (e as CustomEvent<{ screen: string; chat?: string }>).detail;
