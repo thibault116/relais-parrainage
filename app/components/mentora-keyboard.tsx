@@ -62,7 +62,9 @@ export function MentoraKeyboard({
   const [layer, setLayer] = useState<Layer>("letters");
   const [shift, setShift] = useState<Shift>("off");
   const [noAuto, setNoAuto] = useState(false);
-  const [pressed, setPressed] = useState<string | null>(null);
+  // Aperçu de la touche : élément séparé, la touche elle-même ne change jamais (Safari iOS).
+  const [preview, setPreview] = useState<{ label: string; left: number; top: number; width: number } | null>(null);
+  const [spaceDown, setSpaceDown] = useState(false);
   const [popup, setPopup] = useState<{ key: string; options: string[]; pick: number; left: number; top: number } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const text = useRef(value);
@@ -138,11 +140,13 @@ export function MentoraKeyboard({
   function charDown(e: ReactPointerEvent<HTMLButtonElement>, key: string) {
     e.preventDefault();
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
-    setPressed(key);
+    const rect = e.currentTarget.getBoundingClientRect();
+    const frame = root.current?.getBoundingClientRect();
+    setPreview({ label: layer === "letters" && upper ? key.toUpperCase() : key, left: rect.left - (frame?.left || 0), top: rect.top - (frame?.top || 0), width: rect.width });
     const accents = layer === "letters" ? ACCENTS[key] : undefined;
     if (accents) {
-      const rect = e.currentTarget.getBoundingClientRect();
       longPress.current = window.setTimeout(() => {
+        setPreview(null);
         const options = upper ? accents.map((a) => a.toUpperCase()) : accents;
         const box = root.current?.getBoundingClientRect();
         const width = options.length * 40 + 12;
@@ -159,7 +163,7 @@ export function MentoraKeyboard({
   }
   function charUp(key: string) {
     window.clearTimeout(longPress.current);
-    setPressed(null);
+    setPreview(null);
     if (popup) {
       const chosen = popup.options[popup.pick];
       setPopup(null);
@@ -173,7 +177,7 @@ export function MentoraKeyboard({
   }
   function charCancel() {
     window.clearTimeout(longPress.current);
-    setPressed(null);
+    setPreview(null);
     setPopup(null);
   }
 
@@ -183,7 +187,7 @@ export function MentoraKeyboard({
       <button
         key={key}
         type="button"
-        className={`mk-key${wide ? " wide" : ""}${pressed === key ? " pressed" : ""}`}
+        className={`mk-key${wide ? " wide" : ""}`}
         data-label={label}
         aria-label={label}
         onPointerDown={(e) => charDown(e, key)}
@@ -228,11 +232,11 @@ export function MentoraKeyboard({
       {action("Emojis", <Smile size={20} />, () => setLayer(layer === "emoji" ? "letters" : "emoji"), `mk-small${layer === "emoji" ? " on" : ""}`)}
       <button
         type="button"
-        className={`mk-key mk-space${pressed === " " ? " pressed" : ""}`}
+        className="mk-key mk-space"
         aria-label="Espace"
-        onPointerDown={(e) => { e.preventDefault(); setPressed(" "); }}
-        onPointerUp={() => { setPressed(null); type(" "); }}
-        onPointerCancel={() => setPressed(null)}
+        onPointerDown={(e) => { e.preventDefault(); setSpaceDown(true); }}
+        onPointerUp={() => { setSpaceDown(false); type(" "); }}
+        onPointerCancel={() => setSpaceDown(false)}
       >
         espace
       </button>
@@ -243,7 +247,7 @@ export function MentoraKeyboard({
   return createPortal(
     <div
       ref={root}
-      className="mk-keyboard"
+      className={`mk-keyboard${spaceDown ? " mk-space-down" : ""}`}
       role="group"
       aria-label="Clavier Mentora"
       onPointerDown={(e) => e.preventDefault()}
@@ -269,9 +273,9 @@ export function MentoraKeyboard({
         </>
       ) : (
         <>
-          <div className="mk-row">{rows[0].map((k) => charKey(k))}</div>
-          <div className="mk-row">{rows[1].map((k) => charKey(k))}</div>
-          <div className="mk-row mk-third">
+          <div className="mk-row mk-grid">{rows[0].map((k) => charKey(k))}</div>
+          <div className="mk-row mk-grid">{rows[1].map((k) => charKey(k))}</div>
+          <div className="mk-row mk-grid mk-third" style={{ gridTemplateColumns: `1.35fr 4px repeat(${rows[2].length}, ${layer === "letters" ? "1fr" : "1.3fr"}) 4px 1.35fr` }}>
             {layer === "letters"
               ? action(
                   shift === "lock" ? "Majuscules verrouillées" : "Majuscule",
@@ -280,11 +284,18 @@ export function MentoraKeyboard({
                   `mk-shift${upper ? " on" : ""}`,
                 )
               : action(layer === "numbers" ? "Symboles" : "Chiffres", layer === "numbers" ? "#+=" : "123", () => setLayer(layer === "numbers" ? "symbols" : "numbers"), "mk-shift")}
-            <div className="mk-mid">{rows[2].map((k) => charKey(k, layer !== "letters"))}</div>
+            <span aria-hidden="true" />
+            {rows[2].map((k) => charKey(k, layer !== "letters"))}
+            <span aria-hidden="true" />
             {backspace}
           </div>
           {bottomRow}
         </>
+      )}
+      {preview && !popup && (
+        <div className="mk-preview" aria-hidden="true" style={{ left: preview.left + preview.width / 2, top: preview.top }}>
+          {preview.label}
+        </div>
       )}
       {popup && (
         <div className="mk-popup" style={{ left: popup.left, top: popup.top }} role="listbox" aria-label="Accents">
