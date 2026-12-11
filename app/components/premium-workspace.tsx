@@ -42,6 +42,7 @@ import { RefonteRequests } from "./refonte/refonte-requests";
 import { RefonteHelp } from "./refonte/refonte-help";
 import "./refonte/refonte-brand.css";
 import "./refonte/refonte-pro.css";
+import "./refonte/refonte-studio.css";
 import { ProDesign } from "./refonte/refonte-pro";
 import { useFeature, useBeta } from "./beta";
 import { useNavigationIndicator } from "./motion-system";
@@ -58,16 +59,17 @@ export type MemberUIState = {
   balance: number;
 };
 const tabs = [
-  { id: "home", label: "Accueil", icon: Home, screen: "home" },
-  { id: "explore", label: "Explorer", icon: Compass, screen: "marketplace" },
+  { id: "home", label: "Accueil", icon: Home, screen: "home", hint: "Ton tableau de bord, tes demandes et les guides" },
+  { id: "explore", label: "Explorer", icon: Compass, screen: "marketplace", hint: "Les prestations et les profils des parrains" },
   {
     id: "messages",
     label: "Messages",
     icon: MessageCircle,
     screen: "messages",
+    hint: "Tes conversations avec la communauté",
   },
-  { id: "wallet", label: "Portefeuille", icon: WalletIcon, screen: "credits" },
-  { id: "profile", label: "Profil", icon: UserRound, screen: "profile" },
+  { id: "wallet", label: "Portefeuille", icon: WalletIcon, screen: "credits", hint: "Tes crédits, tes achats et tes gains" },
+  { id: "profile", label: "Profil", icon: UserRound, screen: "profile", hint: "Ton profil, tes demandes et tes paramètres" },
 ];
 function readRoute() {
   const p = new URLSearchParams(location.search),
@@ -342,7 +344,12 @@ export function PremiumWorkspace({
   );
   if (!enabled) return null;
   return (
-    <div className="premium-workspace" data-premium-ui="v2">
+    <div
+      className="premium-workspace"
+      data-premium-ui="v2"
+      // Nouvelle interface ordinateur (barre façon Dock), réservée au compte propriétaire.
+      data-studio={owner ? "" : undefined}
+    >
       <ProDesign />
       <header className="premium-header">
         <button
@@ -405,16 +412,20 @@ export function PremiumWorkspace({
       >
         <span className="motion-nav-indicator" aria-hidden="true" />
         <span className="premium-desktop-caption">TON ESPACE</span>
-        {tabs.map(({ id, label, icon: Icon, screen }) => (
+        {tabs.map(({ id, label, icon: Icon, screen, hint }) => (
           <button
             key={id}
             data-premium-target={`nav-${id}`}
             aria-current={route.tab === id ? "page" : undefined}
             className={route.tab === id ? "selected" : ""}
+            aria-label={owner ? label : undefined}
             onClick={() => navigate(id, screen)}
           >
             <Icon size={22} strokeWidth={route.tab === id ? 2.3 : 1.7} />
-            <span>{label}</span>
+            <span>
+              {label}
+              {owner && <small className="premium-dock-hint">{hint}</small>}
+            </span>
           </button>
         ))}
       </nav>
