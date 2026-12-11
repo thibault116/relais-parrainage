@@ -37,7 +37,7 @@ const chatKey = (a: string, b: string) =>
   createHash("sha256")
     .update(JSON.stringify([a, b].sort()))
     .digest("hex");
-export async function connectChat(userId: string, profileId: string) {
+export async function connectChat(userId: string, profileId: string, direct = false) {
   await mobileMember(userId);
   const [target] = await query(
     `SELECT p.user_id FROM profiles p WHERE p.id=$1 AND (p.visible=1 OR EXISTS(SELECT 1 FROM accompaniments a WHERE a.status IN ('active','completed') AND ((a.mentor_id=$2 AND a.beginner_id=p.user_id) OR (a.beginner_id=$2 AND a.mentor_id=p.user_id))))`,
@@ -68,11 +68,12 @@ export async function connectChat(userId: string, profileId: string) {
       a,
       b,
       userId,
-      pairs.length ? "accepted" : "pending",
+      pairs.length || direct ? "accepted" : "pending",
       new Date().toISOString(),
     ],
   );
-  if (pairs.length)
+  // Compte propriétaire (direct) : message privé ouvert tout de suite, sans demande à accepter.
+  if (pairs.length || direct)
     await query(`UPDATE private_chats SET status='accepted' WHERE id=$1`, [id]);
   else if (created.length) {
     const recipient = a === userId ? b : a;
