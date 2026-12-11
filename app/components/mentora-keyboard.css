@@ -64,8 +64,9 @@
   color: #fff;
   font: 400 23px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
   box-shadow: 0 1px 0 #00000080;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
   cursor: pointer;
@@ -77,37 +78,9 @@
   color: #fff;
 }
 .mk-action:active,
-.mk-key.pressed.mk-space { background: #6d6c73; }
+.mk-space-down .mk-space { background: #6d6c73 !important; }
 .mk-action.on,
 .mk-shift.on { background: #f2f1f6; color: #17151c; }
-/* Aperçu de la touche, au-dessus du doigt. */
-.mk-key.pressed:not(.mk-action):not(.mk-space)::after {
-  content: attr(data-label);
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% - 6px);
-  min-width: 100%;
-  width: 46px;
-  height: 56px;
-  transform: translateX(-50%);
-  border-radius: 11px 11px 9px 9px;
-  background: #6d6c73;
-  color: #fff;
-  font-size: 32px;
-  line-height: 56px;
-  text-align: center;
-  box-shadow: 0 6px 14px #00000066;
-  pointer-events: none;
-  z-index: 2;
-}
-.mk-third .mk-shift,
-.mk-third .mk-erase { flex: 0 0 calc(12% + 4px); }
-.mk-third .mk-mid {
-  flex: 1;
-  display: flex;
-  gap: 6px;
-  padding: 0 8px;
-}
 .mk-bottom .mk-mode { flex: 0 0 52px; font-size: 16px; }
 .mk-bottom .mk-small { flex: 0 0 40px; }
 .mk-bottom .mk-space {
@@ -165,7 +138,7 @@
 :root[data-theme="light"] .mk-action.on, :root[data-theme="light"] .mk-shift.on { background: #fff; }
 :root[data-theme="light"] .mk-bottom .mk-space { background: #fff; color: #111; }
 :root[data-theme="light"] .mk-bottom .mk-return { color: #fff; }
-:root[data-theme="light"] .mk-key.pressed:not(.mk-action):not(.mk-space)::after { background: #fff; color: #111; }
+:root[data-theme="light"] .mk-preview { background: #fff; color: #111; }
 :root[data-theme="light"] .mk-popup { background: #fff; }
 :root[data-theme="light"] .mk-popup span { color: #111; }
 :root[data-theme="light"] .mk-popup span.on { color: #fff; }
@@ -188,4 +161,29 @@
 @keyframes mk-caret { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .mk-keyboard { animation: none; }
+}
+
+/* Rangées en grille : chaque touche garde toujours la même taille. */
+.mk-row.mk-grid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+}
+.mk-row.mk-grid > * { min-width: 0; width: 100%; }
+.mk-key { flex: 1 1 0; box-sizing: border-box; transform: none !important; scale: none !important; }
+/* Aperçu de la lettre au-dessus du doigt (élément séparé). */
+.mk-preview {
+  position: absolute;
+  z-index: 4;
+  width: 48px;
+  height: 58px;
+  margin-top: -60px;
+  transform: translateX(-50%);
+  border-radius: 12px;
+  background: #6d6c73;
+  color: #fff;
+  font: 400 32px/58px -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  text-align: center;
+  box-shadow: 0 6px 14px #00000066;
+  pointer-events: none;
 }
