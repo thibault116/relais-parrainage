@@ -1,0 +1,191 @@
+/* Clavier Mentora (compte propriétaire, téléphone). */
+.mk-keyboard {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 400;
+  padding: 0 3px calc(6px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, #1c1a22 92%, transparent);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border-top: 1px solid #ffffff12;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  animation: mk-in 0.22s cubic-bezier(0.2, 0.9, 0.25, 1);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+}
+@keyframes mk-in {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+.mk-grabber {
+  display: flex;
+  justify-content: center;
+  height: 14px;
+}
+.mk-grabber button {
+  width: 64px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  position: relative;
+}
+.mk-grabber button::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 5px;
+  height: 4px;
+  border-radius: 4px;
+  background: #ffffff38;
+}
+.mk-row {
+  display: flex;
+  gap: 6px;
+  padding: 0 3px;
+  margin-bottom: 11px;
+  justify-content: center;
+}
+.mk-row:last-child { margin-bottom: 0; }
+.mk-key {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: #5b5a61;
+  color: #fff;
+  font: 400 23px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  box-shadow: 0 1px 0 #00000080;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+.mk-key.wide { font-size: 21px; }
+.mk-action {
+  background: #3a393f;
+  font-size: 16px;
+  color: #fff;
+}
+.mk-action:active,
+.mk-key.pressed.mk-space { background: #6d6c73; }
+.mk-action.on,
+.mk-shift.on { background: #f2f1f6; color: #17151c; }
+/* Aperçu de la touche, au-dessus du doigt. */
+.mk-key.pressed:not(.mk-action):not(.mk-space)::after {
+  content: attr(data-label);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 6px);
+  min-width: 100%;
+  width: 46px;
+  height: 56px;
+  transform: translateX(-50%);
+  border-radius: 11px 11px 9px 9px;
+  background: #6d6c73;
+  color: #fff;
+  font-size: 32px;
+  line-height: 56px;
+  text-align: center;
+  box-shadow: 0 6px 14px #00000066;
+  pointer-events: none;
+  z-index: 2;
+}
+.mk-third .mk-shift,
+.mk-third .mk-erase { flex: 0 0 calc(12% + 4px); }
+.mk-third .mk-mid {
+  flex: 1;
+  display: flex;
+  gap: 6px;
+  padding: 0 8px;
+}
+.mk-bottom .mk-mode { flex: 0 0 52px; font-size: 16px; }
+.mk-bottom .mk-small { flex: 0 0 40px; }
+.mk-bottom .mk-space {
+  flex: 1;
+  background: #5b5a61;
+  font-size: 16px;
+  color: #ffffffd9;
+}
+.mk-bottom .mk-return {
+  flex: 0 0 84px;
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+}
+.mk-bottom .mk-erase { flex: 0 0 52px; }
+.mk-popup {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  gap: 0;
+  padding: 6px;
+  border-radius: 12px;
+  background: #6d6c73;
+  box-shadow: 0 8px 22px #00000080;
+  pointer-events: none;
+}
+.mk-popup span {
+  width: 40px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 24px;
+}
+.mk-popup span.on { background: #8b5cf6; }
+.mk-emoji {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+  padding: 2px 4px 10px;
+}
+.mk-emoji button {
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-size: 28px;
+  line-height: 1;
+}
+.mk-emoji button:active { background: #ffffff1f; }
+
+:root[data-theme="light"] .mk-keyboard { background: color-mix(in srgb, #d3d5dc 94%, transparent); border-top-color: #0000000f; }
+:root[data-theme="light"] .mk-key { background: #fff; color: #111; box-shadow: 0 1px 0 #0000004d; }
+:root[data-theme="light"] .mk-action { background: #abb0ba; color: #111; }
+:root[data-theme="light"] .mk-action.on, :root[data-theme="light"] .mk-shift.on { background: #fff; }
+:root[data-theme="light"] .mk-bottom .mk-space { background: #fff; color: #111; }
+:root[data-theme="light"] .mk-bottom .mk-return { color: #fff; }
+:root[data-theme="light"] .mk-key.pressed:not(.mk-action):not(.mk-space)::after { background: #fff; color: #111; }
+:root[data-theme="light"] .mk-popup { background: #fff; }
+:root[data-theme="light"] .mk-popup span { color: #111; }
+:root[data-theme="light"] .mk-popup span.on { color: #fff; }
+:root[data-theme="light"] .mk-grabber button::after { background: #0000002e; }
+
+/* Champ de saisie en mode clavier Mentora : curseur clignotant, pas de clavier du téléphone. */
+.chat-textbox.mk-field { position: relative; cursor: text; -webkit-user-select: none; user-select: none; }
+.chat-textbox.mk-field.mk-active::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1.15em;
+  margin-left: 1px;
+  vertical-align: -0.2em;
+  border-radius: 1px;
+  background: #a78bfa;
+  animation: mk-caret 1.05s steps(1) infinite;
+}
+.chat-textbox.mk-field.mk-active:empty::before { position: absolute; padding-left: 4px; }
+@keyframes mk-caret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .mk-keyboard { animation: none; }
+}
