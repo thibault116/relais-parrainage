@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { guard, json, user, sameOrigin } from "@/lib/http";
 import { query, inTransaction } from "@/lib/db";
 import { canUseFeature } from "@/lib/beta";
+import { isCrmOwner } from "@/lib/crm";
 import {
   chatAccess,
   connectChat,
@@ -143,7 +144,7 @@ export async function POST(r: Request) {
     if (!parsed.success) return json({ error: "Données invalides." }, 400);
     const d = parsed.data;
     if (d.action === "connect") {
-      const id = await connectChat(u.id, d.profileId);
+      const id = await connectChat(u.id, d.profileId, await isCrmOwner(u));
       after(() => runPushWorker(id));
       return json({ id }, 201);
     }
