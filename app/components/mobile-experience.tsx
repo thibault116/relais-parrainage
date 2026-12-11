@@ -13,8 +13,10 @@ import {
   useEffect,
   useCallback,
   useRef,
+  useLayoutEffect,
   type ReactNode,
 } from "react";
+import { useRouter } from "next/navigation";
 import {
   Home,
   Layers,
@@ -108,6 +110,9 @@ export function MobileProfileActions({
   const [saved, setSaved] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  // Compte propriétaire : message privé direct (le serveur ouvre la conversation sans demande).
+  const [direct, setDirect] = useState(false);
+  useEffect(() => { try { setDirect(localStorage.getItem("mentora-owner-ui") === "1"); } catch {} }, []);
   useEffect(() => {
     if (bookmarks) {
       setSaved(bookmarks.ids.includes(profileId));
@@ -172,7 +177,7 @@ export function MobileProfileActions({
           onClick={() => act("chat")}
         >
           <MessageCircle size={17} />
-          Envoyer une demande de message
+          {direct ? "Envoyer un message" : "Envoyer une demande de message"}
         </button>
       )}
       {error && <p role="alert">{error}</p>}
@@ -1147,6 +1152,10 @@ function PrivateMessages({
     [report, setReport] = useState(false),
     [reason, setReason] = useState("");
   const dmContainer = useRef<HTMLElement>(null);
+  const router = useRouter();
+  // Compte propriétaire : en-tête cliquable vers le profil (voir refonte/owner-chat.css).
+  const [studio, setStudio] = useState(false);
+  useLayoutEffect(() => { setStudio(!!dmContainer.current?.closest(".premium-workspace[data-studio]")); }, [chatId]);
   const bottom = useRef<HTMLDivElement>(null),
     feed = useRef<HTMLDivElement>(null),
     generation = useRef(0),
@@ -1557,14 +1566,25 @@ function PrivateMessages({
               {unreadElsewhere > 0 && <b>{unreadElsewhere > 999 ? "999+" : unreadElsewhere}</b>}
             </button>
             {selected ? (
+              studio ? (
+                <button className="imsg-peer" aria-label={`Voir le profil de ${selected.name}`} onClick={() => { setMenu(false); router.push("/membres/" + encodeURIComponent(String(selected.profile_id)), { scroll: false }); }}>
+                  <Avatar person={{ name: String(selected.name || "Membre"), profileId: String(selected.profile_id || ""), photo: !!selected.photo }} size="lg" />
+                  <strong>{selected.name}</strong>
+                </button>
+              ) : (
               <button className="imsg-peer" aria-label="Options de la conversation" aria-expanded={menu} onClick={() => setMenu(!menu)}>
                 <Avatar person={{ name: String(selected.name || "Membre"), profileId: String(selected.profile_id || ""), photo: !!selected.photo }} size="lg" />
                 <strong>{selected.name}</strong>
               </button>
+              )
             ) : (
               <span className="imsg-peer"><span className="imsg-avatar lg imsg-skeleton" aria-label="Chargement" /></span>
             )}
-            <span className="imsg-head-spacer" />
+            {studio && selected ? (
+              <button className="imsg-more" aria-label="Options de la conversation" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+                <MoreHorizontal size={22} />
+              </button>
+            ) : <span className="imsg-head-spacer" />}
           </header>
           {extras}
           <ImsgFeed
