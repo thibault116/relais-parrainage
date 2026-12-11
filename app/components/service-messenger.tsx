@@ -2,7 +2,8 @@
 // Conversations de prestations façon messagerie (inspiration Messages d'Apple).
 // Activé côté serveur pour le compte administrateur principal (`design: "messages"`).
 import { BriefcaseBusiness, Check, ChevronLeft } from "lucide-react";
-import type { RefObject } from "react";
+import { useLayoutEffect, useState, type RefObject } from "react";
+import { useRouter } from "next/navigation";
 import { ImsgComposer, ImsgFeed, listTime, type ImsgItem } from "./imessage-kit";
 import type { Detail, ServiceThread } from "./service-conversations";
 import "./service-messenger.css";
@@ -92,6 +93,10 @@ export function ServiceMessenger({
   onConfirm: (revision: number, yes: boolean) => void;
 }) {
   const messages = data?.messages || [];
+  const router = useRouter();
+  // Compte propriétaire : le nom et la photo ouvrent le profil.
+  const [studio, setStudio] = useState(false);
+  useLayoutEffect(() => { setStudio(!!containerRef.current?.closest(".premium-workspace[data-studio]")); }, [containerRef]);
   const status = data?.booking.status || "";
   return (
     <section ref={containerRef} className="service-chat imsg">
@@ -99,6 +104,16 @@ export function ServiceMessenger({
         <button className="imsg-back" onClick={onBack} aria-label="Retour aux messages">
           <ChevronLeft size={28} strokeWidth={2.6} />
         </button>
+        {studio && data?.counterpart?.profileId ? (
+          <button
+            className="imsg-peer"
+            aria-label={`Voir le profil de ${data.counterpart.name}`}
+            onClick={() => router.push("/membres/" + encodeURIComponent(String(data.counterpart!.profileId)), { scroll: false })}
+          >
+            <Avatar person={data.counterpart} size="lg" />
+            <strong>{data.counterpart.name}</strong>
+          </button>
+        ) : (
         <div className="imsg-peer">
           {data ? (
             <>
@@ -109,6 +124,7 @@ export function ServiceMessenger({
             <span className="imsg-avatar lg imsg-skeleton" aria-label="Chargement" />
           )}
         </div>
+        )}
         <span className="imsg-head-spacer" />
       </header>
       {data && (
