@@ -37,6 +37,7 @@ import {
   CircleHelp,
   Send,
   MoreHorizontal,
+  Trash2,
   Image,
   ArrowUp,
   Pin,
@@ -52,7 +53,7 @@ import { MemberGuides } from "./member-guides";
 import { AdminLegalGuide } from "./admin-legal-guide";
 import {ServiceConversation,ServiceConversationList,useServiceThreads,type ServiceThread} from "./service-conversations";
 import { Avatar, ServiceThreadRow, serviceThreadMatches } from "./service-messenger";
-import { AudioBubble, ImsgComposer, ImsgFeed, type ImsgItem } from "./imessage-kit";
+import { AudioBubble, excerpt, ImsgComposer, ImsgFeed, type ImsgActions, type ImsgItem } from "./imessage-kit";
 import { JoinOffers } from "./join-offers";
 import {useMobileChatViewport} from "./use-mobile-chat-viewport";
 import { OwnerPlanBadge } from "./owner-billing";
@@ -1150,7 +1151,9 @@ function PrivateMessages({
     [older, setOlder] = useState(false),
     [file, setFile] = useState<File | null>(null),
     [report, setReport] = useState(false),
-    [reason, setReason] = useState("");
+    [reason, setReason] = useState(""),
+    [replyTo, setReplyTo] = useState<{ id: string; body: string; who: string } | null>(null),
+    [confirmClear, setConfirmClear] = useState(false);
   const dmContainer = useRef<HTMLElement>(null);
   const router = useRouter();
   // Compte propriétaire : en-tête cliquable vers le profil (voir refonte/owner-chat.css).
@@ -1229,6 +1232,8 @@ function PrivateMessages({
     setMessages([]);
     setMenu(false);
     setReport(false);
+    setReplyTo(null);
+    setConfirmClear(false);
     void refresh();
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") void refresh();
@@ -1258,10 +1263,12 @@ function PrivateMessages({
         f.set("chat", chatId);
         f.set("file", file);
         f.set("body", body);
+        if (replyTo) f.set("replyTo", replyTo.id);
         await mobileApi("/api/messages", f);
       } else
-        await mobileApi("/api/messages", { action: "send", id: chatId, body });
+        await mobileApi("/api/messages", { action: "send", id: chatId, body, ...(replyTo ? { replyTo: replyTo.id } : {}) });
       setBody("");
+      setReplyTo(null);
       setFile(null);
       archived.current = false;
       await refresh();
@@ -1285,8 +1292,10 @@ function PrivateMessages({
       form.set("chat", chatId);
       form.set("file", f);
       form.set("body", text);
+      if (replyTo) form.set("replyTo", replyTo.id);
       await mobileApi("/api/messages", form);
       if (text) setBody("");
+      setReplyTo(null);
       archived.current = false;
       await refresh();
       requestAnimationFrame(() => feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: "instant" }));
@@ -1300,6 +1309,31 @@ function PrivateMessages({
   }
   // Messagerie façon iPhone pour tous les membres (serviceThreads est fourni quand le serveur active ce design).
   const imessage = !!serviceThreads;
+  // Compte propriétaire : réactions, réponses, heures et annulation d'envoi façon iPhone.
+  const messageActions: ImsgActions | undefined = studio && selected ? {
+    peerName: String(selected.name || "Membre"),
+    onReply: (m) => setReplyTo({ id: m.id, body: excerpt(m), who: m.mine ? "toi" : String(selected.name || "Membre") }),
+    onReact: (m, emoji) => {
+      setMessages((list) => list.map((x) => String(x.id) !== m.id ? x : { ...x, reactions: [...((x.reactions || []) as Row[]).filter((r) => !r.mine), ...(emoji ? [{ emoji, mine: true }] : [])] }));
+      void mobileApi("/api/messages", { action: "react", id: chatId, message: m.id, emoji }).then(() => refresh(), (e) => { setError((e as Error).message); void refresh(); });
+    },
+    onUnsend: (m) => {
+      setMessages((list) => list.filter((x) => String(x.id) !== m.id));
+      if (replyTo?.id === m.id) setReplyTo(null);
+      void mobileApi("/api/messages", { action: "unsend", id: chatId, message: m.id }).then(() => refresh(), (e) => { setError((e as Error).message); void refresh(); });
+    },
+  } : undefined;
+  async function clearChat() {
+    try {
+      await mobileApi("/api/messages", { action: "clear", id: chatId });
+      setMenu(false);
+      setConfirmClear(false);
+      setChatId("");
+      void refresh();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
   const unreadElsewhere = chats.reduce((n, c) => n + (c.id === chatId ? 0 : Number(c.unread) || 0), 0);
   const extras = (
     <>
@@ -1334,6 +1368,12 @@ function PrivateMessages({
                 <Flag />
                 Signaler un problème
               </button>
+              {studio && (
+                <button className="mobile-chat-delete" onClick={() => (confirmClear ? void clearChat() : setConfirmClear(true))}>
+                  <Trash2 />
+                  {confirmClear ? "Confirmer : supprimer pour moi" : "Supprimer la conversation"}
+                </button>
+              )}
             </div>
           )}
           {report && selected && (
@@ -1590,12 +1630,15 @@ function PrivateMessages({
           <ImsgFeed
             feedRef={feed}
             before={history}
+            actions={messageActions}
             items={messages.map((m): ImsgItem => ({
               id: String(m.id),
               mine: !!Number(m.mine),
               body: String(m.body || ""),
               at: new Date(String(m.created_at)),
               file: Number(m.image) === 1 ? { url: "/api/messages?file=" + m.id, mime: String(m.mime || "image/jpeg") } : undefined,
+              reactions: Array.isArray(m.reactions) ? m.reactions : [],
+              reply: m.reply || null,
             }))}
           />
           <div ref={bottom} />
@@ -1608,6 +1651,8 @@ function PrivateMessages({
               onSend={() => void send({ preventDefault() {} } as React.FormEvent)}
               onSendFile={sendFile}
               onError={setError}
+              reply={studio ? replyTo : null}
+              onCancelReply={() => setReplyTo(null)}
             />
           ) : (
             <p className="mobile-subtitle">
