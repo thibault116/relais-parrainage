@@ -1,7 +1,8 @@
 "use client";
 // Briques communes de la messagerie façon Messages d'Apple : fil de bulles, photos, vocaux et barre d'envoi.
-import { ArrowUp, Camera, Images, Mic, Pause, Play, Plus, Trash2, X } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { ArrowUp, Camera, Copy, Images, Mic, Pause, Play, Plus, Reply, Trash2, Undo2, X } from "lucide-react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { ChatTextbox } from "./chat-textbox";
 import "./service-messenger.css";
 
@@ -15,7 +16,24 @@ export type ImsgItem = {
   file?: ImsgFile;
   /** Contenu ajouté sous un message système (ex. boutons de confirmation). */
   extra?: ReactNode;
+  reactions?: { emoji: string; mine: boolean }[];
+  reply?: { id: string; body: string; mine: boolean; gone?: boolean } | null;
 };
+/** Réactions proposées à l'appui long (même liste que REACTIONS côté serveur). */
+export const TAPBACKS = ["❤️", "👍", "👎", "😂", "‼️", "❓", "🔥", "🙏"];
+export type ImsgActions = {
+  peerName: string;
+  onReply: (m: ImsgItem) => void;
+  onReact: (m: ImsgItem, emoji: string) => void;
+  onUnsend?: (m: ImsgItem) => void;
+};
+/** Texte court d'un message pour une citation ou le menu. */
+export function excerpt(m: Pick<ImsgItem, "body" | "file">) {
+  if (m.file?.mime.startsWith("audio/")) return "🎤 Message vocal";
+  if (m.file?.mime.startsWith("image/")) return m.body && m.body !== "Photo" ? "📷 " + m.body : "📷 Photo";
+  return m.body;
+}
+const UNSEND_MS = 15 * 60000;
 
 const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 export const hour = (d: Date) => d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
@@ -125,21 +143,126 @@ function Viewer({ src, onClose }: { src: string; onClose: () => void }) {
   );
 }
 
-/** Fil de messages : heures centrées, bulles groupées avec queue, photos et vocaux. */
-export function ImsgFeed({ items, feedRef, className = "", empty, before }: { items: ImsgItem[]; feedRef: RefObject<HTMLDivElement | null>; className?: string; empty?: ReactNode; before?: ReactNode }) {
+/** Fil de messages : heures centrées, bulles groupées avec queue, photos et vocaux.
+ *  Avec `actions` (compte propriétaire) : glisser à gauche pour voir les heures, à droite pour répondre,
+ *  appui long pour réagir, répondre, copier ou annuler l'envoi. */
+export function ImsgFeed({ items, feedRef, className = "", empty, before, actions }: { items: ImsgItem[]; feedRef: RefObject<HTMLDivElement | null>; className?: string; empty?: ReactNode; before?: ReactNode; actions?: ImsgActions }) {
   const [view, setView] = useState("");
+  const [menu, setMenu] = useState<{ item: ImsgItem; rect: DOMRect; colors: Record<string, string> } | null>(null);
+  const drag = useRef<{ x: number; y: number; pointer: number; id?: string; row?: HTMLElement | null; mode?: "times" | "reply"; pull?: number; timer?: number } | null>(null);
+  const suppress = useRef(false);
   const lastText = [...items].reverse().find((m) => !m.system);
   const lastMine = lastText?.mine ? lastText.id : undefined;
+  const byId = new Map(items.map((m) => [m.id, m]));
+  useEffect(() => () => window.clearTimeout(drag.current?.timer), []);
+
+  function reset(d: NonNullable<typeof drag.current>) {
+    const el = feedRef.current;
+    el?.classList.remove("dragging");
+    el?.style.setProperty("--imsg-reveal", "0px");
+    el?.style.setProperty("--imsg-reveal-o", "0");
+    d.row?.style.setProperty("--imsg-pull", "0px");
+    d.row?.style.setProperty("--imsg-pull-o", "0");
+    d.row?.classList.remove("imsg-pull-ready");
+  }
+  function down(e: ReactPointerEvent<HTMLDivElement>) {
+    if (!actions || e.button !== 0) return;
+    suppress.current = false;
+    const bubble = (e.target as Element).closest<HTMLElement>("[data-msg]");
+    const d: NonNullable<typeof drag.current> = { x: e.clientX, y: e.clientY, pointer: e.pointerId, id: bubble?.dataset.msg, row: bubble?.closest<HTMLElement>(".imsg-item") };
+    if (bubble && d.id) {
+      d.timer = window.setTimeout(() => {
+        const item = byId.get(d.id!);
+        if (!item || drag.current !== d) return;
+        drag.current = null;
+        suppress.current = true;
+        navigator.vibrate?.(8);
+        const style = getComputedStyle(feedRef.current || bubble);
+        const colors: Record<string, string> = {};
+        for (const k of ["--imsg-mine", "--imsg-theirs", "--imsg-theirs-ink", "--imsg-muted"]) colors[k] = style.getPropertyValue(k);
+        setMenu({ item, rect: bubble.getBoundingClientRect(), colors });
+      }, 430);
+    }
+    drag.current = d;
+  }
+  function move(e: ReactPointerEvent<HTMLDivElement>) {
+    const d = drag.current;
+    if (!d || e.pointerId !== d.pointer) return;
+    const dx = e.clientX - d.x,
+      dy = e.clientY - d.y;
+    if (!d.mode) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      window.clearTimeout(d.timer);
+      if (Math.abs(dx) < Math.abs(dy) * 1.2 || (dx > 0 && !d.id)) {
+        drag.current = null;
+        return;
+      }
+      d.mode = dx > 0 ? "reply" : "times";
+      feedRef.current?.classList.add("dragging");
+      try { feedRef.current?.setPointerCapture(e.pointerId); } catch {}
+    }
+    if (d.mode === "times") {
+      const v = Math.max(0, Math.min(64, -dx));
+      feedRef.current?.style.setProperty("--imsg-reveal", v + "px");
+      feedRef.current?.style.setProperty("--imsg-reveal-o", String(v / 64));
+    } else {
+      const v = Math.max(0, Math.min(84, dx * 0.75));
+      if (v >= 56 && (d.pull || 0) < 56) navigator.vibrate?.(6);
+      d.pull = v;
+      d.row?.style.setProperty("--imsg-pull", v + "px");
+      d.row?.style.setProperty("--imsg-pull-o", String(Math.min(1, v / 56)));
+      d.row?.classList.toggle("imsg-pull-ready", v >= 56);
+    }
+  }
+  function up(e: ReactPointerEvent<HTMLDivElement>) {
+    const d = drag.current;
+    if (!d || e.pointerId !== d.pointer) return;
+    drag.current = null;
+    window.clearTimeout(d.timer);
+    if (!d.mode) return;
+    suppress.current = true;
+    reset(d);
+    const item = d.id ? byId.get(d.id) : undefined;
+    if (e.type === "pointerup" && d.mode === "reply" && (d.pull || 0) >= 56 && item && actions) actions.onReply(item);
+  }
+  function jump(id: string) {
+    const el = feedRef.current?.querySelector<HTMLElement>(`[data-msg="${CSS.escape(id)}"]`);
+    if (!el) return;
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    el.classList.remove("imsg-flash");
+    void el.offsetWidth;
+    el.classList.add("imsg-flash");
+  }
+  const tapbacks = (m: ImsgItem) => {
+    if (!m.reactions?.length) return null;
+    const list = [...new Set(m.reactions.map((r) => r.emoji))].slice(0, 3);
+    return (
+      <span className={`imsg-tapback${m.reactions.some((r) => r.mine) ? " mine" : ""}`} aria-label={`Réactions : ${list.join(" ")}`}>
+        {list.join("")}
+        {m.reactions.length > 1 && <b>{m.reactions.length}</b>}
+      </span>
+    );
+  };
   return (
-    <div className={`imsg-feed ${className}`} ref={feedRef}>
+    <>
+    <div
+      className={`imsg-feed ${className}${actions ? " gest" : ""}`}
+      ref={feedRef}
+      onPointerDown={actions ? down : undefined}
+      onPointerMove={actions ? move : undefined}
+      onPointerUp={actions ? up : undefined}
+      onPointerCancel={actions ? up : undefined}
+      onContextMenu={actions ? (e) => { if ((e.target as Element).closest("[data-msg]")) e.preventDefault(); } : undefined}
+      onClickCapture={actions ? (e) => { if (suppress.current) { suppress.current = false; e.stopPropagation(); e.preventDefault(); } } : undefined}
+    >
       {before}
       {items.map((m, i) => {
         const prev = items[i - 1],
           next = items[i + 1];
         const gap = !prev || m.at.getTime() - prev.at.getTime() > 15 * 60000;
         const same = (a?: ImsgItem) => !!a && !a.system && !m.system && a.mine === m.mine;
-        const joinsNext = same(next) && next!.at.getTime() - m.at.getTime() < 2 * 60000 && !(next!.at.getTime() - m.at.getTime() > 15 * 60000);
-        const joinsPrev = !gap && same(prev) && m.at.getTime() - prev!.at.getTime() < 2 * 60000;
+        const joinsNext = same(next) && next!.at.getTime() - m.at.getTime() < 2 * 60000 && !(next!.at.getTime() - m.at.getTime() > 15 * 60000) && !next!.reply;
+        const joinsPrev = !gap && same(prev) && m.at.getTime() - prev!.at.getTime() < 2 * 60000 && !m.reply;
         const side = m.mine ? "mine" : "theirs";
         const photo = m.file?.mime.startsWith("image/");
         const voice = m.file?.mime.startsWith("audio/");
@@ -154,27 +277,39 @@ export function ImsgFeed({ items, feedRef, className = "", empty, before }: { it
               </div>
             ) : (
               <>
-                {photo && (
-                  <button type="button" data-motion-message={m.id} className={`imsg-photo ${side}${joinsPrev ? " joined" : ""}`} onClick={() => setView(m.file!.url)} aria-label="Agrandir la photo">
-                    <img src={m.file!.url} alt="Photo partagée" loading="lazy" />
+                {actions && <span className="imsg-pull-icon" aria-hidden="true"><Reply size={17} /></span>}
+                {m.reply && (
+                  <button type="button" className={`imsg-quote ${side}`} onClick={() => jump(m.reply!.id)} aria-label="Voir le message cité">
+                    <small>{m.mine ? (m.reply.mine ? "Tu t’es répondu" : `Tu as répondu à ${actions?.peerName || "ce message"}`) : `${actions?.peerName || "Réponse"} ${m.reply.mine ? "t’a répondu" : "a répondu"}`}</small>
+                    <span>{m.reply.body}</span>
                   </button>
                 )}
+                {photo && (
+                  <button type="button" data-motion-message={m.id} data-msg={m.id} className={`imsg-photo ${side}${joinsPrev ? " joined" : ""}`} onClick={() => setView(m.file!.url)} aria-label="Agrandir la photo">
+                    <img src={m.file!.url} alt="Photo partagée" loading="lazy" draggable={false} />
+                  </button>
+                )}
+                {photo && !caption && m.reactions?.length ? <div className={`imsg-tapback-row ${side}`}>{tapbacks(m)}</div> : null}
                 {voice && (
-                  <div data-motion-message={m.id} title={hour(m.at)} className={`imsg-bubble ${side}${joinsNext ? "" : " tail"}${joinsPrev ? " joined" : ""}`}>
+                  <div data-motion-message={m.id} data-msg={m.id} title={hour(m.at)} className={`imsg-bubble ${side}${joinsNext ? "" : " tail"}${joinsPrev ? " joined" : ""}`}>
                     <AudioBubble id={m.id} file={m.file!} body={m.body} mine={m.mine} />
+                    {tapbacks(m)}
                   </div>
                 )}
                 {!photo && !voice && (
-                  <div data-motion-message={m.id} title={hour(m.at)} className={`imsg-bubble ${side}${joinsNext ? "" : " tail"}${joinsPrev ? " joined" : ""}`}>
+                  <div data-motion-message={m.id} data-msg={m.id} title={hour(m.at)} className={`imsg-bubble ${side}${joinsNext ? "" : " tail"}${joinsPrev ? " joined" : ""}`}>
                     <p>{m.body}</p>
+                    {tapbacks(m)}
                   </div>
                 )}
                 {caption && (
-                  <div title={hour(m.at)} className={`imsg-bubble ${side} joined${joinsNext ? "" : " tail"}`}>
+                  <div data-msg={m.id} title={hour(m.at)} className={`imsg-bubble ${side} joined${joinsNext ? "" : " tail"}`}>
                     <p>{caption}</p>
+                    {tapbacks(m)}
                   </div>
                 )}
                 {m.id === lastMine && <small className="imsg-receipt">Envoyé</small>}
+                {actions && <time className="imsg-time" dateTime={m.at.toISOString()}>{hour(m.at)}</time>}
               </>
             )}
           </div>
@@ -183,6 +318,57 @@ export function ImsgFeed({ items, feedRef, className = "", empty, before }: { it
       {empty}
       {view && <Viewer src={view} onClose={() => setView("")} />}
     </div>
+    {/* Hors du fil : ses clics ne passent pas par les gestes du fil. */}
+    {menu && actions && <MessageMenu {...menu} actions={actions} onClose={() => setMenu(null)} />}
+    </>
+  );
+}
+
+/** Appui long sur une bulle : réactions au-dessus, actions en dessous, le reste flouté. */
+function MessageMenu({ item, rect, colors, actions, onClose }: { item: ImsgItem; rect: DOMRect; colors: Record<string, string>; actions: ImsgActions; onClose: () => void }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [onClose]);
+  const mine = item.reactions?.find((r) => r.mine)?.emoji;
+  const text = !item.file || (item.file.mime.startsWith("image/") && item.body && item.body !== "Photo") ? item.body : "";
+  const canUnsend = item.mine && !!actions.onUnsend && Date.now() - item.at.getTime() < UNSEND_MS;
+  const height = Math.min(rect.height, 220);
+  const menuHeight = 46 * (1 + (text ? 1 : 0) + (canUnsend ? 1 : 0)) + 8;
+  const top = Math.max(64, Math.min(rect.top, window.innerHeight - height - menuHeight - 24));
+  return createPortal(
+    <div className="imsg-ctx" style={colors as React.CSSProperties} onClick={onClose} onContextMenu={(e) => e.preventDefault()}>
+      <div className={`imsg-ctx-stack ${item.mine ? "mine" : "theirs"}`} style={{ top: top - 58 }} onClick={(e) => e.stopPropagation()}>
+        <div className="imsg-ctx-reactions" role="group" aria-label="Réagir">
+          {TAPBACKS.map((emoji) => (
+            <button key={emoji} type="button" className={mine === emoji ? "on" : ""} aria-label={`Réagir ${emoji}`} aria-pressed={mine === emoji} onClick={() => { actions.onReact(item, mine === emoji ? "" : emoji); onClose(); }}>
+              {emoji}
+            </button>
+          ))}
+        </div>
+        <div className={`imsg-ctx-bubble ${item.mine ? "mine" : "theirs"}`} style={{ maxHeight: height }}>
+          <p>{excerpt(item)}</p>
+        </div>
+        <div className="imsg-ctx-menu" role="menu">
+          <button type="button" role="menuitem" onClick={() => { actions.onReply(item); onClose(); }}>
+            Répondre <Reply size={18} />
+          </button>
+          {text && (
+            <button type="button" role="menuitem" onClick={() => { void navigator.clipboard?.writeText(text).then(() => { setCopied(true); window.setTimeout(onClose, 450); }, onClose); }}>
+              {copied ? "Copié" : "Copier"} <Copy size={18} />
+            </button>
+          )}
+          {canUnsend && (
+            <button type="button" role="menuitem" className="danger" onClick={() => { actions.onUnsend!(item); onClose(); }}>
+              Annuler l’envoi <Undo2 size={18} />
+            </button>
+          )}
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -219,7 +405,11 @@ export function ImsgComposer({
   onSend,
   onSendFile,
   onError,
+  reply,
+  onCancelReply,
 }: {
+  reply?: { id: string; body: string; who: string } | null;
+  onCancelReply?: () => void;
   className?: string;
   label: string;
   value: string;
@@ -239,6 +429,14 @@ export function ImsgComposer({
     recRef = useRef<Recording | null>(null),
     sendOnStop = useRef(false);
   recRef.current = rec;
+  const form = useRef<HTMLFormElement>(null);
+  // Répondre ouvre la saisie, comme sur iPhone (clavier Mentora : appui simulé sur le champ).
+  useEffect(() => {
+    if (!reply) return;
+    const field = form.current?.querySelector<HTMLElement>(".chat-textbox");
+    if (field?.classList.contains("mk-field")) field.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
+    else field?.focus();
+  }, [reply?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { stopTracks(recRef.current); }, []);
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url); }, [photo]);
   useEffect(() => {
@@ -329,6 +527,7 @@ export function ImsgComposer({
   const ready = !!photo || !!value.trim();
   return (
     <form
+      ref={form}
       className={`imsg-composer ${className}`}
       onSubmit={(e) => {
         e.preventDefault();
@@ -375,6 +574,16 @@ export function ImsgComposer({
             <Plus size={21} strokeWidth={2.4} />
           </button>
           <div className="chat-input-pill imsg-pill">
+            {reply && (
+              <div className="imsg-replying">
+                <Reply size={15} aria-hidden="true" />
+                <span>
+                  <b>Réponse à {reply.who}</b>
+                  <small>{reply.body}</small>
+                </span>
+                <button type="button" aria-label="Annuler la réponse" onPointerDown={(e) => e.preventDefault()} onClick={onCancelReply}><X size={13} strokeWidth={3} /></button>
+              </div>
+            )}
             {photo && (
               <div className="imsg-attachment">
                 <img src={photo.url} alt="Photo à envoyer" />
