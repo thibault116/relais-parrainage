@@ -51,7 +51,8 @@
   margin-bottom: 11px;
   justify-content: center;
 }
-.mk-row:last-child { margin-bottom: 0; }
+/* La dernière rangée n'a jamais de marge : l'aperçu ou les accents ajoutés après ne doivent pas agrandir le clavier. */
+.mk-row.mk-bottom { margin-bottom: 0; }
 .mk-key {
   position: relative;
   flex: 1 1 0;
