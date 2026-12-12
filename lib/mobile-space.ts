@@ -14,8 +14,49 @@ export async function migrateMobileSpace() {
     `CREATE TABLE IF NOT EXISTS private_chat_preferences(user_id TEXT NOT NULL,chat_id TEXT NOT NULL,pinned INTEGER NOT NULL DEFAULT 0,read_at TEXT NOT NULL DEFAULT '',PRIMARY KEY(user_id,chat_id))`,
     `CREATE TABLE IF NOT EXISTS member_blocks(user_id TEXT NOT NULL,target_id TEXT NOT NULL,PRIMARY KEY(user_id,target_id))`,
     `CREATE TABLE IF NOT EXISTS pair_notes(id TEXT PRIMARY KEY,pair_id TEXT NOT NULL,author_id TEXT NOT NULL,body TEXT NOT NULL,created_at TEXT NOT NULL)`,
+    ...MESSAGE_EXTRAS,
   ])
     await query(sql);
+}
+// Réactions, réponses et conversations supprimées « pour moi » (façon Messages d'Apple).
+const MESSAGE_EXTRAS = [
+  `CREATE TABLE IF NOT EXISTS private_message_reactions(message_id TEXT NOT NULL,user_id TEXT NOT NULL,emoji TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(message_id,user_id))`,
+  `CREATE TABLE IF NOT EXISTS private_message_replies(message_id TEXT PRIMARY KEY,reply_to TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS private_chat_cleared(user_id TEXT NOT NULL,chat_id TEXT NOT NULL,cleared_at TEXT NOT NULL,PRIMARY KEY(user_id,chat_id))`,
+];
+let extrasReady: Promise<void> | undefined;
+/** Crée à la demande les tables des réactions, réponses et suppressions (sans migration manuelle). */
+export function messageExtras() {
+  return (extrasReady ??= (async () => {
+    for (const sql of MESSAGE_EXTRAS) await query(sql);
+  })().catch((e) => {
+    extrasReady = undefined;
+    throw e;
+  }));
+}
+export const REACTIONS = ["❤️", "👍", "👎", "😂", "‼️", "❓", "🔥", "🙏"];
+/** Réactions et citations des messages affichés. */
+export async function messageDecorations(userId: string, ids: string[]) {
+  const reactions = new Map<string, { emoji: string; mine: boolean }[]>();
+  const replies = new Map<string, { id: string; body: string; mine: boolean; gone: boolean }>();
+  if (!ids.length) return { reactions, replies };
+  await messageExtras();
+  const list = ids.map((_, i) => "$" + (i + 1)).join(",");
+  for (const r of await query(`SELECT message_id,user_id,emoji FROM private_message_reactions WHERE message_id IN(${list}) ORDER BY created_at`, ids)) {
+    const key = String(r.message_id);
+    reactions.set(key, [...(reactions.get(key) || []), { emoji: String(r.emoji), mine: String(r.user_id) === userId }]);
+  }
+  for (const r of await query(
+    `SELECT r.message_id,r.reply_to,o.body,o.author_id,o.file_mime FROM private_message_replies r LEFT JOIN private_messages o ON o.id=r.reply_to WHERE r.message_id IN(${list})`,
+    ids,
+  ))
+    replies.set(String(r.message_id), {
+      id: String(r.reply_to),
+      body: r.author_id == null ? "Message supprimé" : String(r.file_mime || "").startsWith("image/") && (!r.body || r.body === "Photo") ? "📷 Photo" : String(r.body || ""),
+      mine: String(r.author_id) === userId,
+      gone: r.author_id == null,
+    });
+  return { reactions, replies };
 }
 export async function mobileMember(id: string) {
   const [p] = await query(
@@ -104,14 +145,15 @@ export async function chatAccess(userId: string, id: string) {
 }
 export async function listChats(userId: string) {
   await mobileMember(userId);
+  await messageExtras();
   const rows = await query(
     `SELECT c.id,c.status,c.created_at,c.requested_by,p.id AS profile_id,p.name,p.role,p.details,p.visible,COALESCE(pr.pinned,0) AS pinned,
  (SELECT body FROM private_messages m WHERE m.chat_id=c.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS last_body,
  (SELECT MAX(created_at) FROM private_messages m WHERE m.chat_id=c.id) AS last_at,
- (SELECT COUNT(*) FROM private_messages m WHERE m.chat_id=c.id AND m.author_id<>$1 AND m.created_at>COALESCE(pr.read_at,'')) AS unread,
+ (SELECT COUNT(*) FROM private_messages m WHERE m.chat_id=c.id AND m.author_id<>$1 AND m.created_at>COALESCE(pr.read_at,'') AND m.created_at>COALESCE((SELECT cleared_at FROM private_chat_cleared x WHERE x.chat_id=c.id AND x.user_id=$1),'')) AS unread,
  CASE WHEN EXISTS(SELECT 1 FROM accompaniments a WHERE a.status IN ('active','completed') AND ((a.mentor_id=c.user_a AND a.beginner_id=c.user_b) OR (a.mentor_id=c.user_b AND a.beginner_id=c.user_a))) THEN 1 ELSE 0 END AS is_pair,
  CASE WHEN EXISTS(SELECT 1 FROM member_blocks b WHERE b.user_id=$1 AND b.target_id=p.user_id) THEN 1 ELSE 0 END AS blocked
- FROM private_chats c JOIN profiles p ON p.user_id=CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END LEFT JOIN private_chat_preferences pr ON pr.chat_id=c.id AND pr.user_id=$1 WHERE (c.user_a=$1 OR c.user_b=$1) AND NOT EXISTS(SELECT 1 FROM profile_blocks WHERE user_id IN(c.user_a,c.user_b)) ORDER BY COALESCE(pr.pinned,0) DESC,last_at DESC,c.created_at DESC`,
+ FROM private_chats c JOIN profiles p ON p.user_id=CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END LEFT JOIN private_chat_preferences pr ON pr.chat_id=c.id AND pr.user_id=$1 WHERE (c.user_a=$1 OR c.user_b=$1) AND NOT EXISTS(SELECT 1 FROM profile_blocks WHERE user_id IN(c.user_a,c.user_b)) AND NOT EXISTS(SELECT 1 FROM private_chat_cleared x WHERE x.chat_id=c.id AND x.user_id=$1 AND x.cleared_at>=COALESCE((SELECT MAX(created_at) FROM private_messages m WHERE m.chat_id=c.id),c.created_at)) ORDER BY COALESCE(pr.pinned,0) DESC,last_at DESC,c.created_at DESC`,
     [userId],
   );
   return rows.map(({ details, ...row }): Record<string, unknown> => {
@@ -279,6 +321,10 @@ export async function deleteMobileMember(userId: string) {
       [String(c.id)],
     ))
       await deleteProof(String(f.file_path));
+    await messageExtras();
+    await query("DELETE FROM private_message_reactions WHERE message_id IN(SELECT id FROM private_messages WHERE chat_id=$1)", [String(c.id)]);
+    await query("DELETE FROM private_message_replies WHERE message_id IN(SELECT id FROM private_messages WHERE chat_id=$1)", [String(c.id)]);
+    await query("DELETE FROM private_chat_cleared WHERE chat_id=$1", [String(c.id)]);
     await query("DELETE FROM private_messages WHERE chat_id=$1", [
       String(c.id),
     ]);
