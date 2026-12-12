@@ -7,7 +7,10 @@ import {
   chatAccess,
   connectChat,
   listChats,
+  messageDecorations,
+  messageExtras,
   mobileMember,
+  REACTIONS,
   sendPrivate,
 } from "@/lib/mobile-space";
 import {
@@ -42,6 +45,13 @@ function failure(e: unknown) {
     code.includes("AUTH") ? 401 : code.includes("RATE") ? 429 : 403,
   );
 }
+/** Lie un message à celui auquel il répond (même conversation uniquement). */
+async function linkReply(chat: string, message: string, replyTo: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(replyTo)) return;
+  await messageExtras();
+  const [target] = await query("SELECT id FROM private_messages WHERE id=$1 AND chat_id=$2", [replyTo, chat]);
+  if (target) await query("INSERT INTO private_message_replies(message_id,reply_to) VALUES($1,$2) ON CONFLICT(message_id) DO NOTHING", [message, replyTo]);
+}
 export async function GET(r: Request) {
   try {
     const u = await account(r),
@@ -71,13 +81,16 @@ export async function GET(r: Request) {
     if (c.status !== "accepted")
       return json({ chat: c, messages: [], hasOlder: false });
     const before = url.searchParams.get("before") || "";
+    await messageExtras();
     const rows = await query(
-      `SELECT m.id,m.body,m.created_at,CASE WHEN m.author_id=$2 THEN 1 ELSE 0 END AS mine,CASE WHEN m.file_path IS NULL THEN 0 ELSE 1 END AS image,m.file_mime AS mime FROM private_messages m WHERE m.chat_id=$1 AND ($3='' OR EXISTS(SELECT 1 FROM private_messages ref WHERE ref.id=$3 AND ref.chat_id=$1 AND (m.created_at<ref.created_at OR (m.created_at=ref.created_at AND m.id<ref.id)))) ORDER BY m.created_at DESC,m.id DESC LIMIT 51`,
+      `SELECT m.id,m.body,m.created_at,CASE WHEN m.author_id=$2 THEN 1 ELSE 0 END AS mine,CASE WHEN m.file_path IS NULL THEN 0 ELSE 1 END AS image,m.file_mime AS mime FROM private_messages m WHERE m.chat_id=$1 AND ($3='' OR EXISTS(SELECT 1 FROM private_messages ref WHERE ref.id=$3 AND ref.chat_id=$1 AND (m.created_at<ref.created_at OR (m.created_at=ref.created_at AND m.id<ref.id)))) AND m.created_at>COALESCE((SELECT cleared_at FROM private_chat_cleared x WHERE x.chat_id=$1 AND x.user_id=$2),'') ORDER BY m.created_at DESC,m.id DESC LIMIT 51`,
       [id, u.id, before],
     );
+    const shown = rows.slice(0, 50).reverse();
+    const { reactions, replies } = await messageDecorations(u.id, shown.map((m) => String(m.id)));
     return json({
       chat: { id: c.id, canSend: c.canSend, status: c.status },
-      messages: rows.slice(0, 50).reverse(),
+      messages: shown.map((m) => ({ ...m, reactions: reactions.get(String(m.id)) || [], reply: replies.get(String(m.id)) || null })),
       hasOlder: rows.length > 50,
     });
   } catch (e) {
@@ -95,7 +108,8 @@ export async function POST(r: Request) {
       const form = await r.formData(),
         file = form.get("file"),
         id = String(form.get("chat") || ""),
-        body = String(form.get("body") || "").trim();
+        body = String(form.get("body") || "").trim(),
+        replyTo = String(form.get("replyTo") || "");
       if (!(file instanceof File) || file.size > 4000000 || body.length > 3000)
         throw Error("ACCESS");
       const c = await chatAccess(u.id, id);
@@ -111,6 +125,7 @@ export async function POST(r: Request) {
         mime,
       });
       saved = undefined;
+      await linkReply(id, message, replyTo);
       after(() => runPushWorker(message));
       return json({ ok: true }, 201);
     }
@@ -126,6 +141,18 @@ export async function POST(r: Request) {
           action: z.literal("send"),
           id: z.string().length(64),
           body: z.string().trim().min(1).max(3000),
+          replyTo: z.string().uuid().optional(),
+        }),
+        z.object({
+          action: z.literal("react"),
+          id: z.string().length(64),
+          message: z.string().uuid(),
+          emoji: z.string().max(8),
+        }),
+        z.object({
+          action: z.enum(["unsend", "clear"]),
+          id: z.string().length(64),
+          message: z.string().uuid().optional(),
         }),
         z.object({
           action: z.enum([
@@ -151,8 +178,41 @@ export async function POST(r: Request) {
     const c = await chatAccess(u.id, d.id);
     if (d.action === "send") {
       const id = await sendPrivate(u.id, d.id, d.body);
+      if (d.replyTo) await linkReply(d.id, id, d.replyTo);
       after(() => runPushWorker(id));
       return json({ ok: true }, 201);
+    }
+    if (d.action === "react") {
+      if (c.status !== "accepted" || (d.emoji && !REACTIONS.includes(d.emoji))) throw Error("ACCESS");
+      await messageExtras();
+      const [m] = await query("SELECT id FROM private_messages WHERE id=$1 AND chat_id=$2", [d.message, d.id]);
+      if (!m) throw Error("ACCESS");
+      await query("DELETE FROM private_message_reactions WHERE message_id=$1 AND user_id=$2", [d.message, u.id]);
+      if (d.emoji)
+        await query("INSERT INTO private_message_reactions(message_id,user_id,emoji,created_at) VALUES($1,$2,$3,$4)", [d.message, u.id, d.emoji, new Date().toISOString()]);
+      return json({ ok: true });
+    }
+    if (d.action === "unsend") {
+      // Annuler l'envoi : son propre message, dans les 15 minutes, comme sur iPhone.
+      await messageExtras();
+      const [m] = await query("SELECT id,file_path,created_at FROM private_messages WHERE id=$1 AND chat_id=$2 AND author_id=$3", [d.message || "", d.id, u.id]);
+      if (!m || Date.now() - new Date(String(m.created_at)).getTime() > 15 * 60000) throw Error("ACCESS");
+      await query("DELETE FROM private_message_reactions WHERE message_id=$1", [String(m.id)]);
+      await query("DELETE FROM private_message_replies WHERE message_id=$1", [String(m.id)]);
+      await query("DELETE FROM private_messages WHERE id=$1", [String(m.id)]);
+      if (m.file_path) await deleteProof(String(m.file_path)).catch(() => {});
+      return json({ ok: true });
+    }
+    if (d.action === "clear") {
+      // Supprimer la conversation pour soi : elle revient seulement si un nouveau message arrive.
+      await messageExtras();
+      const now = new Date().toISOString();
+      await query(
+        "INSERT INTO private_chat_cleared(user_id,chat_id,cleared_at) VALUES($1,$2,$3) ON CONFLICT(user_id,chat_id) DO UPDATE SET cleared_at=excluded.cleared_at",
+        [u.id, d.id, now],
+      );
+      await query("UPDATE private_chat_preferences SET pinned=0 WHERE user_id=$1 AND chat_id=$2", [u.id, d.id]);
+      return json({ ok: true });
     }
     if (d.action === "accept" || d.action === "decline") {
       const result = await query(
