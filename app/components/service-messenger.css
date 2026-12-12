@@ -155,3 +155,60 @@
 :root body:has(.imsg.service-chat,.imsg.mobile-dm.open) button.suggestion-launcher,:root body.premium-member-active:has(.imsg.service-chat,.imsg.mobile-dm.open) button.suggestion-launcher{display:none!important}
 @media (prefers-reduced-motion:reduce){.imsg *{transition:none!important;animation:none!important}}
 .imsg-composer input[type=file]{display:none!important}
+
+/* Gestes façon iPhone (compte propriétaire) : heures à gauche, réponse à droite, appui long. */
+.imsg-feed.gest{touch-action:pan-y}
+.imsg-feed.gest .imsg-item{position:relative}
+.imsg-feed.gest .imsg-bubble,.imsg-feed.gest .imsg-photo,.imsg-feed.gest .imsg-quote{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.imsg-feed.gest .imsg-item>:is(.imsg-bubble,.imsg-photo,.imsg-quote,.imsg-receipt,.imsg-tapback-row){transform:translateX(calc(var(--imsg-pull,0px) - var(--imsg-reveal,0px)));transition:transform .28s cubic-bezier(.2,.9,.25,1)}
+.imsg-feed.gest.dragging .imsg-item>*{transition:none}
+.imsg-time{position:absolute;right:0;bottom:2px;font-size:11px;color:var(--imsg-muted);opacity:var(--imsg-reveal-o,0);transform:translateX(calc(64px - var(--imsg-reveal,0px)));transition:transform .28s cubic-bezier(.2,.9,.25,1),opacity .28s;pointer-events:none;font-variant-numeric:tabular-nums}
+.imsg-pull-icon{position:absolute;left:2px;bottom:6px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:var(--imsg-muted);background:var(--imsg-sep);opacity:var(--imsg-pull-o,0);transform:scale(calc(.6 + var(--imsg-pull-o,0) * .4));transition:opacity .2s,transform .2s;pointer-events:none}
+.imsg-pull-ready .imsg-pull-icon{color:#fff;background:var(--imsg-mine)}
+.imsg .imsg-bubble.imsg-flash,.imsg .imsg-photo.imsg-flash{animation:imsg-flash 1.1s ease}
+@keyframes imsg-flash{0%,100%{filter:none}25%{filter:brightness(1.45)}}
+/* Réactions sur les bulles. */
+.imsg-tapback{position:absolute;top:-15px;display:inline-flex;align-items:center;gap:1px;min-width:26px;height:26px;padding:0 6px;border-radius:13px;font-size:14px;line-height:1;background:var(--imsg-theirs);border:2px solid var(--premium-bg,#0e0d12);color:var(--imsg-theirs-ink);z-index:1;white-space:nowrap}
+.imsg-tapback b{font-size:11px;font-weight:600;margin-left:2px}
+.imsg-tapback.mine{background:var(--imsg-mine);color:#fff}
+.imsg .imsg-bubble.mine .imsg-tapback{left:-12px}
+.imsg .imsg-bubble.theirs .imsg-tapback{right:-12px}
+.imsg .imsg-bubble:has(.imsg-tapback){margin-top:16px}
+.imsg-tapback-row{display:flex;margin-top:-12px;position:relative;z-index:1}
+.imsg-tapback-row.mine{justify-content:flex-end}
+.imsg-tapback-row .imsg-tapback{position:static}
+/* Citation au-dessus d'une réponse. */
+.imsg .imsg-quote{display:flex;flex-direction:column;gap:2px;max-width:70%;margin-top:10px;padding:0;border:0;background:none;color:var(--imsg-muted);text-align:left;font:inherit}
+.imsg .imsg-quote.mine{align-self:flex-end;align-items:flex-end;text-align:right}
+.imsg .imsg-quote.theirs{align-self:flex-start;align-items:flex-start}
+.imsg .imsg-quote small{font-size:11px;padding:0 10px}
+.imsg .imsg-quote span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding:6px 11px;border-radius:16px;border:1px solid var(--imsg-sep);font-size:14px;line-height:1.3;opacity:.75}
+.imsg .imsg-quote+.imsg-bubble,.imsg .imsg-quote+.imsg-photo{margin-top:3px}
+/* Barre « Réponse à … » dans la saisie. */
+.imsg-replying{display:flex;align-items:center;gap:8px;margin:2px 2px 6px;padding:6px 6px 6px 10px;border-radius:14px;background:var(--imsg-sep);color:var(--imsg-muted)}
+.imsg-replying span{flex:1;min-width:0;display:flex;flex-direction:column}
+.imsg-replying b{font-size:12px;font-weight:600;color:var(--imsg-mine)}
+.imsg-replying small{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.imsg-replying button{display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:var(--imsg-muted);color:#111}
+/* Menu de l'appui long. */
+.imsg-ctx{position:fixed;inset:0;z-index:450;background:#0009;-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);animation:imsg-ctx-in .18s ease;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+@keyframes imsg-ctx-in{from{opacity:0}}
+.imsg-ctx-stack{position:absolute;left:12px;right:12px;display:flex;flex-direction:column;gap:8px;animation:imsg-ctx-pop .22s cubic-bezier(.2,.9,.25,1.2)}
+@keyframes imsg-ctx-pop{from{transform:scale(.94);opacity:.4}}
+.imsg-ctx-stack.mine{align-items:flex-end}
+.imsg-ctx-stack.theirs{align-items:flex-start}
+.imsg-ctx-reactions{display:flex;gap:2px;padding:5px 7px;border-radius:26px;background:#2c2b31;box-shadow:0 8px 24px #0007;max-width:100%;overflow-x:auto}
+.imsg-ctx-reactions button{width:40px;height:40px;flex:none;padding:0;border:0;border-radius:50%;background:none;font-size:23px;line-height:40px}
+.imsg-ctx-reactions button.on{background:var(--imsg-mine,#8b3dff)}
+.imsg-ctx-bubble{max-width:78%;overflow:hidden;padding:8px 13px;border-radius:18px;background:var(--imsg-theirs,#26252b);color:var(--imsg-theirs-ink,#f5f3f7)}
+.imsg-ctx-bubble.mine{background:var(--imsg-mine,#8b3dff);color:#fff}
+.imsg-ctx-bubble p{margin:0;font-size:16px;line-height:1.32;white-space:pre-wrap;overflow-wrap:anywhere}
+.imsg-ctx-menu{min-width:220px;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:#2c2b31e8;box-shadow:0 10px 30px #0008}
+.imsg-ctx-menu button{display:flex;align-items:center;justify-content:space-between;gap:16px;height:46px;padding:0 16px;border:0;background:none;color:#f5f3f7;font-size:16px;text-align:left}
+.imsg-ctx-menu button+button{border-top:1px solid #ffffff14}
+.imsg-ctx-menu button.danger{color:#ff6961}
+.mobile-chat-menu .mobile-chat-delete{color:#ff6961}
+:root[data-theme="light"] .imsg-ctx{background:#fff8}
+:root[data-theme="light"] .imsg-ctx-reactions,:root[data-theme="light"] .imsg-ctx-menu{background:#f2f2f7f0}
+:root[data-theme="light"] .imsg-ctx-menu button{color:#111}
+:root[data-theme="light"] .imsg-ctx-menu button+button{border-top-color:#0000001a}
