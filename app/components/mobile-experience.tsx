@@ -1309,8 +1309,8 @@ function PrivateMessages({
   }
   // Messagerie façon iPhone pour tous les membres (serviceThreads est fourni quand le serveur active ce design).
   const imessage = !!serviceThreads;
-  // Compte propriétaire : réactions, réponses, heures et annulation d'envoi façon iPhone.
-  const messageActions: ImsgActions | undefined = studio && selected ? {
+  // Réactions, réponses, heures et annulation d'envoi façon iPhone (tous les membres de la messagerie).
+  const messageActions: ImsgActions | undefined = selected ? {
     peerName: String(selected.name || "Membre"),
     onReply: (m) => setReplyTo({ id: m.id, body: excerpt(m), who: m.mine ? "toi" : String(selected.name || "Membre") }),
     onReact: (m, emoji) => {
@@ -1368,12 +1368,10 @@ function PrivateMessages({
                 <Flag />
                 Signaler un problème
               </button>
-              {studio && (
-                <button className="mobile-chat-delete" onClick={() => (confirmClear ? void clearChat() : setConfirmClear(true))}>
-                  <Trash2 />
-                  {confirmClear ? "Confirmer : supprimer pour moi" : "Supprimer la conversation"}
-                </button>
-              )}
+              <button className="mobile-chat-delete" onClick={() => (confirmClear ? void clearChat() : setConfirmClear(true))}>
+                <Trash2 />
+                {confirmClear ? "Confirmer : supprimer pour moi" : "Supprimer la conversation"}
+              </button>
             </div>
           )}
           {report && selected && (
@@ -1651,7 +1649,7 @@ function PrivateMessages({
               onSend={() => void send({ preventDefault() {} } as React.FormEvent)}
               onSendFile={sendFile}
               onError={setError}
-              reply={studio ? replyTo : null}
+              reply={replyTo}
               onCancelReply={() => setReplyTo(null)}
             />
           ) : (
