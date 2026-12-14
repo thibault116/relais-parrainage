@@ -24,7 +24,7 @@ import {
   MobileExperience,
   MobileProfileActions, ProfileBookmarkScope,
 } from "./components/mobile-experience";
-import { useFeature, BetaSettings } from "./components/beta";
+import { useFeature } from "./components/beta";
 import { OnboardingSummary } from "./components/onboarding-summary";
 import { ProfileForm as NewProfileForm } from "./components/intake-journey";
 import { t as translateUi } from "@/app/components/language";
@@ -1272,7 +1272,6 @@ function ProfileForm(props: React.ComponentProps<typeof NewProfileForm>) {
   void questionnaire;
   return (
     <>
-      {!props.onCancel && <BetaSettings />}
       {enabled ? (
         <NewProfileForm {...props} />
       ) : (
