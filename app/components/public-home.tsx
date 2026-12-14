@@ -67,7 +67,7 @@ export function PublicFAQ({ commerce: provided }: { commerce?: boolean }) {
       : []),
     [
       "Où se passent les échanges ?",
-      "La communauté est intégrée à Mentora, avec des conversations distinctes pour les parrains et les débutants. La messagerie privée est disponible en bêta, à activer dans les paramètres. Discord complète ces échanges et sert aussi de point de rencontre et de support.",
+      "La communauté est intégrée à Mentora, avec des conversations distinctes pour les parrains et les débutants. La messagerie privée est ouverte à tous les membres. Discord complète ces échanges et sert aussi de point de rencontre et de support.",
     ],
     [
       "Comment accéder aux quatre guides gratuits ?",
@@ -512,7 +512,7 @@ export function PublicLanding({
           </p>
           <p className="landing-community-beta">
             {t(
-              "La messagerie privée se découvre en bêta, depuis les paramètres de ton compte. Discord complète la communauté et le support.",
+              "La messagerie privée est ouverte à tous les membres. Discord complète la communauté et le support.",
             )}
           </p>
           <div className="landing-community-actions">

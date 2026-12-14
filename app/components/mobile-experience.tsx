@@ -1004,16 +1004,16 @@ export function MobileExperience({
                     Dans <strong>Communauté</strong>, tu échanges uniquement
                     avec les membres de ton rôle. Les nouvelles rubriques, les
                     profils enregistrés, les notifications et les notes
-                    partagées sont disponibles en bêta.
+                    partagées sont disponibles pour tous.
                   </p>
                   <p>
-                    <strong>Messages</strong> permet aux bêta-testeurs de
+                    <strong>Messages</strong> permet de
                     discuter avec leurs binômes ou des contacts acceptés. Le
                     menu d’une conversation permet d’épingler, de bloquer ou de
                     signaler un membre.
                   </p>
                   <p>
-                    Retrouve les réglages, l’aide et le programme bêta dans{" "}
+                    Retrouve les réglages et l’aide dans{" "}
                     <strong>Menu → Paramètres</strong>.
                   </p>
                 </section>
@@ -1041,7 +1041,7 @@ export function MobileExperience({
                 </b>
               )}
               <span>{t(label)}</span>
-              {id === "community" && <small>Bêta</small>}
+              
             </button>
           ))}
         </nav>}

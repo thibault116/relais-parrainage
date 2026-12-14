@@ -4,10 +4,10 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useDraggableLauncher } from "./use-draggable-launcher";
 import { Plus, X, Paperclip } from "lucide-react";
 import { usePlatformSettings } from "./platform-settings";
-import { useBeta } from "./beta";
+import { useFeature } from "./beta";
 import { authClient } from "@/lib/auth-client";
 export function SuggestionWidget() {
-  const { enabled: betaEnabled } = useBeta();
+  const betaEnabled = useFeature("betaFeedback");
   const [kind, setKind] = useState<"idea" | "bug">("bug");
   const { suggestionsEnabled } = usePlatformSettings();
   const { data: session, isPending } = authClient.useSession();
@@ -90,7 +90,7 @@ export function SuggestionWidget() {
         className="suggestion-launcher"
         aria-label={translateUi(
           open
-            ? "Fermer les retours bêta"
+            ? "Fermer les retours"
             : "Signaler un problème ou proposer une idée",
         )}
         aria-expanded={open}
@@ -147,7 +147,7 @@ export function SuggestionWidget() {
             </button>
             <h2 id="suggestion-title">
               <Plus size={22} />
-              {translateUi(" Retours bêta")}
+              {translateUi(" Tes retours")}
             </h2>
             {sent ? (
               <p role="status">

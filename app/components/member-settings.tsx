@@ -6,7 +6,6 @@ import { DiscordLogo } from "./discord-logo";
 import { useFeature } from "./beta";
 import { useOwnerPreview } from "./owner-preview";
 import { LegalLinks } from "./legal-links";
-import { BetaSettings } from "./beta";
 import { authClient } from "@/lib/auth-client";
 import { AppearanceSettings } from "./appearance";
 import { MentorPortfolio } from "./mentor-portfolio";
@@ -150,7 +149,6 @@ export function MemberSettings({
               )}
             </p>
           </section>
-          <BetaSettings />
           <DiscordAccountSettings />
           <AppearanceSettings />
           <InstallMentora />

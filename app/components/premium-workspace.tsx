@@ -355,7 +355,7 @@ export function PremiumWorkspace({
       className="premium-workspace"
       data-premium-ui="v2"
       // Nouvelle interface ordinateur (barre façon Dock), réservée au compte propriétaire.
-      data-studio={owner ? "" : undefined}
+      data-studio=""
     >
       <ProDesign />
       <header className="premium-header">
