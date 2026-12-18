@@ -33,6 +33,7 @@ import "./mobile-safe-area.css";
 import "./components/discord.css";
 import { MotionProvider } from "./components/motion-system";
 import { SuggestionWidget } from "./components/suggestions";
+import { Ux2Runtime } from "./components/ux2/ux2-runtime";
 import { ReleaseNotes } from "./components/release-notes";
 import { UpdateBanner } from "./components/update-banner";
 export const metadata: Metadata = {
@@ -112,6 +113,12 @@ export default async function Layout({
             __html: `try{var c=JSON.parse(localStorage.getItem("${cookieChoiceKey}")||"null");var a=(!${ownerPreview}||c?.version===1&&c.expiresAt>Date.now()&&c.appearance===true)?JSON.parse(localStorage.getItem("${preferenceKeys.appearance}")||"{}"):{};document.documentElement.dataset.reduceMotion=String(a?.reduceMotion===true);document.documentElement.dataset.theme=a?.dark!==false?"dark":"light";document.documentElement.dataset.neon=a?.neon!==false?"true":"false";}catch(e){}`,
           }}
         />
+        {/* UX v2 en test : uniquement sur l'appareil du propriétaire (posé avant l'affichage pour éviter un flash). */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem("mentora-owner-ui")==="1"&&localStorage.getItem("mentora-ux2")!=="off")document.documentElement.dataset.ux2="on"}catch(e){}`,
+          }}
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(siteStructuredData).replace(/</g, "\\u003c") }}
@@ -130,7 +137,8 @@ export default async function Layout({
                   <BetaProvider>
                     <div id="workspace-route">{children}</div>
                     {member}
-                    <SuggestionWidget />
+                    <Ux2Runtime />
+              <SuggestionWidget />
                   </BetaProvider>
                 </PlatformProvider>
               </MotionProvider>

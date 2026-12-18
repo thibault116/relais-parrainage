@@ -2093,6 +2093,7 @@ function Directory({
           <button
             className="btn secondary"
             disabled={page === 0}
+            data-ux2-reason="Tu es déjà sur la première page."
             onClick={() => setPage(page - 1)}
           >
             {translateUi("Pr\u00E9c\u00E9dent")}
@@ -2106,6 +2107,7 @@ function Directory({
           <button
             className="btn secondary"
             disabled={(page + 1) * 12 >= total}
+            data-ux2-reason="Tu es sur la dernière page."
             onClick={() => setPage(page + 1)}
           >
             {translateUi("Suivant")}
