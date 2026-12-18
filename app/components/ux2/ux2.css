@@ -1,0 +1,361 @@
+/* UX v2 : tout est limité à html[data-ux2="on"] (appareil du propriétaire, version « Après »). */
+
+/* 7. Bouton principal toujours au même endroit : collé en bas à droite sur téléphone. */
+@media (max-width: 760px) {
+  html[data-ux2="on"] :is(.form-panel, .password-settings) .form-actions {
+    position: sticky;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 24px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--paper, #fff) 88%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 10px 30px #0000001f;
+  }
+  html[data-ux2="on"] :is(.form-panel, .password-settings) .form-actions .btn {
+    margin-left: auto;
+    width: auto;
+  }
+  html[data-ux2="on"] .password-settings > .btn:last-child {
+    position: sticky;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    z-index: 6;
+    margin-left: auto;
+    display: flex;
+    box-shadow: 0 10px 30px #0000002e;
+  }
+}
+
+/* 8. Libellé au-dessus, bien lisible ; le texte d'exemple reste discret. */
+html[data-ux2="on"] :is(.form-panel, .password-settings, .mobile-app form, .workspace-shell form) label {
+  font-weight: 650;
+}
+html[data-ux2="on"] :is(.form-panel, .password-settings) :is(label, .field) > :is(input, textarea, select) {
+  margin-top: 6px;
+}
+html[data-ux2="on"] :is(input, textarea)::placeholder {
+  opacity: 0.5;
+  font-weight: 400;
+}
+
+/* 9. Erreurs : visibles et rassurantes. */
+html[data-ux2="on"] :is(.form-panel, .mobile-app, .workspace-shell) [role="alert"] {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, #ff5a5f 35%, transparent);
+  background: color-mix(in srgb, #ff5a5f 9%, transparent);
+  line-height: 1.5;
+}
+
+/* 10. Bouton grisé : le toucher passe au travers pour afficher la raison (sauf boutons d'envoi des discussions). */
+html[data-ux2="on"] button:disabled:not(.imsg-send, .imsg-mic, .mobile-send) {
+  pointer-events: none;
+}
+.ux2-bubble {
+  position: fixed;
+  z-index: 2147483000;
+  max-width: 250px;
+  transform: translate(-50%, -100%);
+  padding: 10px 13px;
+  border-radius: 14px;
+  background: #1d1426;
+  color: #fff;
+  font: 600 13px/1.4 system-ui, -apple-system, sans-serif;
+  text-align: center;
+  box-shadow: 0 12px 30px #0000004d;
+  pointer-events: none;
+  animation: ux2-pop 0.16s ease-out;
+}
+
+/* 11. Progression plus visible. */
+html[data-ux2="on"] .form-steps li.current {
+  font-weight: 750;
+}
+html[data-ux2="on"] :is(.intake-progress, .mentor-complement .intake-progress) {
+  font-weight: 650;
+}
+html[data-ux2="on"] :is(.intake-progress, .form-panel) progress {
+  height: 7px;
+}
+
+/* 12. Confirmation de réussite. */
+.ux2-toast {
+  position: fixed;
+  z-index: 2147483000;
+  top: calc(12px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: #16a34a;
+  color: #fff;
+  font: 650 14px/1.3 system-ui, -apple-system, sans-serif;
+  box-shadow: 0 10px 30px #00000040;
+  pointer-events: none;
+  animation: ux2-drop 0.18s ease-out;
+}
+
+/* 13. Pages vides utiles. */
+.ux2-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin: 24px auto;
+  padding: 26px 20px;
+  max-width: 420px;
+  text-align: center;
+  border: 1px dashed var(--line);
+  border-radius: 20px;
+}
+.ux2-empty strong {
+  font-size: 17px;
+}
+.ux2-empty p {
+  margin: 0 0 6px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.ux2-empty .btn {
+  text-decoration: none;
+}
+
+/* 15. Action dangereuse mise à part. */
+html[data-ux2="on"] .mobile-chat-menu .mobile-chat-delete {
+  margin-top: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: #e5484d;
+}
+html[data-ux2="on"] .mobile-chat-menu .mobile-chat-delete svg {
+  color: #e5484d;
+}
+
+/* 16. Lignes courtes, plus d'air. */
+html[data-ux2="on"] :is(.mobile-app, .workspace-shell, .premium-workspace) :is(p, li, dd) {
+  max-width: 68ch;
+  line-height: 1.55;
+}
+
+/* 17. Retour visuel immédiat au toucher. */
+html[data-ux2="on"] :is(button, a, [role="button"], summary) {
+  -webkit-tap-highlight-color: transparent;
+}
+html[data-ux2="on"] :is(button, a[href], [role="button"], summary):not(:disabled):active {
+  filter: brightness(0.86);
+  transition: filter 0s;
+}
+
+/* 18. Animations plus sobres. */
+html[data-ux2="on"] {
+  --motion-ui: 160ms;
+  --motion-panel: 220ms;
+  --motion-scene: 420ms;
+}
+
+/* Parcours de test privé. */
+.ux2-tour-pill {
+  position: fixed;
+  z-index: 2147482000;
+  left: 12px;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border: 1px solid #ffffff2e;
+  border-radius: 999px;
+  background: #2a0f45;
+  color: #fff;
+  font: 700 12px/1 system-ui, -apple-system, sans-serif;
+  box-shadow: 0 8px 24px #0000004d;
+  cursor: pointer;
+}
+.ux2-tour-pill small {
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #ffffff26;
+  font-size: 11px;
+}
+.ux2-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482500;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+}
+.ux2-tour-backdrop {
+  position: absolute;
+  inset: 0;
+  background: #0000008c;
+}
+.ux2-tour-sheet {
+  position: relative;
+  width: min(640px, 100%);
+  max-height: 88vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  background: #140b1d;
+  color: #f4effa;
+  font: 400 14px/1.5 system-ui, -apple-system, sans-serif;
+  animation: ux2-rise 0.2s ease-out;
+}
+.ux2-tour-sheet header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ux2-tour-sheet header strong {
+  font-size: 18px;
+}
+.ux2-tour-sheet header p,
+.ux2-tour-tip {
+  margin: 4px 0 0;
+  color: #b9adc8;
+  font-size: 13px;
+}
+.ux2-tour-close {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff1a;
+  color: #fff;
+  cursor: pointer;
+}
+.ux2-tour-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 16px 0 8px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #ffffff14;
+}
+.ux2-tour-switch button {
+  padding: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #d8cde6;
+  font: 700 14px/1 system-ui, -apple-system, sans-serif;
+  cursor: pointer;
+}
+.ux2-tour-switch button[aria-pressed="true"] {
+  background: #8b3dff;
+  color: #fff;
+}
+.ux2-tour-sheet ol {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+}
+.ux2-tour-sheet li {
+  padding: 14px;
+  border: 1px solid #ffffff1f;
+  border-radius: 16px;
+  background: #ffffff08;
+}
+.ux2-tour-sheet li.done {
+  border-color: #16a34a80;
+}
+.ux2-tour-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ux2-tour-head span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #8b3dff;
+  color: #fff;
+  font-weight: 750;
+  font-size: 12px;
+}
+.ux2-tour-sheet dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  margin: 10px 0;
+  font-size: 13px;
+}
+.ux2-tour-sheet dt {
+  color: #b9adc8;
+  font-weight: 650;
+}
+.ux2-tour-sheet dd {
+  margin: 0;
+}
+.ux2-tour-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.ux2-tour-actions a {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #ffffff1a;
+  color: #fff;
+  font-weight: 650;
+  text-decoration: none;
+}
+.ux2-tour-actions label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.ux2-tour-actions input {
+  width: 18px;
+  height: 18px;
+  accent-color: #16a34a;
+}
+.ux2-tour-hide {
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  background: transparent;
+  color: #b9adc8;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@keyframes ux2-pop {
+  from { opacity: 0; transform: translate(-50%, -90%); }
+  to { opacity: 1; transform: translate(-50%, -100%); }
+}
+@keyframes ux2-drop {
+  from { opacity: 0; transform: translate(-50%, -8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@keyframes ux2-rise {
+  from { transform: translateY(24px); opacity: 0.6; }
+  to { transform: none; opacity: 1; }
+}
+:root[data-reduce-motion="true"] :is(.ux2-bubble, .ux2-toast, .ux2-tour-sheet) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.ux2-bubble, .ux2-toast, .ux2-tour-sheet) {
+    animation: none;
+  }
+}
