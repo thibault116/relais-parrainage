@@ -42,40 +42,41 @@ export function usePublicCommerce(supplied?: boolean) {
 }
 export function PublicFAQ({ commerce: provided }: { commerce?: boolean }) {
   const commerce = usePublicCommerce(provided);
+  // Questions formulées comme on les tape dans Google ou ChatGPT, avec la réponse directe en première phrase.
   const questions = [
     [
-      "Qu’est-ce que la marketplace Mentora ?",
-      "Mentora réunit des revendeurs autour de services, de conseils et d’entraide dans l’achat-revente. Les membres y trouvent des parrains, une communauté et des ressources. Mentora ne vend pas directement de vêtements.",
+      "C’est quoi Mentora, la marketplace des revendeurs ?",
+      "Mentora est une plateforme d’entraide pour progresser dans l’achat-revente. Les membres y trouvent des parrains expérimentés, une communauté et quatre guides gratuits. Mentora ne vend pas directement de vêtements.",
     ],
     [
-      "Faut-il payer pour utiliser Mentora ?",
+      "Mentora est-il gratuit ?",
       commerce
-        ? "Les quatre guides et la communauté sont gratuits avec un compte. Les prestations peuvent être payantes : leur prix en crédits est indiqué avant la demande. Tu achètes les crédits séparément, sans abonnement."
-        : "Les quatre guides et la communauté sont accessibles gratuitement avec un compte. Les services proposés dépendent des fonctionnalités ouvertes sur la plateforme.",
+        ? "Oui pour les quatre guides et la communauté : il suffit d’un compte. Les prestations des parrains peuvent être payantes : leur prix en crédits est indiqué avant la demande. Tu achètes les crédits séparément, sans abonnement."
+        : "Oui pour les quatre guides et la communauté : il suffit d’un compte. Les services proposés dépendent des fonctionnalités ouvertes sur la plateforme.",
     ],
     [
-      "Comment trouver un parrain ?",
+      "Comment trouver un parrain pour se lancer dans l’achat-revente ?",
       "Crée ton compte, complète ton profil puis explore les membres dans Découvrir. Leurs spécialités et leur expérience t’aident à choisir à qui envoyer une demande. Aucun résultat commercial n’est garanti.",
     ],
     ...(commerce
       ? [
           [
-            "Comment se déroule une prestation ?",
-            "Tu consultes son détail et son prix en crédits, puis envoies une demande au parrain. Les crédits sont réservés à la demande et une conversation permet de suivre la prestation. En cas de refus, ils sont restitués. Le parrain et le débutant confirment sa fin avant que la rémunération soit disponible.",
+            "Comment se passe une prestation avec un parrain ?",
+            "Tu envoies une demande au parrain après avoir consulté le détail et le prix en crédits de la prestation. Les crédits sont réservés à la demande et une conversation permet de suivre la prestation. En cas de refus, ils sont restitués. Le parrain et le débutant confirment sa fin avant que la rémunération soit disponible.",
           ],
         ]
       : []),
     [
-      "Où se passent les échanges ?",
-      "La communauté est intégrée à Mentora, avec des conversations distinctes pour les parrains et les débutants. La messagerie privée est ouverte à tous les membres. Discord complète ces échanges et sert aussi de point de rencontre et de support.",
+      "Où échanger avec d’autres revendeurs ?",
+      "Dans la communauté intégrée à Mentora, avec des conversations distinctes pour les parrains et les débutants. La messagerie privée est ouverte à tous les membres. Discord complète ces échanges et sert aussi de point de rencontre et de support.",
     ],
     [
-      "Comment accéder aux quatre guides gratuits ?",
-      "Connecte-toi puis ouvre Menu → Général → Guides. Ils se lisent directement dans Mentora, en lecture continue ou en plein écran. Tu peux aussi copier un lien pour partager un guide.",
+      "Où trouver des guides gratuits pour débuter dans l’achat-revente ?",
+      "Dans Mentora : quatre guides gratuits sont accessibles avec un compte. Connecte-toi puis ouvre Menu → Général → Guides. Ils se lisent en lecture continue ou en plein écran, et tu peux copier un lien pour partager un guide.",
     ],
     [
-      "Puis-je rejoindre Mentora si je débute ?",
-      "Oui. Tu peux découvrir les ressources, poser tes questions dans ta communauté et trouver un accompagnement adapté à ton niveau. Les parrains disposent de leur propre parcours pour présenter leur expérience.",
+      "Peut-on débuter l’achat-revente avec Mentora ?",
+      "Oui, Mentora est ouvert aux débutants. Tu peux découvrir les ressources, poser tes questions dans ta communauté et trouver un accompagnement adapté à ton niveau. Les parrains disposent de leur propre parcours pour présenter leur expérience.",
     ],
   ];
   return (
