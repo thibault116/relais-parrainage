@@ -1,6 +1,4 @@
-// UX v2 (conseils UI/UX des vidéos) : en test, réservé à l'appareil du propriétaire.
-// Activé seulement quand le compte propriétaire s'est connecté sur cet appareil (clé posée
-// par PremiumWorkspace) et que la bascule « Avant / Après » du parcours est sur « Après ».
+// UX v2 (conseils UI/UX des vidéos) : validée par le propriétaire le 18/12, active pour tout le monde.
 "use client";
 import { useEffect, useState } from "react";
 
@@ -18,9 +16,9 @@ export function ownerDevice() {
 
 export function ux2Wanted() {
   try {
-    return ownerDevice() && localStorage.getItem(UX2_KEY) !== "off";
+    return true;
   } catch {
-    return false;
+    return true;
   }
 }
 

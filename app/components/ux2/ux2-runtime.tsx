@@ -2,8 +2,7 @@
 // Comportements globaux de la UX v2 (points 9, 10, 12, 14, 17) + parcours de test privé.
 // Rien ne s'exécute tant que <html data-ux2="on"> n'est pas posé (appareil du propriétaire, version « Après »).
 import { useEffect, useRef, useState } from "react";
-import { applyUx2, helpfulErrors, ownerDevice, successMessage, ux2On, UX2_EVENT } from "./ux2-core";
-import { Ux2Tour } from "./ux2-tour";
+import { applyUx2, helpfulErrors, successMessage, ux2On, UX2_EVENT } from "./ux2-core";
 import "./ux2.css";
 
 type Bubble = { id: number; text: string; x: number; y: number };
@@ -52,7 +51,6 @@ function disabledReason(btn: HTMLButtonElement) {
 const SKIP_TEXT = new Set(["SCRIPT", "STYLE", "TEXTAREA", "INPUT"]);
 
 export function Ux2Runtime() {
-  const [owner, setOwner] = useState(false);
   const [on, setOn] = useState(false);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
   const [bubble, setBubble] = useState<Bubble | null>(null);
@@ -61,7 +59,6 @@ export function Ux2Runtime() {
   useEffect(() => {
     applyUx2();
     const sync = () => {
-      setOwner(ownerDevice());
       setOn(ux2On());
     };
     sync();
@@ -232,7 +229,6 @@ export function Ux2Runtime() {
           {bubble.text}
         </div>
       )}
-      {owner && <Ux2Tour on={on} />}
     </>
   );
 }

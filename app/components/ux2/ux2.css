@@ -1,4 +1,4 @@
-/* UX v2 : tout est limité à html[data-ux2="on"] (appareil du propriétaire, version « Après »). */
+/* UX v2 : limitée à html[data-ux2="on"], posé pour tout le monde. */
 
 /* 7. Bouton principal toujours au même endroit : collé en bas à droite sur téléphone. */
 @media (max-width: 760px) {
@@ -159,186 +159,6 @@ html[data-ux2="on"] {
   --motion-scene: 420ms;
 }
 
-/* Parcours de test privé. */
-.ux2-tour-pill {
-  position: fixed;
-  z-index: 2147482000;
-  left: 12px;
-  bottom: calc(84px + env(safe-area-inset-bottom));
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 13px;
-  border: 1px solid #ffffff2e;
-  border-radius: 999px;
-  background: #2a0f45;
-  color: #fff;
-  font: 700 12px/1 system-ui, -apple-system, sans-serif;
-  box-shadow: 0 8px 24px #0000004d;
-  cursor: pointer;
-}
-.ux2-tour-pill small {
-  padding: 3px 7px;
-  border-radius: 999px;
-  background: #ffffff26;
-  font-size: 11px;
-}
-.ux2-tour {
-  position: fixed;
-  inset: 0;
-  z-index: 2147482500;
-  display: grid;
-  align-items: end;
-  justify-items: center;
-}
-.ux2-tour-backdrop {
-  position: absolute;
-  inset: 0;
-  background: #0000008c;
-}
-.ux2-tour-sheet {
-  position: relative;
-  width: min(640px, 100%);
-  max-height: 88vh;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
-  border-radius: 24px 24px 0 0;
-  background: #140b1d;
-  color: #f4effa;
-  font: 400 14px/1.5 system-ui, -apple-system, sans-serif;
-  animation: ux2-rise 0.2s ease-out;
-}
-.ux2-tour-sheet header {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-.ux2-tour-sheet header strong {
-  font-size: 18px;
-}
-.ux2-tour-sheet header p,
-.ux2-tour-tip {
-  margin: 4px 0 0;
-  color: #b9adc8;
-  font-size: 13px;
-}
-.ux2-tour-close {
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  border: 0;
-  border-radius: 50%;
-  background: #ffffff1a;
-  color: #fff;
-  cursor: pointer;
-}
-.ux2-tour-switch {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  margin: 16px 0 8px;
-  padding: 4px;
-  border-radius: 14px;
-  background: #ffffff14;
-}
-.ux2-tour-switch button {
-  padding: 10px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: #d8cde6;
-  font: 700 14px/1 system-ui, -apple-system, sans-serif;
-  cursor: pointer;
-}
-.ux2-tour-switch button[aria-pressed="true"] {
-  background: #8b3dff;
-  color: #fff;
-}
-.ux2-tour-sheet ol {
-  display: grid;
-  gap: 10px;
-  margin: 14px 0;
-  padding: 0;
-  list-style: none;
-}
-.ux2-tour-sheet li {
-  padding: 14px;
-  border: 1px solid #ffffff1f;
-  border-radius: 16px;
-  background: #ffffff08;
-}
-.ux2-tour-sheet li.done {
-  border-color: #16a34a80;
-}
-.ux2-tour-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.ux2-tour-head span {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: #8b3dff;
-  color: #fff;
-  font-weight: 750;
-  font-size: 12px;
-}
-.ux2-tour-sheet dl {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px 10px;
-  margin: 10px 0;
-  font-size: 13px;
-}
-.ux2-tour-sheet dt {
-  color: #b9adc8;
-  font-weight: 650;
-}
-.ux2-tour-sheet dd {
-  margin: 0;
-}
-.ux2-tour-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-}
-.ux2-tour-actions a {
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: #ffffff1a;
-  color: #fff;
-  font-weight: 650;
-  text-decoration: none;
-}
-.ux2-tour-actions label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 650;
-  cursor: pointer;
-}
-.ux2-tour-actions input {
-  width: 18px;
-  height: 18px;
-  accent-color: #16a34a;
-}
-.ux2-tour-hide {
-  width: 100%;
-  padding: 10px;
-  border: 0;
-  background: transparent;
-  color: #b9adc8;
-  font-size: 12px;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
 @keyframes ux2-pop {
   from { opacity: 0; transform: translate(-50%, -90%); }
   to { opacity: 1; transform: translate(-50%, -100%); }
@@ -347,15 +167,11 @@ html[data-ux2="on"] {
   from { opacity: 0; transform: translate(-50%, -8px); }
   to { opacity: 1; transform: translate(-50%, 0); }
 }
-@keyframes ux2-rise {
-  from { transform: translateY(24px); opacity: 0.6; }
-  to { transform: none; opacity: 1; }
-}
-:root[data-reduce-motion="true"] :is(.ux2-bubble, .ux2-toast, .ux2-tour-sheet) {
+:root[data-reduce-motion="true"] :is(.ux2-bubble, .ux2-toast) {
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(.ux2-bubble, .ux2-toast, .ux2-tour-sheet) {
+  :is(.ux2-bubble, .ux2-toast) {
     animation: none;
   }
 }
