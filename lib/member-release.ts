@@ -1,14 +1,15 @@
 export const memberRelease = {
-  id: "2026-12-14-tout-ouvert",
+  id: "2026-12-18-plus-simple",
   discordAudience: "public",
-  title: "Tout Mentora ouvert à tous",
+  title: "Mentora, plus simple à utiliser",
   notes: [
-    "Fini la bêta : toutes les fonctionnalités, dont la messagerie privée, sont ouvertes à tous les membres.",
-    "Nouvelle interface Mentora, plus claire sur ordinateur et sur téléphone.",
-    "Messages façon iPhone : réactions, réponses, heure des messages et annulation d’envoi pendant 15 minutes.",
-    "Tu peux supprimer une conversation de ta liste.",
+    "Programme de fidélité : chaque parrain peut offrir une remise à ses débutants qui reviennent.",
+    "Une confirmation s’affiche quand une action a réussi, et les erreurs disent quoi faire.",
+    "Un bouton grisé explique pourquoi quand tu le touches.",
+    "Au retour en arrière, tu reviens au même endroit de la page.",
+    "Un design plus sobre, sans dégradés.",
   ],
-  guideUrl: "/?mobile=messages",
-  guideLabel: "Ouvrir mes messages",
+  guideUrl: "/?mobile=home#workspace",
+  guideLabel: "Ouvrir Mentora",
 };
 export const retiredMemberReleaseIds = [] as string[];
