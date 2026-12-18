@@ -86,7 +86,7 @@ export default async function Page({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(json).replace(/</g, "\u003c"),
+            __html: JSON.stringify(json).replace(/</g, "\\u003c"),
           }}
         />
       )}
