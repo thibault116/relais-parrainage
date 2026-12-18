@@ -113,10 +113,10 @@ export default async function Layout({
             __html: `try{var c=JSON.parse(localStorage.getItem("${cookieChoiceKey}")||"null");var a=(!${ownerPreview}||c?.version===1&&c.expiresAt>Date.now()&&c.appearance===true)?JSON.parse(localStorage.getItem("${preferenceKeys.appearance}")||"{}"):{};document.documentElement.dataset.reduceMotion=String(a?.reduceMotion===true);document.documentElement.dataset.theme=a?.dark!==false?"dark":"light";document.documentElement.dataset.neon=a?.neon!==false?"true":"false";}catch(e){}`,
           }}
         />
-        {/* UX v2 en test : uniquement sur l'appareil du propriétaire (posé avant l'affichage pour éviter un flash). */}
+        {/* UX v2 : active pour tout le monde (posé avant l'affichage pour éviter un flash). */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(localStorage.getItem("mentora-owner-ui")==="1"&&localStorage.getItem("mentora-ux2")!=="off")document.documentElement.dataset.ux2="on"}catch(e){}`,
+            __html: `document.documentElement.dataset.ux2="on"`,
           }}
         />
         <script

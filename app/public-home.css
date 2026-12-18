@@ -108,7 +108,7 @@
 }
 .landing-primary {
   color: white;
-  background: linear-gradient(120deg, #b451fa, #883af5);
+  background: #883af5;
   box-shadow: 0 5px 24px #883af526;
 }
 .landing-primary:hover {
@@ -149,7 +149,7 @@
 .landing-art-glow {
   position: absolute;
   inset: -70px;
-  background: radial-gradient(ellipse, #883af538, transparent 65%);
+  background: none;
   pointer-events: none;
   z-index: -1;
 }
@@ -590,7 +590,7 @@
 }
 .landing-services-band {
   border-block: 1px solid var(--landing-border);
-  background: radial-gradient(ellipse at 0% 20%, #883af512, transparent 65%);
+  background: none;
   padding: 80px 0;
 }
 .landing-services-layout {
@@ -712,7 +712,7 @@
 .landing-community-art {
   position: relative;
   padding: 50px 30px;
-  background: radial-gradient(ellipse, #883af514, transparent 75%);
+  background: none;
 }
 .landing-community-art > span {
   width: 80px;
@@ -797,9 +797,7 @@
   padding: 75px 45px;
   border: 1px solid var(--landing-border);
   border-radius: 28px;
-  background:
-    radial-gradient(ellipse at 50% 0%, #883af52c, transparent 70%),
-    var(--landing-panel);
+  background: var(--landing-panel);
   text-align: center;
 }
 .landing-final .landing-eyebrow {

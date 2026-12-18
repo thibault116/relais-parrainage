@@ -183,8 +183,7 @@ html[data-reduce-motion="true"] .intake-role-card:hover {
   display: block;
   height: 100%;
   border-radius: 9px;
-  background: linear-gradient(90deg, #883af5, #b75cf8);
-  box-shadow: 0 0 18px #b75cf860;
+  background: #883af5;
   transition: width 0.35s ease;
 }
 .intake-content {

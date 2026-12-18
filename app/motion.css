@@ -285,7 +285,7 @@
 .story-canvas-halo {
   position: absolute;
   inset: -50px;
-  background: radial-gradient(ellipse at center, #883af528, transparent 65%);
+  background: none;
   pointer-events: none;
 }
 .story-visual-stack {
