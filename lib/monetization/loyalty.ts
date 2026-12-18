@@ -5,9 +5,9 @@ import { z } from "zod";
 import { query } from "./db";
 import { principalAccount } from "./access";
 
-// Ouverture progressive : false = seul le compte administrateur principal peut configurer et appliquer un programme.
+// Ouvert à tous les parrains à la demande du propriétaire (2026-12-18). false = seul le compte administrateur principal.
 // Passer à true ouvre la fonctionnalité à tous les parrains, sans autre changement.
-export const LOYALTY_FOR_ALL_MENTORS = false;
+export const LOYALTY_FOR_ALL_MENTORS = true;
 // Garde-fou technique contre les envois abusifs, pas une limite de produit.
 export const LOYALTY_MAX_TIERS = 500;
 
