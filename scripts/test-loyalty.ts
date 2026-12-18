@@ -26,7 +26,7 @@ assert.equal(applyLoyalty(0,{after:1,percent:50}),null,"prestation gratuite : pa
 assert.deepEqual(applyLoyalty(40,{after:1,percent:100}),{baseCredits:40,percent:100,savedCredits:40,finalCredits:0,after:1});
 const tiers=[{after:1,percent:5},{after:3,percent:10},{after:5,percent:20}];
 assert.equal(bestTier(tiers,0),null);assert.deepEqual(bestTier(tiers,4),{after:3,percent:10});assert.deepEqual(nextTier(tiers,4),{after:5,percent:20});
-assert.equal(LOYALTY_FOR_ALL_MENTORS,false,"ouverture limitée au compte principal");
+assert.equal(LOYALTY_FOR_ALL_MENTORS,true,"ouvert à tous les parrains");
 
 const cwd=process.cwd(),dir=await mkdtemp(join(tmpdir(),"mentora-loyalty-"));process.chdir(dir);
 try{
@@ -45,9 +45,9 @@ try{
  const put=(cookie:string,body:unknown)=>PUT(new Request(api,{method:"PUT",headers:{cookie,origin:"http://localhost:3000","Content-Type":"application/json"},body:JSON.stringify(body)}));
  const get=async(cookie:string,qs="")=>(await GET(new Request(api+qs,{headers:{cookie}}))).json();
 
- // Accès : seul le compte principal configure ; les autres parrains n'y ont pas encore accès.
- assert.deepEqual(await get(mentor2.cookie),{allowed:false,program:null});
- assert.equal((await put(mentor2.cookie,{enabled:true,tiers:[{after:1,percent:5}]})).status,403);
+ // Accès : tous les parrains configurent leur programme ; un débutant ne peut pas.
+ assert.equal((await get(mentor2.cookie)).allowed,true);
+ assert.equal((await put(mentor2.cookie,{enabled:false,tiers:[{after:1,percent:5}]})).status,200);
  assert.equal((await put(beginner.cookie,{enabled:true,tiers:[{after:1,percent:5}]})).status,403);
  assert.equal((await put(owner.cookie,{enabled:true,tiers:[{after:1,percent:5},{after:1,percent:8}]})).status,400,"doublon refusé");
  assert.equal((await put(owner.cookie,{enabled:true,tiers:[{after:2,percent:100}]})).status,400,"100 % sans confirmation refusé");
@@ -110,12 +110,12 @@ try{
  assert.equal(await completedWith(beginner2.id,owner.id),0);
  const other=String(await book(beginner2.id,service,crypto.randomUUID(),"","À convenir",100));assert.equal(Number((await row(other)).credits),100);
 
- // Un autre parrain : progression séparée, et pas de remise tant que la fonctionnalité lui est fermée.
- await query("INSERT INTO loyalty_programs(owner_id,enabled,tiers,updated_at) VALUES($1,1,$2,$3)",[mentor2.id,JSON.stringify([{after:1,percent:50}]),new Date().toISOString()]);
+ // Un autre parrain : progression séparée (programme ouvert à tous les parrains, pas de remise avant le premier palier).
+ await query("UPDATE loyalty_programs SET enabled=1,tiers=$2,updated_at=$3 WHERE owner_id=$1",[mentor2.id,JSON.stringify([{after:1,percent:50}]),new Date().toISOString()]);
  const service2=String(await saveService(mentor2.id,{title:"Sourcing fournisseurs",description:"Trouver des fournisseurs fiables pour ta boutique.",category:"Conseil",duration:30,calls:1,followup:"",availability:"Messages",credits:100,capacity:50,published:true}));
  assert.equal(await completedWith(beginner.id,mentor2.id),0);
  const m2=String(await book(beginner.id,service2,crypto.randomUUID(),"","À convenir",100));assert.equal(Number((await row(m2)).credits),100);
- assert.equal((await get(beginner.cookie,`?service=${service2}`)).program,null);
+ assert.notEqual((await get(beginner.cookie,`?service=${service2}`)).program,null);
 
  // Désactivation : plus de remise ni d'affichage.
  await saveProgram(owner.id,{enabled:false,tiers:[{after:1,percent:5},{after:3,percent:10}]});
