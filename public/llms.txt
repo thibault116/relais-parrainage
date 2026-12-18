@@ -1,0 +1,37 @@
+# Mentora
+
+> Mentora est la marketplace des revendeurs (resellers) francophones : une plateforme d’entraide pour progresser dans l’achat-revente, avec des parrains expérimentés, une communauté et quatre guides gratuits. Mentora ne vend pas directement de vêtements.
+
+Site officiel : https://www.mentora-resell.app
+Langue : français (interface aussi disponible en anglais)
+
+## Ce que propose Mentora
+
+- Trouver un parrain : les membres consultent les spécialités et l’expérience des revendeurs expérimentés dans « Découvrir », puis leur envoient une demande.
+- Prestations : selon les fonctionnalités ouvertes, des parrains proposent une aide sur un besoin précis. Le descriptif et le prix en crédits sont affichés avant toute demande. Les crédits s’achètent séparément, sans abonnement, et sont restitués si la demande est refusée.
+- Communauté : des conversations intégrées à Mentora, distinctes pour les parrains et les débutants, ainsi qu’une messagerie privée ouverte à tous les membres.
+- Discord : un serveur complète les échanges et sert de point de rencontre et de support.
+- Guides gratuits : quatre guides accessibles avec un compte gratuit (Menu → Général → Guides).
+
+## Les quatre guides gratuits
+
+1. Se lancer dans l’achat-revente : commencer avec un capital de départ ou sans budget.
+2. Le matériel indispensable : préparer ses articles, organiser son stock et expédier ses ventes.
+3. Photos et annonces : soigner ses photos et présenter ses articles.
+4. Comment se sourcer : trouver des articles et choisir les sources adaptées à son activité.
+
+## À qui s’adresse Mentora
+
+- Aux débutants qui veulent se lancer dans l’achat-revente et être accompagnés.
+- Aux revendeurs expérimentés qui veulent partager leur expérience comme parrains.
+
+Aucun résultat commercial n’est garanti.
+
+## Liens utiles
+
+- Accueil : https://www.mentora-resell.app
+- Blog : https://www.mentora-resell.app/blog
+- Discord : https://discord.gg/BgAewxc2ZQ
+- Mentions légales : https://www.mentora-resell.app/juridique/mentions-legales
+- Conditions d’utilisation : https://www.mentora-resell.app/juridique/cgu
+- Confidentialité : https://www.mentora-resell.app/juridique/confidentialite
