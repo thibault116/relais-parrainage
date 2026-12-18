@@ -92,7 +92,7 @@
 }
 .mk-bottom .mk-return {
   flex: 0 0 84px;
-  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+  background: #7c3aed;
 }
 .mk-bottom .mk-erase { flex: 0 0 52px; }
 .mk-popup {

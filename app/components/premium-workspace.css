@@ -171,9 +171,7 @@ body:has(.discord-link-banner) .premium-workspace {
   padding: 25px;
   border: 1px solid #bb8bff3a;
   border-radius: 28px;
-  background:
-    radial-gradient(ellipse at 100% 30%, #7d39bf75, transparent 65%),
-    linear-gradient(130deg, #271836, #130d20);
+  background: #1c1427;
   color: #fff !important;
   overflow: hidden;
   min-height: 240px;
@@ -215,7 +213,7 @@ body:has(.discord-link-banner) .premium-workspace {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: radial-gradient(circle, #9c55f33a, transparent 70%);
+  background: transparent;
   transform: rotate(-15deg);
   color: #d6b3ff;
 }

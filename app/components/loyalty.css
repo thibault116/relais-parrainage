@@ -5,11 +5,11 @@
 .loyalty-intro{font-size:13px;line-height:1.5;opacity:.8;margin:0}
 .loyalty-tiers{display:grid;gap:12px}
 .loyalty-tiers ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
-.loyalty-tiers li{position:relative;display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #a84bdd55;border-radius:18px;background:linear-gradient(135deg,#41115b33,#19141e);transition:border-color .25s ease,transform .25s ease}
+.loyalty-tiers li{position:relative;display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #a84bdd55;border-radius:18px;background:#1d1624;transition:border-color .25s ease,transform .25s ease}
 .loyalty-tiers li.reached{border-color:#c77dffaa}
 .loyalty-tiers li.active{border-color:#e39bff;box-shadow:0 0 0 1px #e39bff55,0 8px 24px #7e12de33;transform:translateY(-1px)}
 .loyalty-step{flex-shrink:0;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:13px;font-weight:800;background:#2a1f34;color:#e8c8ff;border:1px solid #a84bdd77}
-.loyalty-tiers li.reached .loyalty-step{background:linear-gradient(135deg,#b238eb,#7e12de);color:#fff;border-color:transparent}
+.loyalty-tiers li.reached .loyalty-step{background:#8b2be6;color:#fff;border-color:transparent}
 .loyalty-step-text{display:grid;gap:2px;min-width:0}
 .loyalty-step-text small{font-size:11px;opacity:.75}
 .loyalty-step-text strong{font-size:18px;color:#f1d4ff}
@@ -18,8 +18,8 @@
 .loyalty-progress{display:grid;gap:8px;padding:12px 14px;border-radius:16px;background:#7724a322;border:1px solid #a85ddc55}
 .loyalty-progress p{margin:0;font-size:14px;font-weight:600}
 .loyalty-bar{display:block;height:8px;border-radius:8px;background:#2a1f34;overflow:hidden}
-.loyalty-bar span{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#b238eb,#e39bff);transition:width .6s ease}
-.loyalty-price{display:grid;gap:10px;padding:14px;border-radius:18px;border:1px solid #c77dff88;background:linear-gradient(135deg,#41115b44,#19141e)}
+.loyalty-bar span{display:block;height:100%;border-radius:8px;background:#b238eb;transition:width .6s ease}
+.loyalty-price{display:grid;gap:10px;padding:14px;border-radius:18px;border:1px solid #c77dff88;background:#1f1727}
 .loyalty-badge{display:inline-flex;align-items:center;gap:6px;justify-self:start;font-size:12px;font-weight:700;padding:4px 10px;border-radius:12px;background:#d18bee;color:#27073d}
 .loyalty-price dl{margin:0;display:grid;gap:6px}
 .loyalty-price dl div{display:flex;justify-content:space-between;gap:10px;font-size:14px}
@@ -45,7 +45,7 @@
 .loyalty-preview h3{margin:0;font-size:14px}
 @keyframes loyalty-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.loyalty-row,.loyalty-bar span,.loyalty-tiers li{animation:none;transition:none}}
-:root[data-theme="light"] .loyalty-tiers li,:root[data-theme="light"] .loyalty-price{background:linear-gradient(135deg,#f2e0ff,#fff);color:#21122d}
+:root[data-theme="light"] .loyalty-tiers li,:root[data-theme="light"] .loyalty-price{background:#f7f0ff;color:#21122d}
 :root[data-theme="light"] .loyalty-step-text strong,:root[data-theme="light"] .loyalty-price .total dd{color:#6c129f}
 :root[data-theme="light"] .loyalty-step{background:#f2e0ff;color:#6c129f}
 :root[data-theme="light"] .loyalty-bar{background:#ead6f7}
