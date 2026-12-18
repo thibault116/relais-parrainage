@@ -1,4 +1,5 @@
 import {SITE_ORIGIN} from "@/lib/site";
+import { discordInviteUrl } from "@/lib/discord-invite";
 import { after } from "next/server";
 import { automaticProductionCheck } from "@/lib/changelog/service";
 import { ownerPreviewUserId } from "@/lib/owner-preview";
@@ -62,6 +63,31 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
 };
+// Identité de Mentora pour Google et les assistants IA : mêmes nom, description et liens partout.
+const siteStructuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": SITE_ORIGIN + "/#organization",
+      name: "Mentora",
+      url: SITE_ORIGIN,
+      logo: SITE_ORIGIN + "/mentora-logo.png",
+      description:
+        "Mentora est la marketplace des revendeurs : parrains expérimentés, communauté d’entraide et quatre guides gratuits pour progresser dans l’achat-revente.",
+      sameAs: [discordInviteUrl],
+    },
+    {
+      "@type": "WebSite",
+      "@id": SITE_ORIGIN + "/#website",
+      name: "Mentora",
+      alternateName: "Mentora — La marketplace des resellers",
+      url: SITE_ORIGIN,
+      inLanguage: "fr-FR",
+      publisher: { "@id": SITE_ORIGIN + "/#organization" },
+    },
+  ],
+};
 export const maxDuration = 60;
 
 export default async function Layout({
@@ -85,6 +111,10 @@ export default async function Layout({
           dangerouslySetInnerHTML={{
             __html: `try{var c=JSON.parse(localStorage.getItem("${cookieChoiceKey}")||"null");var a=(!${ownerPreview}||c?.version===1&&c.expiresAt>Date.now()&&c.appearance===true)?JSON.parse(localStorage.getItem("${preferenceKeys.appearance}")||"{}"):{};document.documentElement.dataset.reduceMotion=String(a?.reduceMotion===true);document.documentElement.dataset.theme=a?.dark!==false?"dark":"light";document.documentElement.dataset.neon=a?.neon!==false?"true":"false";}catch(e){}`,
           }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteStructuredData).replace(/</g, "\\u003c") }}
         />
       </head>
       <body>
