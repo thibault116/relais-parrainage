@@ -13,7 +13,7 @@ button.rf-hero:active { transform: scale(.99); }
 .rf-hero-sub { color: var(--premium-muted); font-size: .92rem; line-height: 1.45; }
 .rf-hero-cta { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--premium-accent); margin-top: 6px; }
 .rf-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.rf-hero-deco { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(circle, #883af552, transparent 68%); pointer-events: none; }
+.rf-hero-deco { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 110px; height: 110px; border-radius: 50%; background: transparent; pointer-events: none; }
 .rf-hero-deco .mentora-credit-coin { width: 66px; height: 66px; }
 @media (max-width: 560px) {
   .rf-hero > div { max-width: 100%; }

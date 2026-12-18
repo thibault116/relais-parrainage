@@ -2,9 +2,9 @@
 :root:root .premium-workspace[data-premium-ui] { --premium-accent: var(--purple); }
 .premium-workspace .premium-controls button span { color: var(--purple); }
 .premium-workspace .premium-segment button[aria-pressed="true"] { background: var(--brand-gradient); box-shadow: 0 3px 15px #883af533; }
-.premium-workspace .premium-feature-card { border-color: #b75cf83a; background: radial-gradient(ellipse at 100% 30%, #883af575, transparent 65%), linear-gradient(130deg, #271836, #130d20); }
+.premium-workspace .premium-feature-card { border-color: #b75cf83a; background: #1c1427; }
 .premium-workspace .premium-badge { background: #b75cf820; border-color: #b75cf836; }
-.premium-workspace .premium-orbit { background: radial-gradient(circle, #883af53a, transparent 70%); }
+.premium-workspace .premium-orbit { background: transparent; }
 .premium-workspace .premium-orbit > svg { filter: drop-shadow(0 10px 16px #a747ff90); }
 .premium-workspace .premium-orbit i { border-color: #b75cf822; }
 .premium-workspace .premium-tour-ring { border-color: var(--purple); box-shadow: 0 0 0 5px #883af530, 0 0 40px #a747ff80; background: #b75cf80a; }
