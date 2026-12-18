@@ -5,6 +5,7 @@ import {useMemberProfiles} from "./member-profiles-release";
 import {MentorProfileCard} from "./mentor-profile";
 import { Wallet,AmbassadorProfileCode } from "./wallet";
 import { ChatTextbox } from "./chat-textbox";
+import { useUx2 } from "./ux2/ux2-core";
 import {useScreenMotion,useNavigationIndicator,useMessageArrival} from "./motion-system";
 import {
   createContext,
@@ -223,6 +224,7 @@ export function MobileExperience({
   const memberProfiles=useMemberProfiles();
   const completionNeeded = useMentorCompletion(false) && false;
   const discordAccount=useFeature("discordAccount");
+  const ux2 = useUx2();
   const extras = useFeature("mobileExtras"),
     dm = useFeature("privateMessaging"),
     channels = useFeature("communityChannels"),
@@ -827,7 +829,13 @@ export function MobileExperience({
                       <ChevronRight />
                     </button>
                   ))}
-                {!notices.length && <p>Aucune notification pour le moment.</p>}
+                {!notices.length && (ux2 ? (
+                  <div className="ux2-empty">
+                    <strong>Pas encore de notification</strong>
+                    <p>Les nouveautés de ton compte, comme les réponses et les demandes, apparaîtront ici.</p>
+                    <button className="btn" onClick={() => go("home")}>Découvrir des membres</button>
+                  </div>
+                ) : <p>Aucune notification pour le moment.</p>)}
               </>
             )}
           {screen === "saved" &&
@@ -838,12 +846,18 @@ export function MobileExperience({
                   Retour
                 </button>
                 <h1>Profils enregistrés</h1>
-                {!bookmarks.length && (
+                {!bookmarks.length && (ux2 ? (
+                  <div className="ux2-empty">
+                    <strong>Aucun profil enregistré</strong>
+                    <p>Enregistre un membre depuis sa fiche pour le retrouver ici en un geste.</p>
+                    <button className="btn" onClick={() => go("home")}>Découvrir des membres</button>
+                  </div>
+                ) : (
                   <p>
                     Enregistre des profils depuis leur fiche pour les retrouver
                     ici.
                   </p>
-                )}
+                ))}
                 {bookmarks.map((p) => (
                   <div className="mobile-tile" key={p.id}>
                     <Bookmark />
@@ -1139,6 +1153,7 @@ function PrivateMessages({
   pairs: Row[];
   onProfile: (id: string, role: string) => void;
 }) {
+  const ux2 = useUx2();
   const [chats, setChats] = useState<Row[]>([]),
     [messages, setMessages] = useState<Row[]>([]),
     [search, setSearch] = useState(""),
@@ -1589,12 +1604,18 @@ function PrivateMessages({
                 <ChevronRight />
               </button>
             ))}
-          {!chats.length && !pairs.length && !serviceThreads?.length && (
+          {!chats.length && !pairs.length && !serviceThreads?.length && (ux2 ? (
+            <div className="ux2-empty">
+              <strong>Aucune conversation pour l’instant</strong>
+              <p>Pour discuter avec un membre, ouvre sa fiche et demande à le contacter.</p>
+              <a className="btn" href="/?mobile=home#workspace">Trouver un membre</a>
+            </div>
+          ) : (
             <p>
               Retrouve ici tes binômes et tes contacts acceptés. Tu peux
               demander à contacter un membre depuis sa fiche.
             </p>
-          )}
+          ))}
         </>
       ) : imessage ? (
         <>
@@ -1752,6 +1773,7 @@ function PrivateMessages({
                 className="mobile-send"
                 onPointerDown={(e) => e.preventDefault()}
                 disabled={busy || (!body.trim() && !file)}
+                data-ux2-reason={busy ? "Envoi en cours…" : "Écris un message ou ajoute une photo pour envoyer."}
                 aria-label="Envoyer le message"
               >
                 <ArrowUp size={20} />

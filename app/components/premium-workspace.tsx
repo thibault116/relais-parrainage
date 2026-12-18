@@ -1,4 +1,5 @@
 "use client";
+import { applyUx2 } from "./ux2/ux2-core";
 import { DiscordLogo } from "./discord-logo";
 import {
   useCallback,
@@ -209,6 +210,7 @@ export function PremiumWorkspace({
       if (owner) localStorage.setItem("mentora-owner-ui", "1");
       else localStorage.removeItem("mentora-owner-ui");
     } catch {}
+    applyUx2();
   }, [owner]);
   useEffect(() => {
     const open = (e: Event) => {
