@@ -7,7 +7,7 @@ import {discordApi,DiscordFailure,type DiscordApi} from '../discord-tickets/clie
 // Mentions never ping anyone except the one role the owner picks; @everyone and @here stay inert.
 export type Draft={channel:string;content:string;title?:string;color?:string;image?:string;banner?:string;button?:{label:string;url:string};role?:string;pin?:boolean;sendAt?:string};
 // Banners already used by the bot's community cards (public/discord/*.png).
-export const banners=['link','guide','mobile','invite','rules','roles'] as const;
+export const banners=['link','guide','mobile','invite','rules','roles','debutant','parrains','credits'] as const;
 export type OutboxRow={id:string;channel_id:string;channel_name:string;payload:string;send_at:string;state:string;message_id:string;error:string;created_at:string;sent_at:string};
 const snowflake=/^\d{15,22}$/;
 export async function composerInventory(api:DiscordApi=discordApi){
@@ -27,7 +27,7 @@ const ping=d.role?`<@&${d.role}>`:'';
 const content=card?ping:[ping,d.content].filter(Boolean).join(' ');
 const color=parseInt((d.color||'#883af5').slice(1),16);
 // A banner reproduces the bot's community cards: picture on top, then the text with the Mentora footer.
-const embeds=!card?[]:d.banner?[{color,image:{url:`${SITE_ORIGIN}/discord/${d.banner}.png`}},{title:d.title||undefined,description:d.content||undefined,color,image:d.image?{url:d.image}:undefined,footer:{text:'Mentora · La communauté des resellers',icon_url:`${SITE_ORIGIN}/icons/icon-192.png`}}]:[{title:d.title||undefined,description:d.content||undefined,color,image:d.image?{url:d.image}:undefined}];
+const embeds=!card?[]:d.banner?[{color,image:{url:`${SITE_ORIGIN}/discord/${d.banner}.png?v=2`}},{title:d.title||undefined,description:d.content||undefined,color,image:d.image?{url:d.image}:undefined,footer:{text:'Mentora · La communauté des resellers',icon_url:`${SITE_ORIGIN}/icons/icon-192.png`}}]:[{title:d.title||undefined,description:d.content||undefined,color,image:d.image?{url:d.image}:undefined}];
 const components=d.button?[{type:1,components:[{type:2,style:5,label:d.button.label,url:d.button.url}]}]:[];
 return {content,embeds,components,allowed_mentions:d.role?{parse:[],roles:[d.role]}:{parse:[]}};
 }
