@@ -128,9 +128,20 @@ export function InstallMentora() {
           {ios ? (
             <ol>
               <li>{t("Ouvre Mentora dans Safari.")}</li>
-              <li>{t("Appuie sur Partager (le carré avec une flèche).")}</li>
               <li>
-                {t("Choisis « Sur l’écran d’accueil », puis « Ajouter ».")}
+                {t(
+                  "Touche le menu à gauche de l’adresse, en bas de l’écran, puis « Partager ». Sur un iPhone plus ancien, « Partager » est directement en bas de l’écran ou derrière •••.",
+                )}
+              </li>
+              <li>
+                {t(
+                  "Touche « En voir plus », puis « Sur l’écran d’accueil ».",
+                )}
+              </li>
+              <li>
+                {t(
+                  "Laisse « Ouvrir comme app web » activé, puis touche « Ajouter ».",
+                )}
               </li>
               <li>
                 {t(

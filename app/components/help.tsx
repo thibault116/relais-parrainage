@@ -36,7 +36,7 @@ const chapters = [
   [
     "installation",
     "Installer Mentora et activer les notifications",
-    "Sur iPhone : ouvre Mentora dans Safari. Appuie sur Partager → Sur l’écran d’accueil → Ajouter. Si l’option Ouvrir comme app apparaît, laisse-la activée. Ouvre ensuite Mentora depuis sa nouvelle icône et connecte-toi avec ton compte habituel.",
+    "Sur iPhone : ouvre Mentora dans Safari. Touche le menu à gauche de l’adresse, en bas de l’écran, puis Partager → En voir plus → Sur l’écran d’accueil. Laisse Ouvrir comme app web activé, puis touche Ajouter. Sur un iPhone plus ancien, Partager est directement en bas de l’écran ou derrière •••. Ouvre ensuite Mentora depuis sa nouvelle icône et connecte-toi avec ton compte habituel.",
     "Sur Android : ouvre Mentora dans Chrome, puis appuie sur Installer Mentora sur le site. Tu peux aussi utiliser le menu ⋮ de Chrome → Ajouter à l’écran d’accueil → Installer. Ouvre ensuite l’icône Mentora et connecte-toi.",
     "Pour les notifications : dans Mentora, ouvre Menu → Paramètres → Notifications → Activer les notifications push, puis autorise-les. Appuie sur Envoyer une notification de test. Sur iPhone, utilise l’application ajoutée à l’écran d’accueil, avec iOS 16.4 ou supérieur.",
     "Les alertes peuvent arriver même quand Mentora est fermé, si ton appareil les autorise. Si le test n’apparaît pas, vérifie les autorisations de notification du téléphone et le mode Concentration / Ne pas déranger. Tu peux désactiver les alertes dans les paramètres de Mentora. Une connexion Internet est nécessaire pour consulter tes informations.",
