@@ -8,7 +8,7 @@ const html = renderToStaticMarkup(<CreditPricing offers={rechargeOffers.filter((
 assert.equal(html.split("<article").length - 1, 4);
 for (const price of ["9,99", "19,99", "39,99", "89,99"]) assert(html.includes(price));
 for (const value of ["6", "10", "18", "31"]) assert(html.includes(`soit ${value} € de crédits offerts`), value);
-assert.equal(html.match(/Le plus choisi/g)?.length, 1);
-assert(/<article class="chosen"><span class="pro-best">Le plus choisi<\/span>[^]*?<h3>Avancé<\/h3>/.test(html), "Avancé is the framed pack");
+assert.equal(html.match(/Conseillé/g)?.length, 1);
+assert(/<article class="chosen"><span class="pro-best">Conseillé<\/span>[^]*?<h3>Avancé<\/h3>/.test(html), "Avancé is the framed pack");
 assert(!/featured|meilleure offre/i.test(html), "No violet card, no other claim");
 console.log("PASS three corner sizes, four Black Friday packs, euro value of offered credits, Avancé framed.");

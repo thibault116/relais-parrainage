@@ -1,12 +1,9 @@
 "use client";
-// Confort d'utilisation, actif pour tous les membres. Seul useLab() réserve une nouveauté au compte administrateur principal.
+// Confort d'utilisation, actif pour tous les membres.
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 import { Archive, Eye, EyeOff } from "lucide-react";
-import { useOwnerPreview } from "../owner-preview";
 
-const OFF_KEY = "mentora-lab-off",
-  SOUND_KEY = "mentora-lab-sound",
-  CHANGE = "mentora-lab-change";
+const SOUND_KEY = "mentora-lab-sound";
 const read = (key: string) => {
   try {
     return localStorage.getItem(key);
@@ -14,25 +11,12 @@ const read = (key: string) => {
     return null;
   }
 };
-export function setLabPreference(key: "off" | "sound", on: boolean) {
+function setSound(on: boolean) {
   try {
-    localStorage.setItem(key === "off" ? OFF_KEY : SOUND_KEY, on ? "1" : "0");
+    localStorage.setItem(SOUND_KEY, on ? "1" : "0");
   } catch {}
-  window.dispatchEvent(new Event(CHANGE));
 }
 export const labSoundOn = () => read(SOUND_KEY) !== "0";
-/** Nouveautés encore à l'essai : compte principal connecté, hors aperçu de rôle, version « nouvelle ». */
-export function useLab() {
-  const owner = useOwnerPreview();
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    const sync = () => setOn(owner && read(OFF_KEY) !== "1");
-    sync();
-    window.addEventListener(CHANGE, sync);
-    return () => window.removeEventListener(CHANGE, sync);
-  }, [owner]);
-  return on;
-}
 export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.reduceMotion === "true";
 
 async function call<T>(path: string, view: string, body?: unknown): Promise<T> {
@@ -305,7 +289,7 @@ export function SoundSettings() {
     <section className="verification-panel">
       <h2>Sons</h2>
       <label className="email-choice">
-        <input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); setLabPreference("sound", e.target.checked); labSound("send"); }} />
+        <input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); setSound(e.target.checked); labSound("send"); }} />
         Petits sons quand j’envoie, copie ou termine quelque chose
       </label>
       <p className="small-text">Ce choix est conservé sur cet appareil.</p>

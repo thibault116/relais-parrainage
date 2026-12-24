@@ -1,9 +1,7 @@
 /* Aperçu privé du propriétaire. Trois arrondis seulement : 12px (boutons, champs), 20px (cartes), 999px (pastilles). */
 .pro-pricing { display: grid; gap: 32px; padding: 28px 0 12px; }
 .pro-pricing > header { text-align: center; }
-.pro-pricing h2 { margin: 0 !important; font-size: clamp(34px, 5vw, 60px) !important; font-weight: 800; letter-spacing: -.05em; line-height: 1.04; }
-.pro-pricing h2 em { font-style: normal; color: #b75cf8; }
-.pro-pricing > header > p { max-width: 46ch; margin: 14px auto 0; font-size: 17px; line-height: 1.5; color: var(--premium-muted); }
+.pro-pricing > header > p { max-width: 46ch; margin: 0 auto; font-size: 17px; line-height: 1.5; color: var(--premium-muted); }
 .pro-pricing > header > .pro-deadline { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; width: fit-content; max-width: 100%; margin-top: 20px; padding: 8px 18px; border-radius: 999px; background: var(--premium-panel); font-size: 13px; }
 .pro-deadline b { color: var(--premium-accent); }
 .pro-deadline span { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--premium-text); }
@@ -24,15 +22,10 @@
 .pro-packs button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: var(--brand-gradient); color: #fff; font-weight: 700; }
 .pro-packs .featured button { background: #fff; color: #5b16c0; }
 .pro-packs button:disabled { opacity: .5; cursor: not-allowed; }
-.pro-pricing > ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 0; padding: 0; list-style: none; }
-.pro-pricing li { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 13px; color: var(--premium-muted); }
-.pro-pricing li svg { flex: none; width: 22px; color: var(--premium-accent); }
-.pro-pricing li b { display: block; font-size: 14px; color: var(--premium-text); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) { .pro-packs article:hover { transform: translateY(-6px); box-shadow: 0 24px 48px -28px #883af5aa; } }
 @media (max-width: 1150px) { .pro-packs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) {
-  .pro-packs, .pro-pricing > ul { grid-template-columns: 1fr; }
-  .pro-pricing li { justify-content: flex-start; }
+  .pro-packs { grid-template-columns: 1fr; }
   .pro-pricing > header > p { font-size: 15px; }
 }
 

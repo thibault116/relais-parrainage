@@ -1,7 +1,6 @@
 "use client";
 import {useOwnerPreview} from "./owner-preview";
 import {LabReviewForm} from "./lab/lab-commerce";
-import {useLab} from "./lab/lab-core";
 import { t as translateUi, locale } from "@/app/components/language";
 import { usePlatformSettings } from "./platform-settings";
 import { useCallback, useEffect, useState } from "react";
@@ -295,8 +294,6 @@ function Pair({
   const [confirm, setConfirm] = useState(false);
   const [declining, setDeclining] = useState(false),
     [reason, setReason] = useState("");
-  const lab = useLab();
-  const [score, setScore] = useState(0);
   const [error, setError] = useState("");
   const labels = {
     pending: "En attente de confirmation",
@@ -473,8 +470,7 @@ function Pair({
             {translateUi("Terminer l\u2019accompagnement")}
           </button>
         ))}
-      {!requestsOnly &&
-        item.status === "completed" &&
+      {item.status === "completed" &&
         (item.rating !== null ? (
           <p className="rating-summary">
             <Star size={17} fill="currentColor" />
@@ -485,7 +481,7 @@ function Pair({
                 : "Note reçue après cet accompagnement."}
             </span>
           </p>
-        ) : item.side === "beginner" && lab ? (
+        ) : item.side === "beginner" ? (
           <LabReviewForm
             kind="pair"
             refId={item.id}
@@ -493,59 +489,6 @@ function Pair({
             before={(rating) => request("/api/ratings", "POST", { accompanimentId: item.id, rating })}
             onDone={() => void reload()}
           />
-        ) : item.side === "beginner" ? (
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (!score) return;
-              setBusy(true);
-              setError("");
-              try {
-                await request("/api/ratings", "POST", {
-                  accompanimentId: item.id,
-                  rating: score,
-                });
-                await reload();
-              } catch (e) {
-                setError((e as Error).message);
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            <h4>
-              {translateUi(
-                "Comment s\u2019est pass\u00E9 ton accompagnement ?",
-              )}
-            </h4>
-            <div
-              className="stars-input"
-              role="group"
-              aria-label={translateUi("Note de l’accompagnement")}
-            >
-              {[1, 2, 3, 4, 5].map((n) => (
-                <button
-                  type="button"
-                  key={n}
-                  aria-label={translateUi(`${n} étoile${n > 1 ? "s" : ""}`)}
-                  aria-pressed={score === n}
-                  disabled={busy}
-                  onClick={() => setScore(n)}
-                >
-                  <Star size={28} fill={n <= score ? "currentColor" : "none"} />
-                </button>
-              ))}
-              <span>{score ? `${score}/5` : "Choisis ta note"}</span>
-            </div>
-            <p className="small-text">
-              {translateUi(
-                "Ta note contribuera \u00E0 la moyenne publique du parrain. Un seul avis par bin\u00F4me, non modifiable apr\u00E8s envoi.",
-              )}
-            </p>
-            <button className="btn" disabled={!score || busy}>
-              {busy ? "Enregistrement…" : "Publier ma note"}
-            </button>
-          </form>
         ) : (
           <p>
             {translateUi("Le d\u00E9butant peut maintenant laisser sa note.")}

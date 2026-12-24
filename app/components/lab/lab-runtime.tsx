@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import { useOwnerPreview } from "../owner-preview";
 import { validationMessage } from "../ux2/ux2-runtime";
-import { calm, labApi, labShake, labSound, useLab, type Receipt, type UndoItem } from "./lab-core";
+import { labApi, labShake, labSound, type Receipt, type UndoItem } from "./lab-core";
 import "./lab.css";
 
 type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
@@ -19,8 +19,7 @@ const shortcuts: Record<string, [string, string][]> = {
   Profil: [["Modifier mon profil", "/?mobile=edit#profile"]],
 };
 export function LabRuntime() {
-  const lab = useLab(),
-    owner = useOwnerPreview(),
+  const owner = useOwnerPreview(),
     [on, setOn] = useState(false),
     router = useRouter(),
     path = usePathname();
@@ -35,12 +34,12 @@ export function LabRuntime() {
 
   // Compte principal : alertes des leurres.
   useEffect(() => {
-    if (!lab || window.name === "mentora-demo") return;
+    if (!owner || window.name === "mentora-demo") return;
     const check = () => void labApi<{ alarms: number }>("status").then((d) => setAlarm(d.alarms)).catch(() => {});
     check();
     const timer = setInterval(() => { if (document.visibilityState === "visible") check(); }, 120000);
     return () => clearInterval(timer);
-  }, [lab, path]);
+  }, [owner, path]);
 
   // Une action attend 6 secondes avant de partir ; une nouvelle fait partir la précédente.
   const flush = useCallback(() => {
@@ -258,37 +257,11 @@ export function LabRuntime() {
     document.addEventListener("close", closed, true);
     return () => document.removeEventListener("close", closed, true);
   }, [on]);
-  // En essai (compte principal). Le lien d'évitement doit être le premier élément atteint au clavier.
-  const [skip, setSkip] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    if (!lab) return;
-    const host = document.createElement("div");
-    document.body.prepend(host);
-    setSkip(host);
-    return () => { host.remove(); setSkip(null); };
-  }, [lab]);
   if (!on) return null;
   const layer = [...document.querySelectorAll("dialog:modal")].at(-1) ?? document.body;
   return createPortal(
     <>
-      {skip && createPortal(
-      <a
-        className="lab-skip"
-        href="#contenu"
-        onClick={(e) => {
-          e.preventDefault();
-          const main = document.querySelector<HTMLElement>("main, .premium-content, #workspace-route");
-          if (!main) return;
-          main.tabIndex = -1;
-          main.focus({ preventScroll: true });
-          main.scrollIntoView({ block: "start", behavior: calm() ? "instant" : "smooth" });
-        }}
-      >
-        Aller au contenu
-      </a>,
-        skip,
-      )}
-      {alarm > 0 && lab && path !== "/atelier/securite" && (
+      {alarm > 0 && owner && path !== "/atelier/securite" && (
         <a className="lab-alarm" href="/atelier/securite">Alerte sécurité : {alarm} passage{alarm > 1 ? "s" : ""} sur un piège. Voir le détail</a>
       )}
       {undo && (

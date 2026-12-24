@@ -1,5 +1,6 @@
 "use client";
 import { HoldButton, RollingNumber, labReceipt, labUndo } from "./lab/lab-core";
+import { CreditInfo, PackServices } from "./lab/lab-commerce";
 import {PromoCodeField,type AppliedPromo} from "./promo-code-field";
 import "./promo-affiliations.css";
 import {useRolePreview} from "./role-preview";
@@ -298,7 +299,7 @@ export function AdminMonetization({
           )}
           <article className="commerce-card commerce-balance">
             <CreditCoin />
-            <strong><RollingNumber value={data.balance} /> crédits</strong>
+            <strong><RollingNumber value={data.balance} /> crédits <CreditInfo /></strong>
             <span>{"Solde actuel"}</span>
           </article>
 
@@ -386,6 +387,7 @@ export function AdminMonetization({
                     {euro(p.cents)}
                   </p>
                   {pro&&"bonusCredits"in p&&p.bonusCredits>0&&<p className="pro-offered">dont {p.bonusCredits.toLocaleString("fr-FR")} crédits offerts, soit {offeredEuros(p)} €</p>}
+                  <PackServices key={"prestations-" + p.id} credits={p.credits} />
                   <p>
                     {data.mode === "test"
                       ? "Paiement Stripe en mode test"

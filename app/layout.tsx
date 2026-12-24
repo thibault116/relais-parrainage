@@ -101,7 +101,7 @@ export default async function Layout({
   const initialUserId = await ownerPreviewUserId();
   if (process.env.VERCEL_ENV === "production") after(automaticProductionCheck);
   const ownerPreview = initialUserId !== null;
-  // Présent uniquement quand proxy.ts pose la CSP stricte (appareils du compte principal).
+  // Posé par proxy.ts avec la CSP stricte.
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="fr" data-theme="dark" data-neon="true" data-lab="on" suppressHydrationWarning>

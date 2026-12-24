@@ -40,8 +40,9 @@ export function RefonteRequests({
     fetch("/api/accompaniments", { cache: "no-store", signal: abort.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        const list = (d?.accompaniments || []) as { status?: string }[];
-        if (!abort.signal.aborted) setPairs(list.some((a) => a.status === "pending"));
+        const list = (d?.accompaniments || []) as { status?: string; side?: string; rating?: number | null }[];
+        // Affiché tant qu'il reste une demande à traiter ou un avis à donner.
+        if (!abort.signal.aborted) setPairs(list.some((a) => a.status === "pending" || (a.status === "completed" && a.side === "beginner" && a.rating === null)));
       })
       .catch(() => {});
     return () => abort.abort();

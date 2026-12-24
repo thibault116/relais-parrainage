@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-// Politique de sécurité du contenu (CSP) stricte. En essai : seulement sur les appareils du compte principal
-// (cookie posé par /api/admin/lab), pour ne rien bloquer chez les membres avant validation.
+// Politique de sécurité du contenu (CSP) stricte sur toutes les pages : seuls les scripts de Mentora et de Stripe se lancent.
+// Le nonce change à chaque visite : les pages doivent rester rendues à la demande (app/layout.tsx lit x-nonce).
 export function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const dev = process.env.NODE_ENV === "development";
@@ -27,10 +27,5 @@ export function proxy(request: NextRequest) {
   return response;
 }
 export const config = {
-  matcher: [
-    {
-      source: "/((?!api|_next/static|_next/image|\\.well-known|.*\\.(?:png|jpg|jpeg|webp|svg|ico|js|json|txt|xml|webmanifest|mp4|woff2)$).*)",
-      has: [{ type: "cookie", key: "mentora-lab", value: "1" }],
-    },
-  ],
+  matcher: ["/((?!api/|_next/static|_next/image|\\.well-known|.*\\.(?:png|jpg|jpeg|webp|svg|ico|js|json|txt|xml|html|webmanifest|mp4|woff2)$).*)"],
 };

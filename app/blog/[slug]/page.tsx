@@ -1,6 +1,5 @@
 import {BlogNewsletter} from "@/app/components/blog-newsletter";
 import Link from "next/link";
-import { ownerPreviewEnabled } from "@/lib/owner-preview";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { requireBlogViewer } from "@/lib/blog/viewer";
@@ -78,8 +77,6 @@ export default async function Page({
       mainEntityOfPage: SITE_ORIGIN + "/blog/" + a.published_slug,
       ...(d.cover ? { image: SITE_ORIGIN + d.cover } : {}),
     };
-  // En essai (compte principal) : lien « source préférée » de Google.
-  const lab = await ownerPreviewEnabled();
   const trail = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -105,7 +102,7 @@ export default async function Page({
           <div>
             <h2>Qui écrit ?</h2>
             <p><b>{d.author || "Mentora"}</b> écrit pour Mentora, le site où des revendeurs expérimentés aident ceux qui débutent. Une erreur dans l’article ? Signale-la depuis le bouton d’aide.</p>
-            {lab && <a href="https://www.google.com/preferences/source?q=mentora-resell.app" target="_blank" rel="noopener noreferrer">Voir Mentora plus souvent sur Google</a>}
+            <a href="https://www.google.com/preferences/source?q=mentora-resell.app" target="_blank" rel="noopener noreferrer">Voir Mentora plus souvent sur Google</a>
           </div>
         </aside>
       <BlogNewsletter/>

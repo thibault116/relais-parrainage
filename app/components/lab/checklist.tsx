@@ -1,15 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import { points } from "@/lib/lab/points";
-import { setLabPreference } from "./lab-core";
 const KEY = "mentora-lab-checked";
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 export function Checklist() {
-  const [done, setDone] = useState<number[]>([]),
-    [off, setOff] = useState(false);
+  const [done, setDone] = useState<number[]>([]);
+  const open = points.filter((p) => !p.paused);
   useEffect(() => {
     try { setDone(JSON.parse(read(KEY) || "[]")); } catch {}
-    setOff(read("mentora-lab-off") === "1");
   }, []);
   const toggle = (n: number) => {
     const next = done.includes(n) ? done.filter((x) => x !== n) : [...done, n];
@@ -19,12 +17,8 @@ export function Checklist() {
   return (
     <div className="at-narrow">
       <h1>À vérifier</h1>
-      <p>Toi seul vois ces nouveautés. Coche ce qui te plaît : chaque appareil garde ses propres coches.</p>
-      <div className="at-switch" role="group" aria-label="Version affichée">
-        <button type="button" aria-pressed={!off} onClick={() => { setOff(false); setLabPreference("off", false); }}>Nouvelle version</button>
-        <button type="button" aria-pressed={off} onClick={() => { setOff(true); setLabPreference("off", true); }}>Version des membres</button>
-      </div>
-      <p role="status">{points.filter((p) => !p.paused && done.includes(p.n)).length} sur {points.filter((p) => !p.paused).length} vérifiés sur cet appareil</p>
+      <p>{open.length ? "Toi seul vois ces nouveautés. Coche ce qui te plaît : chaque appareil garde ses propres coches." : "Rien à vérifier en ce moment : tout ce que tu as validé est ouvert à tous."}</p>
+      {open.length > 0 && <p role="status">{open.filter((p) => done.includes(p.n)).length} sur {open.length} vérifiés sur cet appareil</p>}
       <ol className="at-points">
         {points.map((p) => (
           <li key={p.n} data-done={done.includes(p.n) || undefined}>

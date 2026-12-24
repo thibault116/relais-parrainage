@@ -3,8 +3,8 @@ import { query } from "../db";
 import { query as moneyQuery } from "../monetization/db";
 import { deleteProof } from "../proof-storage";
 
-// Atelier : nouveautés en essai, visibles uniquement du compte administrateur principal.
-// Les tables lab_archives et lab_uploads servent à tous les membres (lib/member-tools.ts).
+// lab_reviews, lab_archives et lab_uploads servent à tous les membres (/api/member-tools).
+// lab_alarms et la mesure du parcours : compte administrateur principal seulement (/api/admin/lab).
 const TABLES = [
   `CREATE TABLE IF NOT EXISTS lab_reviews(id TEXT PRIMARY KEY,kind TEXT NOT NULL CHECK(kind IN ('service','pair')),ref_id TEXT NOT NULL,author_id TEXT NOT NULL,mentor_id TEXT NOT NULL,service_id TEXT,rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),body TEXT NOT NULL,self_test INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL,UNIQUE(kind,ref_id))`,
   `CREATE TABLE IF NOT EXISTS lab_stories(id TEXT PRIMARY KEY,owner_id TEXT NOT NULL,member TEXT NOT NULL,before_text TEXT NOT NULL,after_text TEXT NOT NULL,consent_at TEXT NOT NULL,published INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL)`,
@@ -31,8 +31,9 @@ export async function deleteLabMember(userId: string) {
 }
 export const now = () => new Date().toISOString();
 
-/* 1. Avis : étoiles + petit texte */
-export async function saveReview(author: string, kind: "service" | "pair", ref: string, rating: number, body: string) {
+/* 1. Avis : étoiles + petit texte, pour tous les membres */
+/** Renvoie null si l’avis est enregistré, sinon la raison du refus. */
+export async function saveReview(author: string, kind: "service" | "pair", ref: string, rating: number, body: string): Promise<string | null> {
   await labTables();
   let mentor = "",
     service: string | null = null;
@@ -41,30 +42,37 @@ export async function saveReview(author: string, kind: "service" | "pair", ref: 
       "SELECT b.status,b.service_id,s.owner_id AS mentor FROM money_bookings b JOIN money_services s ON s.id=b.service_id WHERE b.id=$1 AND b.owner_id=$2",
       [ref, author],
     );
-    if (!b || b.status !== "completed") throw Error("Tu peux laisser un avis une fois l’aide terminée.");
+    if (!b || b.status !== "completed") return "Tu peux laisser un avis une fois l’aide terminée.";
     mentor = String(b.mentor);
     service = String(b.service_id);
   } else {
     const [a] = await query("SELECT mentor_id,rating FROM accompaniments WHERE id=$1 AND beginner_id=$2 AND status='completed'", [ref, author]);
-    if (!a) throw Error("Tu peux laisser un avis une fois l’accompagnement terminé.");
-    if (a.rating !== null && Number(a.rating) !== rating) throw Error("Ta note est déjà enregistrée.");
+    if (!a) return "Tu peux laisser un avis une fois l’accompagnement terminé.";
+    if (a.rating !== null && Number(a.rating) !== rating) return "Ta note est déjà enregistrée.";
     mentor = String(a.mentor_id);
   }
   const rows = await query(
     "INSERT INTO lab_reviews(id,kind,ref_id,author_id,mentor_id,service_id,rating,body,self_test,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT(kind,ref_id) DO NOTHING RETURNING id",
     [crypto.randomUUID(), kind, ref, author, mentor, service, rating, body, mentor === author ? 1 : 0, now()],
   );
-  if (!rows.length) throw Error("Tu as déjà laissé un avis pour cette aide.");
+  return rows.length ? null : "Tu as déjà laissé un avis pour cette aide.";
 }
-export async function reviews(filter: { ref?: string; mentorProfile?: string; service?: string; limit?: number } = {}) {
+/** Modération : le compte administrateur principal peut retirer un avis abusif. */
+export async function removeReview(id: string) {
+  await labTables();
+  await query("DELETE FROM lab_reviews WHERE id=$1", [id]);
+}
+export async function reviews(filter: { ref?: string; viewer?: string; mentorProfile?: string; service?: string; limit?: number }) {
   await labTables();
   const where: string[] = [],
     params: (string | number)[] = [];
-  if (filter.ref) where.push(`r.ref_id=$${params.push(filter.ref)}`);
+  // Par aide : seulement pour la personne qui a écrit l’avis. Ailleurs, un avis sur soi-même ne compte pas.
+  if (filter.ref) where.push(`r.ref_id=$${params.push(filter.ref)}`, `r.author_id=$${params.push(filter.viewer || "")}`);
+  else where.push("r.self_test=0", "NOT EXISTS(SELECT 1 FROM hidden_ratings h WHERE h.accompaniment_id=r.ref_id)");
   if (filter.service) where.push(`r.service_id=$${params.push(filter.service)}`);
   if (filter.mentorProfile) where.push(`m.id=$${params.push(filter.mentorProfile)}`);
   return query(
-    `SELECT r.id,r.kind,r.rating,r.body,r.self_test,r.created_at,COALESCE(a.name,'Membre') AS author,COALESCE(m.name,'Parrain') AS mentor FROM lab_reviews r LEFT JOIN profiles a ON a.user_id=r.author_id LEFT JOIN profiles m ON m.user_id=r.mentor_id ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY r.created_at DESC LIMIT ${filter.limit ?? 30}`,
+    `SELECT r.id,r.kind,r.rating,r.body,r.self_test,r.created_at,COALESCE(a.name,'Membre') AS author,COALESCE(m.name,'Parrain') AS mentor FROM lab_reviews r LEFT JOIN profiles a ON a.user_id=r.author_id LEFT JOIN profiles m ON m.user_id=r.mentor_id WHERE ${where.join(" AND ")} ORDER BY r.created_at DESC LIMIT ${filter.limit ?? 30}`,
     params,
   );
 }
