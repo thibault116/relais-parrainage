@@ -1,0 +1,12 @@
+// "Sur iPhone" illustration for Discord, built from real iOS 27 Safari captures: node scripts/generate-discord-iphone.mjs <dir with 1..4.png> <out.png>
+import {createRequire} from 'node:module';
+import {readFileSync} from 'node:fs';
+const require=createRequire(import.meta.url);
+const sharp=require(require.resolve('sharp',{paths:[require.resolve('next/package.json')]}));
+const [dir,out]=process.argv.slice(2);
+const S=330/721,H=Math.round(1568*S);
+// [caption lines, highlighted rect in capture pixels (x,y,w,h,r)]
+const steps=[[['Dans Safari, touche','le menu à gauche'],[166,1426,82,76,38]],[['Touche','« Partager »'],[180,706,412,74,24]],[['« En voir plus », puis','« Sur l’écran d’accueil »'],[38,1130,645,84,24]],[['Touche','« Ajouter »'],[524,134,174,91,45]]];
+const body=steps.map(([cap,[x,y,w,h,r]],i)=>{const X=50+i*390;const img=readFileSync(`${dir}/${i+1}.png`).toString('base64');
+return `<g transform="translate(${X} 44)"><rect x="-20" y="-16" width="370" height="${H+32}" rx="66" fill="#883af5" opacity=".2" filter="url(#b)"/><rect x="-7" y="-7" width="344" height="${H+14}" rx="51" fill="url(#m)"/><clipPath id="c${i}"><rect width="330" height="${H}" rx="44"/></clipPath><image width="330" height="${H}" preserveAspectRatio="none" clip-path="url(#c${i})" href="data:image/png;base64,${img}"/><rect x="${x*S}" y="${y*S}" width="${w*S}" height="${h*S}" rx="${r*S}" fill="none" stroke="#a63dff" stroke-width="6"/></g><circle cx="${X+16}" cy="${H+104}" r="25" fill="#7c3aed"/><text x="${X+16}" y="${H+114}" font-family="Arial" font-weight="700" font-size="28" fill="#fff" text-anchor="middle">${i+1}</text>${cap.map((t,k)=>`<text x="${X+52}" y="${H+97+k*31}" font-family="Arial" font-weight="700" font-size="24" fill="#f1e9fb">${t}</text>`).join('')}`;}).join('');
+await sharp(Buffer.from(`<svg width="1600" height="${H+170}" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="bg"><stop stop-color="#10081e"/><stop offset="1" stop-color="#07080f"/></linearGradient><linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f1dbff"/><stop offset=".28" stop-color="#b56bff"/><stop offset=".7" stop-color="#883af5"/><stop offset="1" stop-color="#5723b7"/></linearGradient><filter id="b" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="26"/></filter></defs><rect width="1600" height="${H+170}" rx="28" fill="url(#bg)"/>${body}</svg>`)).png().toFile(out);
