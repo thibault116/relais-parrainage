@@ -7,7 +7,7 @@ type Channel={id:string;name:string;category:string;voice?:boolean};
 type Row={id:string;channel_id:string;channel_name:string;payload:string;send_at:string;state:string;message_id:string;error:string;created_at:string;sent_at:string};
 type Live={id:string;author:string;bot:boolean;content:string;embed:{title:string;description:string}|null;at:string;pinned:boolean};
 type Form={channel:string;content:string;card:boolean;title:string;color:string;image:string;banner:string;buttonLabel:string;buttonUrl:string;role:string;pin:boolean;later:boolean;when:string};
-const bannerNames:[string,string][]=[["","Aucune"],["link","Lien Mentora"],["guide","Comment ça marche"],["mobile","Mentora mobile"],["invite","Inviter un reseller"],["rules","Règles"],["roles","Rôles"]];
+const bannerNames:[string,string][]=[["","Aucune"],["link","Lien Mentora"],["guide","Comment ça marche"],["mobile","Mentora mobile"],["invite","Inviter un reseller"],["rules","Règles"],["roles","Rôles"],["debutant","Tuto débutant"],["parrains","Tuto parrains"],["credits","Les crédits"]];
 const blank:Form={channel:"",content:"",card:false,title:"",color:"#883af5",image:"",banner:"",buttonLabel:"",buttonUrl:"",role:"",pin:false,later:false,when:""};
 const saved="mentora-discord-draft",known="mentora-discord-known-channels";
 const stateLabel:Record<string,string>={scheduled:"Programmé",sending:"Envoi en cours",sent:"Envoyé",failed:"Refusé par Discord",uncertain:"Envoi incertain",cancelled:"Annulé",deleted:"Supprimé"};
