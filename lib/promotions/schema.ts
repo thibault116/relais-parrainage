@@ -10,6 +10,8 @@ export async function migratePromotions() {
     `CREATE TABLE IF NOT EXISTS money_promo_names(code TEXT PRIMARY KEY,code_id TEXT NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS money_promo_orders(order_id TEXT PRIMARY KEY,code_id TEXT NOT NULL,buyer_id TEXT NOT NULL,owner_id TEXT NOT NULL,code TEXT NOT NULL,code_revision INTEGER NOT NULL,discount_bps INTEGER NOT NULL,commission_bps INTEGER NOT NULL,gross_cents INTEGER NOT NULL,discount_cents INTEGER NOT NULL,paid_cents INTEGER NOT NULL,credits INTEGER NOT NULL,commission_cents INTEGER NOT NULL,hold_days INTEGER NOT NULL,first_purchase INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'reserved',coupon_id TEXT,created_at TEXT NOT NULL)`,
     `CREATE INDEX IF NOT EXISTS money_promo_usage ON money_promo_orders(code_id,status)`,
+    `CREATE TABLE IF NOT EXISTS money_promo_attempts(id TEXT PRIMARY KEY,buyer_id TEXT NOT NULL,created_at TEXT NOT NULL)`,
+    `CREATE INDEX IF NOT EXISTS money_promo_attempts_buyer ON money_promo_attempts(buyer_id,created_at)`,
     `CREATE TABLE IF NOT EXISTS money_promo_commissions(payment_id TEXT PRIMARY KEY,status TEXT NOT NULL DEFAULT 'pending',validated_at TEXT,validated_by TEXT,paid_at TEXT,paid_by TEXT,paid_cents INTEGER NOT NULL DEFAULT 0,payment_reference TEXT NOT NULL DEFAULT '',revision INTEGER NOT NULL DEFAULT 1)`,
     `CREATE TABLE IF NOT EXISTS money_promo_audit(id TEXT PRIMARY KEY,actor_id TEXT NOT NULL,action TEXT NOT NULL,subject_id TEXT NOT NULL,details TEXT NOT NULL,created_at TEXT NOT NULL)`,
   ])

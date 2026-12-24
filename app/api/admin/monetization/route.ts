@@ -2,6 +2,7 @@ import {creditSeasonAt} from "@/lib/monetization/black-friday";
 import {rechargeOffers} from "@/lib/monetization/catalog";
 import {memberCodesOpen} from "@/lib/promotions/service";
 import {promotionActor} from "@/lib/promotions/access";
+import {limitPromoAttempts} from "@/lib/promotions/attempts";
 import {liveProviderStatus,completeLiveWebhook} from "@/lib/monetization/live-status";
 import {switchToCredits} from "@/lib/monetization/credit-transition";
 import {payoutRate} from "@/lib/monetization/payout-rate";
@@ -143,8 +144,7 @@ export async function POST(r: Request) {
         ? currentCheckoutCode(z.string().parse(d.offer))
         : `custom-v2-${z.number().int().min(minCustomCredits).max(maxCustomCredits).parse(d.credits)}`;
       if(!allowedPurchase(code,actor.owner))return json({error:"Seuls les packs de crédits sont disponibles."},400);
-      return json({
-        url: await checkout(
+      const pay=()=>checkout(
           id,
           code,
           z.string().uuid().parse(d.key),
@@ -157,8 +157,9 @@ export async function POST(r: Request) {
           undefined,
           d.promoCode===undefined?undefined:z.string().trim().min(1).max(32).parse(d.promoCode),
           expectedPromotion,
-        ),
-      });
+        );
+      // Payer avec un code permettrait aussi d'en deviner un : même limite que le bouton « Appliquer ».
+      return json({ url: await (d.promoCode===undefined?pay():limitPromoAttempts(id,pay)) });
     }
     if (["change-plan","cancel-subscription","resume-subscription","portal"].includes(action))return json({error:"Cette fonction a été remplacée par l’achat de crédits."},410);
     if (action === "refund") {

@@ -3,6 +3,7 @@ import { commerceActor } from "@/lib/monetization/access";
 import { user, json, guard } from "@/lib/http";
 import { promotionActor } from "@/lib/promotions/access";
 import { quote, personalAffiliate } from "@/lib/promotions/service";
+import { limitPromoAttempts, TooManyPromoCodes } from "@/lib/promotions/attempts";
 export async function POST(r: Request) {
   const u = await user(r);
   if (!(await promotionActor(u?.id)) && !(await commerceActor(u)))
@@ -14,7 +15,7 @@ export async function POST(r: Request) {
       .object({ code: z.string().max(32), offer: z.string().max(100) })
       .strict()
       .parse(await r.json());
-    return json(await quote(u!.id, d.code, d.offer));
+    return json(await limitPromoAttempts(u!.id, () => quote(u!.id, d.code, d.offer)));
   } catch (e) {
     return json(
       {
@@ -25,7 +26,7 @@ export async function POST(r: Request) {
               ? e.message
               : "Code invalide.",
       },
-      400,
+      e instanceof TooManyPromoCodes ? 429 : 400,
     );
   }
 }

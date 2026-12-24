@@ -1,3 +1,4 @@
+import { UnknownPromoCode } from "./attempts";
 import { z } from "zod";
 import type Stripe from "stripe";
 import { query } from "../monetization/db";
@@ -185,7 +186,7 @@ export async function quote(
   )
     throw Error("Ce pack n’est pas éligible aux codes promo.");
   const [c] = await q("SELECT * FROM money_promo_codes WHERE code=$1", [name]);
-  if (!c || c.status !== "active" || (!insider && !c.members)) throw Error("Code invalide ou désactivé.");
+  if (!c || c.status !== "active" || (!insider && !c.members)) throw new UnknownPromoCode("Code invalide ou désactivé.");
   if (c.expires_at && Date.parse(String(c.expires_at)) <= Date.now())
     throw Error("Ce code a expiré.");
   if (
