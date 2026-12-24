@@ -1,5 +1,5 @@
 "use client";
-import { LabStack, SwipeRow, labActive, labApi, labSound, labStage, labStaged, labUndo, useLab } from "./lab/lab-core";
+import { LabStack, SwipeRow, labSound, labStage, labStaged, labUndo, memberTools } from "./lab/lab-core";
 import {BlackFridayShortcut} from "./black-friday-shortcut";
 import {useRolePreview} from "./role-preview";
 import {useMemberProfiles} from "./member-profiles-release";
@@ -127,8 +127,8 @@ export function MobileProfileActions({
         .catch(() => {});
   }, [enabled, profileId, bookmarks, compact]);
   async function act(kind: string) {
-    // Compte principal : le favori change tout de suite, et revient en arrière si l'enregistrement échoue.
-    const quick = kind === "save" && labActive();
+    // Le favori change tout de suite, et revient en arrière si l'enregistrement échoue.
+    const quick = kind === "save";
     if (quick) {
       setSaved(!saved);
       labSound("send");
@@ -232,8 +232,7 @@ export function MobileExperience({
   const memberProfiles=useMemberProfiles();
   const completionNeeded = useMentorCompletion(false) && false;
   const discordAccount=useFeature("discordAccount");
-  const ux2 = useUx2(),
-    lab = useLab();
+  const ux2 = useUx2();
   const extras = useFeature("mobileExtras"),
     dm = useFeature("privateMessaging"),
     channels = useFeature("communityChannels"),
@@ -835,7 +834,7 @@ export function MobileExperience({
                       </span>
                       <ChevronRight />
                     </button>
-                  ), lab)}
+                  ))}
                 {!notices.length && (ux2 ? (
                   <div className="ux2-empty">
                     <strong>Pas encore de notification</strong>
@@ -1143,9 +1142,8 @@ function PairNotes({ pairs }: { pairs: Row[] }) {
     </>
   );
 }
-/** Compte principal : les notifications de même titre sont empilées, la plus récente dessus. */
-function stacked(list: Row[], row: (item: Row) => React.ReactNode, lab: boolean) {
-  if (!lab) return list.map(row);
+/** Les notifications de même titre sont empilées, la plus récente dessus. */
+function stacked(list: Row[], row: (item: Row) => React.ReactNode) {
   const groups = new Map<string, Row[]>();
   for (const n of list) groups.set(n.title, [...(groups.get(n.title) || []), n]);
   return [...groups].map(([title, items]) => <LabStack key={title} title={title} count={items.length}>{items.map(row)}</LabStack>);
@@ -1167,13 +1165,12 @@ function PrivateMessages({
   pairs: Row[];
   onProfile: (id: string, role: string) => void;
 }) {
-  const ux2 = useUx2(),
-    lab = useLab();
+  const ux2 = useUx2();
   const [archives, setArchives] = useState<Record<string, string>>({}),
     [hidden, setHidden] = useState("");
   useEffect(() => {
-    if (lab) void labApi<{ archives: { chat_id: string; archived_at: string }[] }>("archives").then((d) => setArchives(Object.fromEntries(d.archives.map((a) => [a.chat_id, a.archived_at])))).catch(() => {});
-  }, [lab]);
+    void memberTools<{ archives: { chat_id: string; archived_at: string }[] }>("archives").then((d) => setArchives(Object.fromEntries(d.archives.map((a) => [a.chat_id, a.archived_at])))).catch(() => {});
+  }, []);
   // Une conversation archivée ressort d'elle-même dès qu'un message plus récent arrive.
   const put = (id: string, at: string) => !!archives[id] && archives[id] >= at;
   function archive(id: string, on: boolean, name: string) {
@@ -1181,7 +1178,7 @@ function PrivateMessages({
     setArchives((a) => { const next = { ...a }; if (on) next[id] = new Date().toISOString(); else delete next[id]; return next; });
     labUndo({
       text: on ? `${name} : conversation archivée.` : `${name} : conversation ressortie.`,
-      run: () => void labApi("", { action: "archive", chat: id, on }).catch((e) => setError((e as Error).message)),
+      run: () => void memberTools("", { action: "archive", chat: id, on }).catch((e) => setError((e as Error).message)),
       undo: () => setArchives((a) => { const next = { ...a }; if (before) next[id] = before; else delete next[id]; return next; }),
     });
   }
@@ -1198,8 +1195,7 @@ function PrivateMessages({
     [file, setFile] = useState<File | null>(null),
     [report, setReport] = useState(false),
     [reason, setReason] = useState(""),
-    [replyTo, setReplyTo] = useState<{ id: string; body: string; who: string } | null>(null),
-    [confirmClear, setConfirmClear] = useState(false);
+    [replyTo, setReplyTo] = useState<{ id: string; body: string; who: string } | null>(null);
   const dmContainer = useRef<HTMLElement>(null);
   const router = useRouter();
   // Compte propriétaire : en-tête cliquable vers le profil (voir refonte/owner-chat.css).
@@ -1279,7 +1275,6 @@ function PrivateMessages({
     setMenu(false);
     setReport(false);
     setReplyTo(null);
-    setConfirmClear(false);
     void refresh();
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") void refresh();
@@ -1302,8 +1297,8 @@ function PrivateMessages({
   async function send(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
-    // Compte principal : le message s'affiche avant la réponse du serveur.
-    const instant = labActive() && !file ? { text: body.trim(), reply: replyTo, id: "envoi-" + Date.now() } : null;
+    // Le message s'affiche avant la réponse du serveur.
+    const instant = !file ? { text: body.trim(), reply: replyTo, id: "envoi-" + Date.now() } : null;
     if (instant) {
       generation.current++;
       setMessages((list) => [...list, { id: instant.id, mine: 1, body: instant.text, created_at: new Date().toISOString(), reactions: [], reply: null } as Row]);
@@ -1386,27 +1381,16 @@ function PrivateMessages({
       void mobileApi("/api/messages", { action: "unsend", id: chatId, message: m.id }).then(() => refresh(), (e) => { setError((e as Error).message); void refresh(); });
     },
   } : undefined;
-  async function clearChat() {
-    if (labActive()) {
-      const id = chatId;
-      setMenu(false);
-      setHidden(id);
-      setChatId("");
-      return labUndo({
-        text: "Conversation supprimée pour toi.",
-        run: () => void mobileApi("/api/messages", { action: "clear", id }).catch((e) => setError((e as Error).message)).finally(() => { setHidden(""); void refresh(); }),
-        undo: () => setHidden(""),
-      });
-    }
-    try {
-      await mobileApi("/api/messages", { action: "clear", id: chatId });
-      setMenu(false);
-      setConfirmClear(false);
-      setChatId("");
-      void refresh();
-    } catch (e) {
-      setError((e as Error).message);
-    }
+  function clearChat() {
+    const id = chatId;
+    setMenu(false);
+    setHidden(id);
+    setChatId("");
+    labUndo({
+      text: "Conversation supprimée pour toi.",
+      run: () => void mobileApi("/api/messages", { action: "clear", id }).catch((e) => setError((e as Error).message)).finally(() => { setHidden(""); void refresh(); }),
+      undo: () => setHidden(""),
+    });
   }
   const unreadElsewhere = chats.reduce((n, c) => n + (c.id === chatId ? 0 : Number(c.unread) || 0), 0);
   const extras = (
@@ -1442,9 +1426,9 @@ function PrivateMessages({
                 <Flag />
                 Signaler un problème
               </button>
-              <button className="mobile-chat-delete" onClick={() => (confirmClear || lab ? void clearChat() : setConfirmClear(true))}>
+              <button className="mobile-chat-delete" onClick={clearChat}>
                 <Trash2 />
-                {confirmClear ? "Confirmer : supprimer pour moi" : "Supprimer la conversation"}
+                Supprimer la conversation
               </button>
             </div>
           )}
@@ -1577,7 +1561,7 @@ function PrivateMessages({
               onChange={(e) => setSearch(e.target.value)}
             />
           </label>
-          {lab && (filter === "archived" || Object.keys(archives).length > 0) && (
+          {(filter === "archived" || Object.keys(archives).length > 0) && (
             <button type="button" className="lab-archived" onClick={() => setFilter(filter === "archived" ? "all" : "archived")}>
               {filter === "archived" ? "← Toutes les conversations" : `Archivées (${Object.keys(archives).length})`}
             </button>
@@ -1623,8 +1607,6 @@ function PrivateMessages({
                 )}
               </button>
             ));
-            if (!serviceThreads) return dmRows;
-            // Compte principal : prestations et messages privés dans une seule liste, la plus récente en haut.
             const onlyArchived = filter === "archived";
             const dated = chats
               .filter(
@@ -1634,11 +1616,11 @@ function PrivateMessages({
               )
               .map((c, i) => ({ id: String(c.id), name: String(c.name), node: dmRows[i], pinned: Number(c.pinned), at: String(c.last_at || c.created_at || "") }));
             if (filter !== "pairs")
-              for (const t of serviceThreads)
+              // Compte principal : prestations et messages privés dans une seule liste.
+              for (const t of serviceThreads ?? [])
                 if (serviceThreadMatches(t, search))
                   dated.push({ id: "service:" + t.id, name: t.snapshot.title, node: <ServiceThreadRow key={"service-" + t.id} thread={t} onOpen={setChatId} />, pinned: 0, at: String(t.last_at || "") });
             const rows = dated.sort((a, b) => b.pinned - a.pinned || b.at.localeCompare(a.at));
-            if (!lab) return rows.map((r) => r.node);
             const shown = rows.filter((r) => r.id !== hidden && put(r.id, r.at) === onlyArchived);
             if (onlyArchived && !shown.length) return <p>Aucune conversation archivée. Glisse une conversation vers la gauche pour la ranger ici.</p>;
             return shown.map((r) => (

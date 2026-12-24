@@ -1,5 +1,5 @@
 "use client";
-import { HoldButton, confirmOrUndo, labActive } from "./lab/lab-core";
+import { HoldButton, labUndo } from "./lab/lab-core";
 import { useCallback, useEffect, useState } from "react";
 const euros = (n: unknown) =>
   new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(
@@ -220,7 +220,7 @@ export function AdminCrm({ extension = false }: { extension?: boolean }) {
               <button
                 className="btn"
                 disabled={busy}
-                onClick={() => { if (!data?.connection) return void connect(); confirmOrUndo("Remplacer la clé ? L’ancienne extension devra être reconnectée.", { text: "Clé remplacée : l’ancienne extension sera déconnectée.", run: () => void connect() }); }}
+                onClick={() => { if (!data?.connection) return void connect(); labUndo({ text: "Clé remplacée : l’ancienne extension sera déconnectée.", run: () => void connect() }); }}
               >
                 {c ? "Renouveler la clé" : "Créer une clé de connexion"}
               </button>
@@ -229,7 +229,7 @@ export function AdminCrm({ extension = false }: { extension?: boolean }) {
                   className="btn secondary"
                   disabled={busy}
                   hold="Maintiens pour déconnecter"
-                  onHold={() => { if (labActive() || window.confirm("Déconnecter l’extension ? Les ventes déjà importées seront conservées.")) void revoke(); }}
+                  onHold={() => void revoke()}
                 >
                   Révoquer la connexion
                 </HoldButton>

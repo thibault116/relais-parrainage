@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-const links = [["/atelier", "Vérifier"], ["/atelier/accueil", "Accueil"], ["/atelier/connexion", "Connexion"], ["/atelier/inscription", "Inscription"], ["/atelier/guides", "Guides"], ["/atelier/bilan", "Bilan"], ["/atelier/mesure", "Mesure"], ["/atelier/temoignages", "Avant/après"], ["/atelier/securite", "Sécurité"], ["/atelier/contenus", "Textes"]];
+const links = [["/atelier", "À vérifier"], ["/atelier/avis", "Essai d’avis"], ["/atelier/guides", "Guides"], ["/atelier/securite", "Sécurité"], ["/atelier/mesure", "Mesure"]];
 export function AtelierNav() {
   const path = usePathname();
   return (
@@ -10,7 +10,4 @@ export function AtelierNav() {
       <div>{links.map(([href, label]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>{label}</Link>)}</div>
     </nav>
   );
-}
-export function RealSite() {
-  return <p className="at-real"><b>Le seul vrai site : www.mentora-resell.app</b> Mentora ne te demande jamais ton mot de passe, un code ou un paiement par message.</p>;
 }

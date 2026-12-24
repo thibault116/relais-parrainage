@@ -1,5 +1,5 @@
 "use client";
-import { HoldButton, labActive } from "./lab/lab-core";
+import { HoldButton } from "./lab/lab-core";
 import {useOwnerPreview} from "./owner-preview";
 import { AdminOnboarding } from "./onboarding-summary";
 import { t as translateUi, locale } from "@/app/components/language";
@@ -575,7 +575,7 @@ export function VerificationForm({
               className="text-btn"
               disabled={busy || uploading}
               hold="Maintiens pour tout retirer"
-                  onHold={() => { if (labActive() || window.confirm("Retirer ton dossier, tous les fichiers importés et ton badge éventuel ?")) void withdraw(); }}
+                  onHold={() => void withdraw()}
             >
               {translateUi("Retirer mon dossier et tous mes fichiers")}
             </HoldButton>

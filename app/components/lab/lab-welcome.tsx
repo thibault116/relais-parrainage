@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 import { labSound } from "./lab-core";
 /* 41. Fin d'inscription */
-export function LabWelcome({ role, rehearsal }: { role: string; rehearsal: boolean }) {
+export function LabWelcome({ role }: { role: string }) {
   useEffect(() => labSound("done"), []);
   const mentor = role === "mentor";
   return (
@@ -14,7 +14,6 @@ export function LabWelcome({ role, rehearsal }: { role: string; rehearsal: boole
         <a className="btn" href={mentor ? "/?mobile=services#workspace" : "/?mobile=marketplace#workspace"}>{mentor ? "Créer ma première prestation" : "Trouver mon parrain"}</a>
         <a className="btn secondary" href="/?mobile=profile#profile">Voir mon profil</a>
       </div>
-      {rehearsal && <small>Essai : aucun compte n’a été créé, aucune réponse n’a été enregistrée.</small>}
     </section>
   );
 }

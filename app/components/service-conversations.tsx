@@ -6,7 +6,7 @@ import {useMobileChatViewport} from "./use-mobile-chat-viewport";
 import { ArrowLeft, Send, MessageCircle } from "lucide-react";
 import { ServiceMessenger, type Counterpart } from "./service-messenger";
 import { AudioBubble, type ImsgFile } from "./imessage-kit";
-import { labActive, labReceipt, labSound } from "./lab/lab-core";
+import { labReceipt, labSound } from "./lab/lab-core";
 export type Message = {
   id: string;
   role: string;
@@ -207,8 +207,8 @@ export function ServiceConversation({
   }
   async function send() {
     key.current ||= crypto.randomUUID();
-    // Compte principal : le message s'affiche tout de suite, et revient dans le champ si l'envoi échoue.
-    if (labActive() && data && !busy) {
+    // Le message s'affiche tout de suite, et revient dans le champ si l'envoi échoue.
+    if (data && !busy) {
       const text = body.trim(), requestKey = key.current, id_ = "envoi-" + requestKey;
       setData({ ...data, messages: [...data.messages, { id: id_, role, kind: "message", body: text, revision: 0, created_at: new Date().toISOString() }] });
       setBody("");

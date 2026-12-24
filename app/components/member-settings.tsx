@@ -9,6 +9,7 @@ import { LegalLinks } from "./legal-links";
 import { authClient } from "@/lib/auth-client";
 import { AppearanceSettings } from "./appearance";
 import { MentorPortfolio } from "./mentor-portfolio";
+import { PasswordInput, SoundSettings } from "./lab/lab-core";
 import { PushSettings } from "./push-settings";
 import { InstallMentora } from "./pwa";
 import { EmailPreferences } from "./emails";
@@ -92,7 +93,7 @@ export function MemberSettings({
                   " " +
                   ({
                     general:
-                      "langue anglais français apparence sombre clair néon bêta installer application",
+                      "langue anglais français apparence sombre clair néon son sons bruit installer application",
                     security: "mot de passe password sécurité",
                     notifications: "email push notification",
                     verification:
@@ -151,6 +152,7 @@ export function MemberSettings({
           </section>
           <DiscordAccountSettings />
           <AppearanceSettings />
+          <SoundSettings />
           <InstallMentora />
           {<section className="verification-panel">
             <h2>Informations légales et droits</h2>
@@ -238,9 +240,8 @@ function PasswordSettings() {
       <form onSubmit={submit} className="password-settings">
         <label>
           {t("Mot de passe actuel")}
-          <input
+          <PasswordInput
             name="currentPassword"
-            type="password"
             autoComplete="current-password"
             required
             maxLength={128}
@@ -249,9 +250,9 @@ function PasswordSettings() {
         </label>
         <label>
           {t("Nouveau mot de passe")}
-          <input
+          <PasswordInput
+            fresh
             name="newPassword"
-            type="password"
             autoComplete="new-password"
             required
             minLength={12}
@@ -261,9 +262,8 @@ function PasswordSettings() {
         </label>
         <label>
           {t("Confirmer le nouveau mot de passe")}
-          <input
+          <PasswordInput
             name="confirmPassword"
-            type="password"
             autoComplete="new-password"
             required
             minLength={12}

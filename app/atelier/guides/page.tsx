@@ -1,5 +1,12 @@
 import Link from "next/link";
+import { GuideCover } from "@/app/components/lab/guide-pieces";
 import { memberGuides } from "@/lib/guides-catalog";
 export default function Page() {
-  return <div className="at-narrow"><h1>Guides lisibles par Google</h1><p>Aujourd’hui, les guides demandent un compte : Google n’en voit rien. Ici, chacun montre son début et son sommaire. Ces pages restent invisibles tant que tu ne les ouvres pas à tous.</p><ol className="at-list">{memberGuides.map((g) => <li key={g.slug}><Link href={`/atelier/guides/${g.slug}`}><b>{g.title}</b><span>{g.description}</span></Link></li>)}</ol></div>;
+  return (
+    <div className="gd">
+      <h1>Apprends à revendre, gratuitement</h1>
+      <p className="gd-lead">Quatre guides pour bien commencer. Lis un morceau de chacun avant de créer ton compte.</p>
+      <div className="gd-shelf">{memberGuides.map((g) => <Link key={g.slug} href={`/atelier/guides/${g.slug}`} className="gd-card"><GuideCover slug={g.slug} /><b>{g.title}</b><span>{g.description}</span></Link>)}</div>
+    </div>
+  );
 }

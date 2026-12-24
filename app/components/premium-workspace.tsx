@@ -17,6 +17,7 @@ import {
   ArrowUpRight,
   ArrowLeft,
   BookOpen,
+  CalendarDays,
   Plus,
   ChevronRight,
   Bell,
@@ -626,6 +627,11 @@ export function PremiumWorkspace({
                     <ChevronRight />
                   </button>
                 ))}
+              {!preview && <a href="/bilan">
+                <CalendarDays />
+                <span>Mon bilan du mois</span>
+                <ChevronRight />
+              </a>}
             </div>
             <h2>Paramètres</h2>
             <div className="premium-quick-actions">

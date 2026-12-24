@@ -4,23 +4,24 @@ import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import { useOwnerPreview } from "../owner-preview";
 import { validationMessage } from "../ux2/ux2-runtime";
-import { calm, labApi, labShake, labSound, useLabDevice, type Receipt, type UndoItem } from "./lab-core";
+import { calm, labApi, labShake, labSound, useLab, type Receipt, type UndoItem } from "./lab-core";
 import "./lab.css";
 
 type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 const isField = (t: EventTarget | null): t is Field => t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement;
 const DELAY = 6000;
-/* 40. Raccourcis de l'appui long, par onglet */
+/* Raccourcis de l'appui long, par onglet */
 const shortcuts: Record<string, [string, string][]> = {
   Accueil: [["Mes demandes", "/?mobile=requests#workspace"], ["Notifications", "/?mobile=notifications#workspace"]],
   Explorer: [["Prestations", "/?mobile=marketplace#workspace"], ["Profils enregistrés", "/?mobile=saved#workspace"]],
   Messages: [["Toutes les conversations", "/?mobile=messages#workspace"]],
-  Portefeuille: [["Acheter des crédits", "/?mobile=credits#workspace"], ["Mon bilan du mois", "/atelier/bilan"]],
-  Profil: [["Modifier mon profil", "/?mobile=edit#profile"], ["Ouvrir l’atelier", "/atelier"]],
+  Portefeuille: [["Acheter des crédits", "/?mobile=credits#workspace"], ["Mon bilan du mois", "/bilan"]],
+  Profil: [["Modifier mon profil", "/?mobile=edit#profile"]],
 };
 export function LabRuntime() {
-  const on = useLabDevice(),
+  const lab = useLab(),
     owner = useOwnerPreview(),
+    [on, setOn] = useState(false),
     router = useRouter(),
     path = usePathname();
   const [undo, setUndo] = useState<(UndoItem & { id: number }) | null>(null),
@@ -30,23 +31,18 @@ export function LabRuntime() {
     [alarm, setAlarm] = useState(0);
   const pending = useRef<{ item: UndoItem; timer: ReturnType<typeof setTimeout> } | null>(null);
 
-  useEffect(() => {
-    const root = document.documentElement;
-    if (on) root.dataset.lab = "on";
-    else delete root.dataset.lab;
-    return () => { delete root.dataset.lab; };
-  }, [on]);
+  useEffect(() => setOn(true), []);
 
-  // 30 et 32 : protections de l'appareil et alertes des leurres.
+  // Compte principal : alertes des leurres.
   useEffect(() => {
-    if (!on || !owner || window.name === "mentora-demo") return;
+    if (!lab || window.name === "mentora-demo") return;
     const check = () => void labApi<{ alarms: number }>("status").then((d) => setAlarm(d.alarms)).catch(() => {});
     check();
     const timer = setInterval(() => { if (document.visibilityState === "visible") check(); }, 120000);
     return () => clearInterval(timer);
-  }, [on, owner, path]);
+  }, [lab, path]);
 
-  // 34 : une action attend 6 secondes avant de partir ; une nouvelle fait partir la précédente.
+  // Une action attend 6 secondes avant de partir ; une nouvelle fait partir la précédente.
   const flush = useCallback(() => {
     const p = pending.current;
     if (!p) return;
@@ -76,16 +72,25 @@ export function LabRuntime() {
     const paper = (e: Event) => { setReceipt((e as CustomEvent<Receipt>).detail); labSound("done"); };
     window.addEventListener("mentora-lab-undo", add);
     window.addEventListener("mentora-lab-receipt", paper);
-    window.addEventListener("pagehide", flush);
+    // On quitte la page avant les 6 secondes : l'action part tout de suite, et la requête survit à la fermeture.
+    const leave = (e: Event) => {
+      if (!pending.current || (e.type === "visibilitychange" && document.visibilityState !== "hidden")) return;
+      const send = window.fetch;
+      window.fetch = (input, init) => send(input, { ...init, keepalive: true });
+      try { flush(); } finally { window.fetch = send; }
+    };
+    window.addEventListener("pagehide", leave);
+    document.addEventListener("visibilitychange", leave);
     return () => {
       window.removeEventListener("mentora-lab-undo", add);
       window.removeEventListener("mentora-lab-receipt", paper);
-      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("pagehide", leave);
+      document.removeEventListener("visibilitychange", leave);
       flush();
     };
   }, [on, flush]);
 
-  // 18 : la coche apparaît sur le bouton « Copier » qu'on vient de toucher. 20 : les fenêtres partent du bouton touché.
+  // La coche apparaît sur le bouton « Copier » qu'on vient de toucher. Les fenêtres partent du bouton touché.
   useEffect(() => {
     if (!on) return;
     let last: HTMLElement | null = null;
@@ -112,7 +117,7 @@ export function LabRuntime() {
     };
   }, [on]);
 
-  // 35 : vérification pendant la saisie, après une première sortie du champ. 38 : le champ fautif tremble.
+  // Vérification pendant la saisie, après une première sortie du champ. Le champ fautif tremble.
   useEffect(() => {
     if (!on) return;
     const visited = new WeakSet<Field>();
@@ -155,7 +160,7 @@ export function LabRuntime() {
     };
   }, [on]);
 
-  // 16 : la page suivante se prépare dès que le doigt ou la souris arrive sur un lien.
+  // La page suivante se prépare dès que le doigt ou la souris arrive sur un lien.
   useEffect(() => {
     if (!on) return;
     const done = new Set<string>();
@@ -173,7 +178,7 @@ export function LabRuntime() {
     };
   }, [on, router]);
 
-  // 40 : la barre rétrécit en descendant, revient en remontant ; appui long = raccourcis.
+  // La barre rétrécit en descendant, revient en remontant ; appui long = raccourcis.
   useEffect(() => {
     if (!on) return;
     const root = document.documentElement;
@@ -195,9 +200,9 @@ export function LabRuntime() {
     const tab = (t: EventTarget | null) => (t as Element | null)?.closest?.<HTMLElement>(".premium-navigation > button, .mobile-app-dock > button") ?? null;
     const open = (el: HTMLElement) => {
       const label = Object.keys(shortcuts).find((k) => (el.getAttribute("aria-label") || el.textContent || "").includes(k));
-      if (!label) return;
+      if (!label || window.name === "mentora-demo") return;
       const r = el.getBoundingClientRect();
-      setMenu({ items: shortcuts[label], x: Math.min(Math.max(r.left + r.width / 2, 120), innerWidth - 120), y: r.top > innerHeight / 2 ? r.top - 10 : r.bottom + 10 });
+      setMenu({ items: label === "Profil" && owner ? [...shortcuts[label], ["Ouvrir l’atelier", "/atelier"]] : shortcuts[label], x: Math.min(Math.max(r.left + r.width / 2, 120), innerWidth - 120), y: r.top > innerHeight / 2 ? r.top - 10 : r.bottom + 10 });
     };
     const down = (e: PointerEvent) => {
       const el = tab(e.target);
@@ -237,7 +242,7 @@ export function LabRuntime() {
       document.removeEventListener("click", click, true);
       document.removeEventListener("contextmenu", context, true);
     };
-  }, [on]);
+  }, [on, owner]);
   useEffect(() => {
     if (!menu && !receipt) return;
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") { setMenu(null); setReceipt(null); } };
@@ -253,15 +258,15 @@ export function LabRuntime() {
     document.addEventListener("close", closed, true);
     return () => document.removeEventListener("close", closed, true);
   }, [on]);
-  // Le lien d'évitement doit être le premier élément atteint au clavier.
+  // En essai (compte principal). Le lien d'évitement doit être le premier élément atteint au clavier.
   const [skip, setSkip] = useState<HTMLElement | null>(null);
   useEffect(() => {
-    if (!on) return;
+    if (!lab) return;
     const host = document.createElement("div");
     document.body.prepend(host);
     setSkip(host);
     return () => { host.remove(); setSkip(null); };
-  }, [on]);
+  }, [lab]);
   if (!on) return null;
   const layer = [...document.querySelectorAll("dialog:modal")].at(-1) ?? document.body;
   return createPortal(
@@ -283,7 +288,7 @@ export function LabRuntime() {
       </a>,
         skip,
       )}
-      {alarm > 0 && owner && path !== "/atelier/securite" && (
+      {alarm > 0 && lab && path !== "/atelier/securite" && (
         <a className="lab-alarm" href="/atelier/securite">Alerte sécurité : {alarm} passage{alarm > 1 ? "s" : ""} sur un piège. Voir le détail</a>
       )}
       {undo && (

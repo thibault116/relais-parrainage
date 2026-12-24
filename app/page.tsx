@@ -1,6 +1,5 @@
 "use client";
-import { RealSite } from "./components/lab/atelier-nav";
-import { PasswordInput, useLabDevice } from "./components/lab/lab-core";
+import { PasswordInput } from "./components/lab/lab-core";
 import Link from "next/link";
 import "./components/premium-workspace.css";
 import dynamic from "next/dynamic";
@@ -1046,7 +1045,6 @@ function AuthModal({
   close: () => void;
   onSuccess: () => void;
 }) {
-  const labDevice = useLabDevice();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -1230,7 +1228,6 @@ function AuthModal({
             )}
           </button>
         </form>
-        {labDevice && <RealSite />}
         {mode === "login" && (
           <p className="auth-switch"><a href="/mot-de-passe-oublie">Mot de passe oublié ?</a></p>
         )}

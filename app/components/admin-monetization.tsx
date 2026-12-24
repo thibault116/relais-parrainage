@@ -1,5 +1,5 @@
 "use client";
-import { HoldButton, RollingNumber, labReceipt, labUndo, useLab } from "./lab/lab-core";
+import { HoldButton, RollingNumber, labReceipt, labUndo } from "./lab/lab-core";
 import {PromoCodeField,type AppliedPromo} from "./promo-code-field";
 import "./promo-affiliations.css";
 import {useRolePreview} from "./role-preview";
@@ -110,14 +110,14 @@ export function AdminMonetization({
     [editId, setEditId] = useState<string | undefined>(),
     [uploading, setUploading] = useState(false);
   const data:Data|null=preview?(realPreview?(storedData?{...storedData,owner:false,promoEnabled:false,privateCreditsEnabled:false}:null):{owner:false,mode:"live",salesVersion:"",configured:false,balance:previewBalance,payoutRate:1.6,needsCreditTransition:false,services:[],bookings:[],ledger:[],payments:[]}):storedData;
-  const lab=useLab(),[removed,setRemoved]=useState<string[]>([]);
+  const [removed,setRemoved]=useState<string[]>([]);
   // Reçu animé : une seule fois par paiement, au retour de Stripe.
   useEffect(()=>{
     const last=storedData?.payments[0];
-    if(!lab||preview||!storedData||!last||Date.now()-Date.parse(last.created_at)>900000)return;
+    if(preview||!storedData||!last||Date.now()-Date.parse(last.created_at)>900000)return;
     try{if(localStorage.getItem("mentora-lab-receipt")===last.id)return;localStorage.setItem("mentora-lab-receipt",last.id);}catch{return;}
     labReceipt({title:"Crédits ajoutés",lines:[["Crédits reçus",last.credits.toLocaleString("fr-FR")],["Nouveau solde",storedData.balance.toLocaleString("fr-FR")]],total:["Payé",euro(last.amount)],stamp:"Payé"});
-  },[lab,preview,storedData]);
+  },[preview,storedData]);
   const [promoReady,setPromoReady]=useState(true);
   const [appliedPromo,setAppliedPromo]=useState<AppliedPromo|null>(null);
   const checkoutKeys=useRef<Record<string,string>>({});
@@ -350,9 +350,7 @@ export function AdminMonetization({
                     disabled={busy}
                     hold="Maintiens pour rembourser"
                     onHold={() => {
-                      // L'appui maintenu remplace la question pour le compte principal.
-                      if (lab || window.confirm("Demander le remboursement de ce paiement ?"))
-                        void send({ action: "refund", id: p.id });
+                      void send({ action: "refund", id: p.id });
                     }}
                   >
                     Demander un remboursement
@@ -580,7 +578,6 @@ export function AdminMonetization({
                     className="commerce-row danger"
                     disabled={busy}
                     onClick={() => {
-                      if (!lab) return void send({ action: "delete", id: s.id });
                       const back = () => setRemoved((l) => l.filter((x) => x !== s.id));
                       setRemoved((l) => [...l, s.id]);
                       labUndo({ text: `« ${s.data.title} » supprimée.`, run: () => void send({ action: "delete", id: s.id }).then((ok) => { if (!ok) back(); }), undo: back });

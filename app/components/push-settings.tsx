@@ -1,5 +1,5 @@
 "use client";
-import { confirmOrUndo } from "./lab/lab-core";
+import { labUndo } from "./lab/lab-core";
 import { useEffect, useState, useCallback } from "react";
 import { authClient } from "@/lib/auth-client";
 import {
@@ -268,7 +268,7 @@ export function PushSettings() {
             className="text-btn"
             disabled={busy}
             onClick={() => {
-              confirmOrUndo(t("Désactiver les notifications push sur tous tes appareils ?"), {
+              labUndo({
                 text: "Notifications coupées sur tous tes appareils.",
                 run: () => void remove(),
               });

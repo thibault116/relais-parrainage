@@ -1,6 +1,6 @@
 "use client";
 import {useRolePreview} from "./role-preview";
-import {labActive,labCollapse,labExpand} from "./lab/lab-core";
+import {labCollapse,labExpand} from "./lab/lab-core";
 import {ServiceDetailPage} from "./service-detail-page";
 import {useLoyalty} from "./loyalty";
 import {openServiceChat} from "./service-conversations";
@@ -15,6 +15,7 @@ const labels:Record<string,string>={reserved:"En attente",accepted:"Acceptée",c
 function Picture({service}:{service:Service["data"]}){return service.image?<img src={`/api/admin/prestations?image=${service.image}`} alt=""/>:null;}
 const euro=(c:number)=>(c/100).toLocaleString("fr-FR",{style:"currency",currency:"EUR"});
 function Author({profile}:{profile:Data["profile"]}){return profile?<a className="service-author" href={`/?mobile=discover&member=${profile.id}#directory`}><span className="service-author-avatar" aria-hidden="true">{profile.name.slice(0,1)}<img src={`/api/profile-photo?id=${profile.id}`} alt="" onError={e=>{e.currentTarget.hidden=true;}}/></span><span>Par {profile.name}</span></a>:null;}
+export function ServiceCard({service:s,onOpen}:{service:Service;onOpen:(card:DOMRect)=>void}){return <article className="service-catalog-card service-listing"><button className="service-main" onClick={e=>onOpen((e.currentTarget.closest("article")??e.currentTarget).getBoundingClientRect())}><Picture service={s.data}/><span><strong>{s.data.title}</strong><small>{s.data.description}</small><b>{serviceCreditLabel(s.data.credits)}</b></span><ChevronRight size={18}/></button><Author profile={s.profile}/></article>;}
 export function PrivateServiceCatalog({profileId,compactProfile=false}:{profileId?:string;compactProfile?:boolean}){
  const preview=useRolePreview();
  const [data,setData]=useState<Data|null>(null),[error,setError]=useState(""),[search,setSearch]=useState(""),[sort,setSort]=useState("recent"),[min,setMin]=useState(""),[max,setMax]=useState(""),[selected,setSelected]=useState<Service|null>(null),[compose,setCompose]=useState(false),[notes,setNotes]=useState(""),[busy,setBusy]=useState(false),[sent,setSent]=useState(false);
@@ -35,7 +36,7 @@ export function PrivateServiceCatalog({profileId,compactProfile=false}:{profileI
    return ()=>window.removeEventListener("popstate",restore);
  },[data,open,reset]);
  function select(s:Service){const url=new URL(window.location.href);url.searchParams.set("service",s.id);window.history.pushState({...window.history.state,mentoraService:s.id},"",url);open(s);}
- async function shrink(){if(labActive())await labCollapse(dialog.current,origin.current);origin.current=null;close();}
+ async function shrink(){await labCollapse(dialog.current,origin.current);origin.current=null;close();}
  function close(useHistory=true){
    if(useHistory&&window.history.state?.mentoraService===selected?.id)window.history.back();
    else {const url=new URL(window.location.href);url.searchParams.delete("service");window.history.replaceState(window.history.state,"",url);}
@@ -51,7 +52,7 @@ export function PrivateServiceCatalog({profileId,compactProfile=false}:{profileI
  {profileId?<><div className="service-profile-stats"><div><strong>{data?.stats.reviews||0}</strong><small>Avis</small></div><div><strong>{data?.stats.completed||0}</strong><small>Prestations réalisées</small></div><div><strong>{data?.stats.satisfaction===null?"—":`${data?.stats.satisfaction||0} %`}</strong><small>Satisfaction · avis ≥ 4/5</small></div></div>{!compactProfile&&<h3>Ses prestations</h3>}</>:<div className="service-search"><label><Search size={18}/><input aria-label="Rechercher une prestation" placeholder="Rechercher une prestation…" value={search} onChange={e=>setSearch(e.target.value)}/></label><select aria-label="Trier les prestations" value={sort} onChange={e=>setSort(e.target.value)}><option value="recent">Récentes</option><option value="asc">Prix croissant</option><option value="desc">Prix décroissant</option></select>
  <div className="service-credit-filter" role="group" aria-label="Filtrer par nombre de crédits"><label><input type="number" inputMode="numeric" min={0} aria-label="Crédits minimum" placeholder="Crédits min" value={min} onChange={e=>setMin(e.target.value)}/></label><label><input type="number" inputMode="numeric" min={0} aria-label="Crédits maximum" placeholder="Crédits max" value={max} onChange={e=>setMax(e.target.value)}/></label>{(min||max)&&<button type="button" onClick={()=>{setMin("");setMax("");}}>Effacer</button>}</div></div>}
  {error&&!selected&&<p role="alert">{error}</p>}{!data&&!error&&<p role="status">Chargement…</p>}{data&&!services.length&&<p>{min||max||search?"Aucune prestation ne correspond à ta recherche.":"Aucune prestation visible pour le moment."}</p>}
- <div className="service-catalog-list">{services.map(s=><article className="service-catalog-card service-listing" key={s.id}><button className="service-main" onClick={e=>{origin.current=(e.currentTarget.closest("article")??e.currentTarget).getBoundingClientRect();select(s);}}><Picture service={s.data}/><span><strong>{s.data.title}</strong><small>{s.data.description}</small><b>{serviceCreditLabel(s.data.credits)}</b></span><ChevronRight size={18}/></button><Author profile={s.profile}/></article>)}</div>
+ <div className="service-catalog-list">{services.map(s=><ServiceCard key={s.id} service={s} onOpen={card=>{origin.current=card;select(s);}}/>)}</div>
  <dialog ref={dialog} className="service-detail-dialog service-page-dialog" aria-label="Détail de la prestation" onCancel={e=>{e.preventDefault();if(!busy)void shrink();}} onClose={()=>setSelected(null)}>
  {selected&&<ServiceDetailPage service={selected} loyalty={loyalty} stage={sent?"sent":compose?"request":"detail"} busy={busy} onBack={()=>compose&&!sent?setCompose(false):void shrink()} onRequest={()=>setCompose(true)}>
  {sent?<><p role="status">Ta demande se trouve dans Demandes → Prestations.</p><button className="commerce-primary" onClick={()=>{close(false);window.dispatchEvent(new CustomEvent("mentora-mobile",{detail:{screen:"requests"}}));}}>Voir mes demandes</button></>:<form onSubmit={e=>{e.preventDefault();void request();}}><label>Précisions sur mon besoin (facultatif)<textarea rows={4} maxLength={1000} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Ta situation, tes objectifs ou les points à préciser…"/></label><small>{notes.length}/1 000</small><div className="commerce-card"><h2>Rappel de la prestation</h2><p className="service-description">{selected.data.description}</p></div><button className="commerce-primary" disabled={busy}><Send size={18}/>{busy?"Envoi en cours…":"Envoyer la demande"}</button></form>}

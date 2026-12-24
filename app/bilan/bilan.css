@@ -1,0 +1,25 @@
+.recap-page { min-height: 100dvh; box-sizing: border-box; padding: calc(12px + env(safe-area-inset-top)) clamp(18px, 4vw, 40px) 120px; background: var(--paper); color: var(--ink); font-family: "DM Sans", sans-serif; }
+.recap-page :focus-visible { outline: 3px solid #b75cf8; outline-offset: 3px; }
+.recap-back { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: inherit; font-weight: 600; }
+.recap-back img { width: 32px; }
+.recap { max-width: 720px; margin: 24px auto 0; }
+.recap h1 { margin: 0; font: 800 clamp(28px, 6vw, 48px)/1.08 Manrope, sans-serif; letter-spacing: -.04em; color: inherit; }
+.recap > header { display: flex; align-items: center; gap: 12px; }
+.recap > header h1 { flex: 1; text-align: center; }
+.recap > header button { width: 48px; height: 48px; border: 1px solid var(--line); border-radius: 12px; background: none; color: inherit; font-size: 20px; }
+.recap > header button:disabled { opacity: .3; }
+.recap-switch { display: flex; width: fit-content; gap: 4px; margin: 0 0 24px; padding: 4px; border-radius: 16px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.recap-switch button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: none; color: inherit; font: 600 15px "DM Sans", sans-serif; }
+.recap-switch [aria-pressed="true"] { background: #7a2ee6; color: #fff; }
+.recap dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 28px; margin: 36px 0; }
+.recap dl > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.recap dd { margin: 0; font: 800 54px/1 Manrope, sans-serif; letter-spacing: -.05em; }
+.recap dt { margin-top: 6px; color: var(--muted); }
+.recap figure { margin: 0 0 28px; }
+.recap figure > div { display: flex; align-items: flex-end; gap: 2px; height: 130px; }
+.recap figure i { flex: 1; border-radius: 4px 4px 0 0; background: #9b5cf6; }
+.recap figure [data-zero] { background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.recap figcaption { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.recap-check { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-bottom: 14px; }
+.recap-check input { width: 22px; height: 22px; accent-color: #883af5; }
+.recap-share { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border: 0; border-radius: 12px; background: #7a2ee6; color: #fff !important; font: 700 16px "DM Sans", sans-serif; }

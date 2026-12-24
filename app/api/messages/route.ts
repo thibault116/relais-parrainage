@@ -20,7 +20,7 @@ import {
 } from "@/lib/proof-storage";
 import { runPushWorker } from "@/lib/push";
 import { detectChatMedia, voiceLabel } from "@/lib/chat-media";
-import { takeUpload } from "@/lib/lab/store";
+import { takeUpload } from "@/lib/member-tools";
 import { z } from "zod";
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -111,9 +111,9 @@ export async function POST(r: Request) {
         id = String(form.get("chat") || ""),
         body = String(form.get("body") || "").trim(),
         replyTo = String(form.get("replyTo") || "");
-      // Photo déjà envoyée pendant l'écriture du message (essai du compte principal).
+      // Photo déjà envoyée pendant l'écriture du message (reprise une seule fois, par son auteur).
       const staged = String(form.get("staged") || "");
-      if (staged && /^[0-9a-f-]{36}$/i.test(staged) && body.length <= 3000 && await isCrmOwner(u)) {
+      if (staged && /^[0-9a-f-]{36}$/i.test(staged) && body.length <= 3000) {
         const target = await chatAccess(u.id, id);
         const ready = target.canSend ? await takeUpload(u.id, staged) : null;
         if (!ready) throw Error("ACCESS");

@@ -104,7 +104,7 @@ export default async function Layout({
   // Présent uniquement quand proxy.ts pose la CSP stricte (appareils du compte principal).
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html lang="fr" data-theme="dark" data-neon="true" suppressHydrationWarning>
+    <html lang="fr" data-theme="dark" data-neon="true" data-lab="on" suppressHydrationWarning>
       <head>
         {/* Démo de l'app sur l'accueil : uniquement dans l'iframe nommée "mentora-demo". Toutes les requêtes /api y sont servies par des données fictives, jamais par le vrai serveur. */}
         <script

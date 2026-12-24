@@ -1,9 +1,8 @@
 "use client";
-// Atelier : nouveautés réservées au compte administrateur principal. Rien ici ne s'active chez les membres.
+// Confort d'utilisation, actif pour tous les membres. Seul useLab() réserve une nouveauté au compte administrateur principal.
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 import { Archive, Eye, EyeOff } from "lucide-react";
 import { useOwnerPreview } from "../owner-preview";
-import { ownerDevice } from "../ux2/ux2-core";
 
 const OFF_KEY = "mentora-lab-off",
   SOUND_KEY = "mentora-lab-sound",
@@ -22,42 +21,34 @@ export function setLabPreference(key: "off" | "sound", on: boolean) {
   window.dispatchEvent(new Event(CHANGE));
 }
 export const labSoundOn = () => read(SOUND_KEY) !== "0";
-function useActive(allowed: () => boolean, owner: boolean) {
+/** Nouveautés encore à l'essai : compte principal connecté, hors aperçu de rôle, version « nouvelle ». */
+export function useLab() {
+  const owner = useOwnerPreview();
   const [on, setOn] = useState(false);
   useEffect(() => {
-    const sync = () => setOn(allowed() && read(OFF_KEY) !== "1");
+    const sync = () => setOn(owner && read(OFF_KEY) !== "1");
     sync();
     window.addEventListener(CHANGE, sync);
     return () => window.removeEventListener(CHANGE, sync);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [owner]);
   return on;
 }
-/** Compte principal connecté, hors aperçu de rôle, version « nouvelle ». */
-export function useLab() {
-  const owner = useOwnerPreview();
-  return useActive(() => owner, owner);
-}
-/** Appareil du compte principal, même déconnecté (écrans de connexion et d'inscription). */
-export function useLabDevice() {
-  const owner = useOwnerPreview();
-  return useActive(() => owner || ownerDevice(), owner);
-}
-export const labActive = () => typeof document !== "undefined" && document.documentElement.dataset.lab === "on";
 export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.reduceMotion === "true";
 
-export async function labApi<T = Record<string, unknown>>(view: string, body?: unknown): Promise<T> {
-  const r = await fetch(`/api/admin/lab${body ? "" : `?view=${view}`}`, body ? { method: "POST", headers: body instanceof FormData ? undefined : { "Content-Type": "application/json" }, body: body instanceof FormData ? body : JSON.stringify(body) } : { cache: "no-store" });
+async function call<T>(path: string, view: string, body?: unknown): Promise<T> {
+  const r = await fetch(`${path}${body ? "" : `?view=${view}`}`, body ? { method: "POST", headers: body instanceof FormData ? undefined : { "Content-Type": "application/json" }, body: body instanceof FormData ? body : JSON.stringify(body) } : { cache: "no-store" });
   const d = await r.json();
   if (!r.ok) throw Error(d.error || "Action impossible.");
   return d as T;
 }
+export const labApi = <T = Record<string, unknown>,>(view: string, body?: unknown) => call<T>("/api/admin/lab", view, body);
+export const memberTools = <T = Record<string, unknown>,>(view: string, body?: unknown) => call<T>("/api/member-tools", view, body);
 
-/* 22. Sons discrets, fabriqués sur place (aucun fichier à charger) */
+/* Sons discrets, fabriqués sur place (aucun fichier à charger) */
 let audio: AudioContext | undefined;
 const tunes = { send: [[660, 0], [880, 0.06]], done: [[523, 0], [659, 0.08], [784, 0.16]], undo: [[520, 0], [390, 0.07]], error: [[220, 0]] } as const;
 export function labSound(name: keyof typeof tunes) {
-  if (!labActive() || !labSoundOn()) return;
+  if (!labSoundOn()) return;
   try {
     audio ??= new AudioContext();
     void audio.resume();
@@ -77,37 +68,31 @@ export function labSound(name: keyof typeof tunes) {
   } catch {}
 }
 
-/* 34. Annuler plutôt que confirmer */
+/* Annuler plutôt que confirmer */
 export type UndoItem = { text: string; run: () => void; undo?: () => void };
+/** L'action part dans 6 s, avec « Annuler ». */
 export const labUndo = (item: UndoItem) => window.dispatchEvent(new CustomEvent("mentora-lab-undo", { detail: item }));
-/** Compte principal : l'action part dans 6 s, avec « Annuler ». Ailleurs : la question habituelle. */
-export function confirmOrUndo(question: string, item: UndoItem) {
-  if (labActive()) labUndo(item);
-  else if (window.confirm(question)) item.run();
-  else item.undo?.();
-}
-
-/* 13. Reçu animé */
+/* Reçu animé */
 export type Receipt = { title: string; lines: [string, string][]; total: [string, string]; stamp: string };
 export const labReceipt = (receipt: Receipt) => window.dispatchEvent(new CustomEvent("mentora-lab-receipt", { detail: receipt }));
 
-/* 38. Champ qui tremble */
+/* Champ qui tremble */
 export function labShake(el: Element | null | undefined) {
-  if (!el || !labActive() || calm()) return;
+  if (!el || calm()) return;
   el.animate([0, -7, 6, -4, 3, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 280, easing: "ease-out" });
 }
 
-/* 37. La carte s'agrandit en page, puis y retourne */
+/* La carte s'agrandit en page, puis y retourne */
 const inset = (r: DOMRect) => `inset(${Math.max(0, r.top)}px ${Math.max(0, innerWidth - r.right)}px ${Math.max(0, innerHeight - r.bottom)}px ${Math.max(0, r.left)}px round 20px)`;
 export function labExpand(el: HTMLElement | null, from: DOMRect | null) {
-  if (!el || !from || !labActive() || calm()) return;
+  if (!el || !from || calm()) return;
   const own = el.getBoundingClientRect();
   const local = new DOMRect(from.x - own.x, from.y - own.y, from.width, from.height);
   const clip = `inset(${Math.max(0, local.top)}px ${Math.max(0, own.width - local.right)}px ${Math.max(0, own.height - local.bottom)}px ${Math.max(0, local.left)}px round 20px)`;
   el.animate([{ clipPath: clip, opacity: 0.6 }, { clipPath: "inset(0px 0px 0px 0px round 0px)", opacity: 1 }], { duration: 300, easing: "cubic-bezier(.22,1,.36,1)" });
 }
 export async function labCollapse(el: HTMLElement | null, to: DOMRect | null) {
-  if (!el || !to || !labActive() || calm()) return;
+  if (!el || !to || calm()) return;
   const own = el.getBoundingClientRect();
   if (own.x || own.y) {
     await el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150 }).finished.catch(() => {});
@@ -116,9 +101,8 @@ export async function labCollapse(el: HTMLElement | null, to: DOMRect | null) {
   await el.animate([{ clipPath: "inset(0px 0px 0px 0px round 0px)", opacity: 1 }, { clipPath: inset(to), opacity: 0.2 }], { duration: 190, easing: "ease-in" }).finished.catch(() => {});
 }
 
-/* 38. Chiffres du solde qui défilent */
+/* Chiffres du solde qui défilent */
 export function RollingNumber({ value }: { value: number }) {
-  const lab = useLab();
   const [shown, setShown] = useState(value);
   const from = useRef(value);
   useEffect(() => {
@@ -130,7 +114,7 @@ export function RollingNumber({ value }: { value: number }) {
       sessionStorage.setItem("mentora-lab-balance", String(value));
     } catch {}
     from.current = value;
-    if (!lab || calm() || start === value) return setShown(value);
+    if (calm() || start === value) return setShown(value);
     let frame = 0;
     const began = performance.now();
     const step = (now: number) => {
@@ -140,22 +124,20 @@ export function RollingNumber({ value }: { value: number }) {
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [value, lab]);
+  }, [value]);
   return (
     <>
-      <span aria-hidden="true" style={{ fontVariantNumeric: "tabular-nums" }}>{(lab ? shown : value).toLocaleString("fr-FR")}</span>
+      <span aria-hidden="true" style={{ fontVariantNumeric: "tabular-nums" }}>{shown.toLocaleString("fr-FR")}</span>
       <span className="lab-sr">{value.toLocaleString("fr-FR")}</span>
     </>
   );
 }
 
-/* 17. Appui maintenu pour une action risquée */
+/* Appui maintenu pour une action risquée */
 export function HoldButton({ onHold, children, className = "", hold = "Maintiens pour confirmer", ...rest }: { onHold: () => void; children: ReactNode; hold?: string } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onClick">) {
-  const lab = useLab();
   const [state, setState] = useState<"" | "holding" | "hint">("");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  if (!lab) return <button {...rest} className={className} onClick={onHold}>{children}</button>;
   const start = () => {
     if (rest.disabled) return;
     clearTimeout(timer.current);
@@ -191,7 +173,7 @@ export function HoldButton({ onHold, children, className = "", hold = "Maintiens
   );
 }
 
-/* 2. Mot de passe : œil, règle en direct, mots de passe piratés refusés */
+/* Mot de passe : œil, règle en direct, mots de passe piratés refusés */
 async function leaked(password: string) {
   const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(password)))].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
   const r = await fetch(`/api/pwned?prefix=${hash.slice(0, 5)}`);
@@ -199,15 +181,13 @@ async function leaked(password: string) {
   const line = (await r.text()).split("\n").find((l) => l.startsWith(hash.slice(5)));
   return Number(line?.split(":")[1] || 0) > 0;
 }
-export function PasswordInput({ fresh = false, force = false, ...props }: { fresh?: boolean; force?: boolean } & InputHTMLAttributes<HTMLInputElement>) {
-  const device = useLabDevice(),
-    lab = device || force;
+export function PasswordInput({ fresh = false, ...props }: { fresh?: boolean } & InputHTMLAttributes<HTMLInputElement>) {
   const [shown, setShown] = useState(false),
     [value, setValue] = useState(""),
     [bad, setBad] = useState<boolean | null>(null);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (!lab || !fresh) return;
+    if (!fresh) return;
     setBad(null);
     const el = input.current;
     if (el) delete el.dataset.keepValidity;
@@ -228,8 +208,7 @@ export function PasswordInput({ fresh = false, force = false, ...props }: { fres
       live = false;
       clearTimeout(timer);
     };
-  }, [value, lab, fresh]);
-  if (!lab) return <input {...props} type="password" />;
+  }, [value, fresh]);
   const long = value.length >= 12;
   return (
     <span className="lab-password">
@@ -249,7 +228,7 @@ export function PasswordInput({ fresh = false, force = false, ...props }: { fres
   );
 }
 
-/* 39. Glisser une conversation pour l'archiver */
+/* Glisser une conversation pour l'archiver */
 export function SwipeRow({ children, archived, onArchive }: { children: ReactNode; archived: boolean; onArchive: () => void }) {
   const box = useRef<HTMLDivElement>(null),
     drag = useRef<{ x: number; y: number; dx: number; on: boolean } | null>(null);
@@ -290,18 +269,12 @@ export function SwipeRow({ children, archived, onArchive }: { children: ReactNod
   );
 }
 
-/* 36. Bouton avec un verbe précis */
-export function LabWord({ plain, precise }: { plain: string; precise: string }) {
-  return <>{useLab() ? precise : plain}</>;
-}
-
-/* 16. Photo envoyée dès sa sélection */
+/* Photo envoyée dès sa sélection */
 const staged = new WeakMap<File, Promise<string | null>>();
 export function labStage(file: File) {
-  if (!labActive()) return;
   const form = new FormData();
   form.set("file", file);
-  staged.set(file, labApi<{ id: string }>("", form).then((d) => d.id).catch(() => null));
+  staged.set(file, memberTools<{ id: string }>("", form).then((d) => d.id).catch(() => null));
 }
 /** Identifiant de la photo déjà envoyée, une seule fois (un nouvel essai renvoie le fichier). */
 export async function labStaged(file: File) {
@@ -310,7 +283,7 @@ export async function labStaged(file: File) {
   return id;
 }
 
-/* 39. Notifications empilées par sujet */
+/* Notifications empilées par sujet */
 export function LabStack({ title, count, children }: { title: string; count: number; children: ReactNode[] }) {
   const [open, setOpen] = useState(false);
   if (count < 2) return <>{children}</>;
@@ -321,5 +294,21 @@ export function LabStack({ title, count, children }: { title: string; count: num
         {open ? "Replier" : `Voir les ${count} notifications « ${title} »`}
       </button>
     </div>
+  );
+}
+
+/* Réglage des sons, dans Paramètres > Général */
+export function SoundSettings() {
+  const [on, setOn] = useState(true);
+  useEffect(() => setOn(labSoundOn()), []);
+  return (
+    <section className="verification-panel">
+      <h2>Sons</h2>
+      <label className="email-choice">
+        <input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); setLabPreference("sound", e.target.checked); labSound("send"); }} />
+        Petits sons quand j’envoie, copie ou termine quelque chose
+      </label>
+      <p className="small-text">Ce choix est conservé sur cet appareil.</p>
+    </section>
   );
 }

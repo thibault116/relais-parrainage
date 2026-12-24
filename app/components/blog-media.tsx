@@ -1,5 +1,5 @@
 "use client";
-import { confirmOrUndo } from "./lab/lab-core";
+import { labUndo } from "./lab/lab-core";
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus, LoaderCircle, X, Trash2 } from "lucide-react";
 export type BlogMedia = {
@@ -153,7 +153,7 @@ export function BlogMediaLibrary({
             </button>
             <button
               disabled={busy}
-              onClick={() => confirmOrUndo("Supprimer cette image de la bibliothèque ?", { text: "Image supprimée.", run: async () => {
+              onClick={() => labUndo({ text: "Image supprimée.", run: async () => {
                 setBusy(true);
                 setError("");
                 try {

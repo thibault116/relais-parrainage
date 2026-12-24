@@ -1,5 +1,4 @@
 "use client";
-import { LabWord } from "./lab/lab-core";
 import {useCallback,useEffect,useMemo,useState} from "react";
 import {AdminChangelog} from "./admin-changelog";
 import {AdminDiscordTickets} from "./admin-discord-tickets";
@@ -142,7 +141,7 @@ return <section className="adc">
 <header><strong>{m.author}{m.bot&&" · bot"}{m.pinned&&" · 📌"}</strong><span>{date(m.at)}</span></header>
 {liveEdit?.id===m.id?<textarea rows={4} value={liveEdit.content} onChange={e=>setLiveEdit({id:m.id,content:e.target.value})}/>:<p>{m.embed?`${m.embed.title}${m.embed.title&&m.embed.description?" — ":""}${m.embed.description}`:m.content}</p>}
 {m.bot&&<div className="adc-actions">
-{!m.embed&&(liveEdit?.id===m.id?<><button disabled={busy||!liveEdit.content.trim()} onClick={()=>void run(async()=>{await api("/api/admin/discord-messages",{action:"message-edit",channel:form.channel,message:m.id,content:liveEdit.content});setLiveEdit(null);await loadLive(form.channel);},"Message modifié.")}><LabWord plain="Enregistrer" precise="Enregistrer le message"/></button><button onClick={()=>setLiveEdit(null)}>Annuler</button></>:<button disabled={busy} onClick={()=>setLiveEdit({id:m.id,content:m.content})}>Modifier</button>)}
+{!m.embed&&(liveEdit?.id===m.id?<><button disabled={busy||!liveEdit.content.trim()} onClick={()=>void run(async()=>{await api("/api/admin/discord-messages",{action:"message-edit",channel:form.channel,message:m.id,content:liveEdit.content});setLiveEdit(null);await loadLive(form.channel);},"Message modifié.")}>Enregistrer le message</button><button onClick={()=>setLiveEdit(null)}>Annuler</button></>:<button disabled={busy} onClick={()=>setLiveEdit({id:m.id,content:m.content})}>Modifier</button>)}
 {!editing&&<button disabled={busy||empty||tooLong||buttonBad} onClick={()=>confirm===`rep-${m.id}`?void run(async()=>{await api("/api/admin/discord-messages",{action:"message-replace",channel:form.channel,message:m.id,draft:look(form)});await loadLive(form.channel);},"Message remplacé sur Discord."):setConfirm(`rep-${m.id}`)}>{confirm===`rep-${m.id}`?"Confirmer : remplacer par l’éditeur":"Remplacer par l’éditeur"}</button>}
 <button disabled={busy} onClick={()=>void run(async()=>{await api("/api/admin/discord-messages",{action:"message-pin",channel:form.channel,message:m.id,pin:!m.pinned});await loadLive(form.channel);},m.pinned?"Message désépinglé.":"Message épinglé.")}>{m.pinned?"Désépingler":"Épingler"}</button>
 <button disabled={busy} onClick={()=>confirm===`live-${m.id}`?void run(async()=>{await api("/api/admin/discord-messages",{action:"message-delete",channel:form.channel,message:m.id});await loadLive(form.channel);},"Message supprimé."):setConfirm(`live-${m.id}`)}>{confirm===`live-${m.id}`?"Confirmer la suppression":"Supprimer"}</button>
