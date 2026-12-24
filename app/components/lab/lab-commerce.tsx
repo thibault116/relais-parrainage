@@ -40,9 +40,9 @@ export function PackExamples({ offers, services }: { offers: Pack[]; services: S
   }, [measure, services]);
   const move = (way: number) => rail.current?.scrollBy({ left: way * 344, behavior: calm() ? "instant" : "smooth" });
   const cheapest = [...offers].sort((a, b) => a.credits - b.credits);
-  // Vitrine : pas de prestation faite sur mesure pour une seule personne ni de fiche vide ; celles avec photo d'abord.
+  // Vitrine : ni gratuit, ni sur mesure pour une seule personne, ni fiche vide ; celles avec photo d'abord.
   const shown = services
-    .filter((s) => !/^sur[ -]?mesure/i.test(s.data.title.trim()) && s.data.description.trim().length >= 40)
+    .filter((s) => s.data.credits > 0 && !/^(prestation )?sur[ -]?mesure/i.test(s.data.title.trim()) && s.data.description.trim().length >= 40)
     .sort((a, b) => Number(!!b.data.image) - Number(!!a.data.image) || a.data.credits - b.data.credits)
     .slice(0, 12);
   if (!shown.length) return null;
@@ -66,7 +66,7 @@ export function PackExamples({ offers, services }: { offers: Pack[]; services: S
           return (
             <div key={s.id}>
               <ServiceCard service={s} onOpen={() => window.location.assign(`/?mobile=marketplace&service=${s.id}#workspace`)} />
-              <p>{s.data.credits === 0 ? "Aucun crédit à acheter" : pack ? <>Accessible dès le pack <b>{pack.name}</b></> : "Accessible en cumulant plusieurs packs"}</p>
+              <p>{pack ? <>Accessible dès le pack <b>{pack.name}</b></> : "Accessible en cumulant plusieurs packs"}</p>
             </div>
           );
         })}
