@@ -17,7 +17,9 @@ const categories=new Map(channels.filter(ch=>ch.type===4).map(ch=>[String(ch.id)
 // Text, announcement, and the text chat of voice and stage channels.
 const text=channels.filter(ch=>[0,5,2,13].includes(ch.type)).map(ch=>{const cat=categories.get(String(ch.parent_id));return {id:String(ch.id),name:String(ch.name),category:cat?.name||'',...([2,13].includes(ch.type)?{voice:true}:{}),sort:[cat?.position??-1,Number(ch.position)]};});
 text.sort((a,b)=>a.sort[0]-b.sort[0]||a.sort[1]-b.sort[1]);
-return {guild:c.guild_id,channels:text.map(({sort,...ch})=>ch),roles:roles.filter(r=>String(r.id)!==c.guild_id&&!r.managed).sort((a,b)=>b.position-a.position).map(r=>({id:String(r.id),name:String(r.name)}))};
+// Forums cannot receive a plain message, but the owner may need their id to link them.
+const forums=channels.filter(ch=>[15,16].includes(ch.type)).map(ch=>({id:String(ch.id),name:String(ch.name)}));
+return {guild:c.guild_id,forums,channels:text.map(({sort,...ch})=>ch),roles:roles.filter(r=>String(r.id)!==c.guild_id&&!r.managed).sort((a,b)=>b.position-a.position).map(r=>({id:String(r.id),name:String(r.name)}))};
 }
 export function messageBody(d:Draft){
 const card=!!(d.title||d.image||d.banner);
