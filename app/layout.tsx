@@ -1,8 +1,10 @@
+import { headers } from "next/headers";
 import {SITE_ORIGIN} from "@/lib/site";
 import { discordInviteUrl } from "@/lib/discord-invite";
 import { after } from "next/server";
 import { automaticProductionCheck } from "@/lib/changelog/service";
 import { ownerPreviewUserId } from "@/lib/owner-preview";
+import { LabRuntime } from "./components/lab/lab-runtime";
 import { OwnerPreviewProvider } from "./components/owner-preview";
 import { CookieBanner } from "./components/cookie-preferences";
 import { cookieChoiceKey, preferenceKeys } from "@/lib/cookie-preferences";
@@ -99,27 +101,37 @@ export default async function Layout({
   const initialUserId = await ownerPreviewUserId();
   if (process.env.VERCEL_ENV === "production") after(automaticProductionCheck);
   const ownerPreview = initialUserId !== null;
+  // Présent uniquement quand proxy.ts pose la CSP stricte (appareils du compte principal).
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="fr" data-theme="dark" data-neon="true" suppressHydrationWarning>
       <head>
         {/* Démo de l'app sur l'accueil : uniquement dans l'iframe nommée "mentora-demo". Toutes les requêtes /api y sont servies par des données fictives, jamais par le vrai serveur. */}
         <script
+          nonce={nonce}
+          suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html: `(function(){if(window.name!=="mentora-demo")return;var oc=document.createElement("style");oc.textContent="html,body,*{overscroll-behavior:contain}";document.head.appendChild(oc);var mem={},S={getItem:function(k){return Object.prototype.hasOwnProperty.call(mem,k)?mem[k]:null},setItem:function(k,v){mem[k]=String(v)},removeItem:function(k){delete mem[k]},clear:function(){mem={}},key:function(i){return Object.keys(mem)[i]||null},get length(){return Object.keys(mem).length}};S.setItem("mentora-member-release","${memberRelease.id}");S.setItem("${cookieChoiceKey}",JSON.stringify({version:1,expiresAt:Date.now()+31536e6,appearance:false,language:false}));try{Object.defineProperty(window,"localStorage",{value:S,configurable:true});Object.defineProperty(window,"sessionStorage",{value:S,configurable:true})}catch(e){}document.documentElement.dataset.mentoraDemo="1";var F=window.fetch;window.__mentoraRealFetch=F.bind(window);var Q=window.__mentoraDemoQueue=[];window.fetch=function(input,init){var u=typeof input==="string"?input:input instanceof URL?input.href:input.url,url=new URL(u,location.href);if(url.origin===location.origin&&url.pathname.indexOf("/api/")===0){var req=typeof input==="string"||input instanceof URL?null:input;return new Promise(function(res){var go=function(){res(window.__mentoraDemo(url,init||{},req))};if(window.__mentoraDemo)go();else Q.push(go)})}return F.apply(this,arguments)};var O=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){if(new URL(u,location.href).pathname.indexOf("/api/")===0)throw new Error("demo");return O.apply(this,arguments)};if(navigator.serviceWorker)try{Object.defineProperty(navigator,"serviceWorker",{value:undefined,configurable:true})}catch(e){}})()`,
           }}
         />
         <script
+          nonce={nonce}
+          suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html: `try{var c=JSON.parse(localStorage.getItem("${cookieChoiceKey}")||"null");var a=(!${ownerPreview}||c?.version===1&&c.expiresAt>Date.now()&&c.appearance===true)?JSON.parse(localStorage.getItem("${preferenceKeys.appearance}")||"{}"):{};document.documentElement.dataset.reduceMotion=String(a?.reduceMotion===true);document.documentElement.dataset.theme=a?.dark!==false?"dark":"light";document.documentElement.dataset.neon=a?.neon!==false?"true":"false";}catch(e){}`,
           }}
         />
         {/* UX v2 : active pour tout le monde (posé avant l'affichage pour éviter un flash). */}
         <script
+          nonce={nonce}
+          suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html: `document.documentElement.dataset.ux2="on"`,
           }}
         />
         <script
+          nonce={nonce}
+          suppressHydrationWarning
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(siteStructuredData).replace(/</g, "\\u003c") }}
         />
@@ -138,6 +150,7 @@ export default async function Layout({
                     <div id="workspace-route">{children}</div>
                     {member}
                     <Ux2Runtime />
+                    <LabRuntime />
               <SuggestionWidget />
                   </BetaProvider>
                 </PlatformProvider>

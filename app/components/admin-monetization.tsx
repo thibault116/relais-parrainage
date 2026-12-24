@@ -1,4 +1,5 @@
 "use client";
+import { HoldButton, RollingNumber, labReceipt, labUndo, useLab } from "./lab/lab-core";
 import {PromoCodeField,type AppliedPromo} from "./promo-code-field";
 import "./promo-affiliations.css";
 import {useRolePreview} from "./role-preview";
@@ -109,6 +110,14 @@ export function AdminMonetization({
     [editId, setEditId] = useState<string | undefined>(),
     [uploading, setUploading] = useState(false);
   const data:Data|null=preview?(realPreview?(storedData?{...storedData,owner:false,promoEnabled:false,privateCreditsEnabled:false}:null):{owner:false,mode:"live",salesVersion:"",configured:false,balance:previewBalance,payoutRate:1.6,needsCreditTransition:false,services:[],bookings:[],ledger:[],payments:[]}):storedData;
+  const lab=useLab(),[removed,setRemoved]=useState<string[]>([]);
+  // Reçu animé : une seule fois par paiement, au retour de Stripe.
+  useEffect(()=>{
+    const last=storedData?.payments[0];
+    if(!lab||preview||!storedData||!last||Date.now()-Date.parse(last.created_at)>900000)return;
+    try{if(localStorage.getItem("mentora-lab-receipt")===last.id)return;localStorage.setItem("mentora-lab-receipt",last.id);}catch{return;}
+    labReceipt({title:"Crédits ajoutés",lines:[["Crédits reçus",last.credits.toLocaleString("fr-FR")],["Nouveau solde",storedData.balance.toLocaleString("fr-FR")]],total:["Payé",euro(last.amount)],stamp:"Payé"});
+  },[lab,preview,storedData]);
   const [promoReady,setPromoReady]=useState(true);
   const [appliedPromo,setAppliedPromo]=useState<AppliedPromo|null>(null);
   const checkoutKeys=useRef<Record<string,string>>({});
@@ -289,7 +298,7 @@ export function AdminMonetization({
           )}
           <article className="commerce-card commerce-balance">
             <CreditCoin />
-            <strong>{data.balance.toLocaleString("fr-FR")} crédits</strong>
+            <strong><RollingNumber value={data.balance} /> crédits</strong>
             <span>{"Solde actuel"}</span>
           </article>
 
@@ -336,20 +345,18 @@ export function AdminMonetization({
                       Reçu
                     </a>
                   )}
-                  {data.owner&&<button
+                  {data.owner&&<HoldButton
                     className="commerce-row"
                     disabled={busy}
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          "Demander le remboursement de ce paiement ?",
-                        )
-                      )
+                    hold="Maintiens pour rembourser"
+                    onHold={() => {
+                      // L'appui maintenu remplace la question pour le compte principal.
+                      if (lab || window.confirm("Demander le remboursement de ce paiement ?"))
                         void send({ action: "refund", id: p.id });
                     }}
                   >
                     Demander un remboursement
-                  </button>}
+                  </HoldButton>}
                 </article>
               ))}
             </div>
@@ -538,7 +545,7 @@ export function AdminMonetization({
               </button>
               <div className="mentor-services-summary"><span>{data.services.length} prestation{data.services.length>1?"s":""}</span><span>{data.services.filter(s=>s.data.published).length} visible{data.services.filter(s=>s.data.published).length>1?"s":""}</span></div>
               {!data.services.length && <div className="commerce-card mentor-service-empty"><h2>Ta première prestation</h2><p>Un titre, une description, un prix en crédits. Publie-la quand tu es prêt.</p></div>}
-              <div className="mentor-service-list">{data.services.map((s) => (
+              <div className="mentor-service-list">{data.services.filter((s) => !removed.includes(s.id)).map((s) => (
                 <article className="commerce-card mentor-service-card" key={s.id}>
                   <div className="mentor-service-card-heading"><div><h2>{s.data.title}</h2><span className={s.data.published ? "service-public-state" : "service-hidden-state"}>{s.data.published ? "Visible" : "Masquée"}</span></div>
                   <label className="service-visibility-toggle service-visibility-compact">
@@ -572,7 +579,12 @@ export function AdminMonetization({
                   <button
                     className="commerce-row danger"
                     disabled={busy}
-                    onClick={() => void send({ action: "delete", id: s.id })}
+                    onClick={() => {
+                      if (!lab) return void send({ action: "delete", id: s.id });
+                      const back = () => setRemoved((l) => l.filter((x) => x !== s.id));
+                      setRemoved((l) => [...l, s.id]);
+                      labUndo({ text: `« ${s.data.title} » supprimée.`, run: () => void send({ action: "delete", id: s.id }).then((ok) => { if (!ok) back(); }), undo: back });
+                    }}
                   >
                     <Trash2 size={16}/>Supprimer
                   </button>

@@ -1,4 +1,5 @@
 "use client";
+import { HoldButton, labActive } from "./lab/lab-core";
 import {useOwnerPreview} from "./owner-preview";
 import { AdminOnboarding } from "./onboarding-summary";
 import { t as translateUi, locale } from "@/app/components/language";
@@ -229,12 +230,6 @@ export function VerificationForm({
     }
   }
   async function withdraw() {
-    if (
-      !window.confirm(
-        "Retirer ton dossier, tous les fichiers importés et ton badge éventuel ?",
-      )
-    )
-      return;
     setBusy(true);
     setError("");
     try {
@@ -575,14 +570,15 @@ export function VerificationForm({
             </fieldset>
           </form>
           {(record || files.length > 0) && (
-            <button
+            <HoldButton
               type="button"
               className="text-btn"
               disabled={busy || uploading}
-              onClick={() => void withdraw()}
+              hold="Maintiens pour tout retirer"
+                  onHold={() => { if (labActive() || window.confirm("Retirer ton dossier, tous les fichiers importés et ton badge éventuel ?")) void withdraw(); }}
             >
               {translateUi("Retirer mon dossier et tous mes fichiers")}
-            </button>
+            </HoldButton>
           )}
           {files.length > 0 && (
             <details className="proof-cleanup">

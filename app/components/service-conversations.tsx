@@ -6,6 +6,7 @@ import {useMobileChatViewport} from "./use-mobile-chat-viewport";
 import { ArrowLeft, Send, MessageCircle } from "lucide-react";
 import { ServiceMessenger, type Counterpart } from "./service-messenger";
 import { AudioBubble, type ImsgFile } from "./imessage-kit";
+import { labActive, labReceipt, labSound } from "./lab/lab-core";
 export type Message = {
   id: string;
   role: string;
@@ -206,6 +207,19 @@ export function ServiceConversation({
   }
   async function send() {
     key.current ||= crypto.randomUUID();
+    // Compte principal : le message s'affiche tout de suite, et revient dans le champ si l'envoi échoue.
+    if (labActive() && data && !busy) {
+      const text = body.trim(), requestKey = key.current, id_ = "envoi-" + requestKey;
+      setData({ ...data, messages: [...data.messages, { id: id_, role, kind: "message", body: text, revision: 0, created_at: new Date().toISOString() }] });
+      setBody("");
+      labSound("send");
+      if (await act({ action: "send", id, role, body: text, key: requestKey })) key.current = null;
+      else {
+        setData((d) => d && { ...d, messages: d.messages.filter((m) => m.id !== id_) });
+        setBody(text);
+      }
+      return;
+    }
     if (await act({ action: "send", id, role, body, key: key.current })) {
       setBody("");
       key.current = null;
@@ -256,7 +270,9 @@ export function ServiceConversation({
         onSendFile={sendFile}
         onError={setError}
         onComplete={complete}
-        onConfirm={(revision, yes) => void act({ action: "confirm", id, revision, yes })}
+        onConfirm={(revision, yes) => void act({ action: "confirm", id, revision, yes }).then((ok) => {
+          if (ok && yes && data) labReceipt({ title: "Aide terminée", lines: [["Prestation", data.booking.title], ["Parrain", data.counterpart?.name || "Membre"]], total: ["Crédits utilisés", data.booking.credits.toLocaleString("fr-FR")], stamp: "Terminé" });
+        })}
       />
     );
   return (

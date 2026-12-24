@@ -1,4 +1,5 @@
 "use client";
+import { HoldButton, confirmOrUndo, labActive } from "./lab/lab-core";
 import { useCallback, useEffect, useState } from "react";
 const euros = (n: unknown) =>
   new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(
@@ -81,13 +82,6 @@ export function AdminCrm({ extension = false }: { extension?: boolean }) {
     return () => clearInterval(interval);
   }, [load]);
   async function connect() {
-    if (
-      data?.connection &&
-      !window.confirm(
-        "Remplacer la clé ? L’ancienne extension devra être reconnectée.",
-      )
-    )
-      return;
     setBusy(true);
     try {
       const d = await call("POST");
@@ -103,12 +97,6 @@ export function AdminCrm({ extension = false }: { extension?: boolean }) {
     }
   }
   async function revoke() {
-    if (
-      !window.confirm(
-        "Déconnecter l’extension ? Les ventes déjà importées seront conservées.",
-      )
-    )
-      return;
     setBusy(true);
     try {
       await call("DELETE");
@@ -232,18 +220,19 @@ export function AdminCrm({ extension = false }: { extension?: boolean }) {
               <button
                 className="btn"
                 disabled={busy}
-                onClick={() => void connect()}
+                onClick={() => { if (!data?.connection) return void connect(); confirmOrUndo("Remplacer la clé ? L’ancienne extension devra être reconnectée.", { text: "Clé remplacée : l’ancienne extension sera déconnectée.", run: () => void connect() }); }}
               >
                 {c ? "Renouveler la clé" : "Créer une clé de connexion"}
               </button>
               {c && (
-                <button
+                <HoldButton
                   className="btn secondary"
                   disabled={busy}
-                  onClick={() => void revoke()}
+                  hold="Maintiens pour déconnecter"
+                  onHold={() => { if (labActive() || window.confirm("Déconnecter l’extension ? Les ventes déjà importées seront conservées.")) void revoke(); }}
                 >
                   Révoquer la connexion
-                </button>
+                </HoldButton>
               )}
             </div>
             {key && (

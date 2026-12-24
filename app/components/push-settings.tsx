@@ -1,4 +1,5 @@
 "use client";
+import { confirmOrUndo } from "./lab/lab-core";
 import { useEffect, useState, useCallback } from "react";
 import { authClient } from "@/lib/auth-client";
 import {
@@ -267,14 +268,10 @@ export function PushSettings() {
             className="text-btn"
             disabled={busy}
             onClick={() => {
-              if (
-                confirm(
-                  t(
-                    "Désactiver les notifications push sur tous tes appareils ?",
-                  ),
-                )
-              )
-                void remove();
+              confirmOrUndo(t("Désactiver les notifications push sur tous tes appareils ?"), {
+                text: "Notifications coupées sur tous tes appareils.",
+                run: () => void remove(),
+              });
             }}
           >
             {t("Désactiver sur tous mes appareils")}

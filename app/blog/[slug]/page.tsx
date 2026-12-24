@@ -1,5 +1,6 @@
 import {BlogNewsletter} from "@/app/components/blog-newsletter";
 import Link from "next/link";
+import { ownerPreviewEnabled } from "@/lib/owner-preview";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { requireBlogViewer } from "@/lib/blog/viewer";
@@ -77,11 +78,25 @@ export default async function Page({
       mainEntityOfPage: SITE_ORIGIN + "/blog/" + a.published_slug,
       ...(d.cover ? { image: SITE_ORIGIN + d.cover } : {}),
     };
+  // En essai (compte principal) : fil d'Ariane complet, présentation de l'auteur, source préférée.
+  const lab = await ownerPreviewEnabled();
+  const trail = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [["Accueil", "/"], ["Blog", "/blog"], [d.title, "/blog/" + a.published_slug]].map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: SITE_ORIGIN + path })),
+  };
   return (
     <main>
+      {lab ? (
+        <nav className="blog-breadcrumb lab-trail" aria-label="Fil d’Ariane">
+          <Link href="/">Accueil</Link> / <Link href="/blog">Blog</Link> / <span aria-current="page">{d.title}</span>
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(trail).replace(/</g, "\\u003c") }} />
+        </nav>
+      ) : (
       <div className="blog-breadcrumb">
         <Link href="/blog">← Tous les articles</Link>
       </div>
+      )}
       {blogPublic() && (
         <script
           type="application/ld+json"
@@ -91,6 +106,16 @@ export default async function Page({
         />
       )}
       <BlogArticle data={d} date={a.published_at!} updatedDate={a.published_updated_at||undefined} slug={a.published_slug!} />
+      {lab && (
+        <aside className="lab-author">
+          <img src="/icons/icon-192.png" alt="" width={56} height={56} />
+          <div>
+            <h2>Qui écrit ?</h2>
+            <p><b>{d.author || "Mentora"}</b> écrit pour Mentora, le site où des revendeurs expérimentés aident ceux qui débutent. Une erreur dans l’article ? Signale-la depuis le bouton d’aide.</p>
+            <a href="https://www.google.com/preferences/source?q=mentora-resell.app" target="_blank" rel="noopener noreferrer">Ajouter Mentora à mes sources préférées sur Google</a>
+          </div>
+        </aside>
+      )}
       <BlogNewsletter/>
       {related.length > 0 && (
         <section className="blog-related">

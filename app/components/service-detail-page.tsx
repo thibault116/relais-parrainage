@@ -6,6 +6,7 @@ import { profileExperienceLabel, type PublicProfile } from "@/lib/profile";
 import type { Service } from "./private-services";
 import { LoyaltyPrice, LoyaltySection, type LoyaltyView } from "./loyalty";
 import { Gift } from "lucide-react";
+import { LabReviews } from "./lab/lab-commerce";
 
 export function ServiceDetailPage({service,stage,busy,onBack,onRequest,children,loyalty=null}:{
   loyalty?: LoyaltyView | null;
@@ -64,6 +65,7 @@ export function ServiceDetailPage({service,stage,busy,onBack,onRequest,children,
             <a className="service-page-profile" href={authorUrl}>Voir son profil <ArrowRight size={19}/></a>
           </section>}
           <LoyaltySection data={loyalty} heading="h2" className="service-page-section"/>
+          <LabReviews service={service.id}/>
           <section className="service-page-section service-booking-steps">
             <h2>Comment se passe la réservation ?</h2>
             <ol>

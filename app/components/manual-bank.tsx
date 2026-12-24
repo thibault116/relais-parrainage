@@ -1,4 +1,5 @@
 "use client";
+import { LabWord } from "./lab/lab-core";
 import { useCallback,useEffect,useRef,useState } from "react";
 import {withdrawalLabels} from "@/lib/monetization/bank-status";
 const defaultEndpoint="/api/admin/monetization/bank";
@@ -33,7 +34,7 @@ export function ManualBankForm({endpoint=defaultEndpoint,showBalance=true}:{endp
       <label>Titulaire du compte<input autoComplete="off" name="account-holder" value={holder} onChange={e=>setHolder(e.target.value)} minLength={2} maxLength={120} required disabled={busy}/></label>
       <label>Pays<select value={country} onChange={e=>setCountry(e.target.value as Bank["country"])} disabled={busy}><option value="FR">France</option><option value="BE">Belgique</option><option value="OTHER">Autre</option></select></label>
       <label>Ton IBAN<input autoComplete="off" name="bank-iban" spellCheck={false} autoCapitalize="characters" value={iban} onChange={e=>setIban(e.target.value)} placeholder={data?.bank?`${data.bank.ibanCountry} •••• ${data.bank.last4}`:"FR76 …"} maxLength={80} required disabled={busy}/></label>
-      <button type="submit" className="commerce-row" disabled={busy||!data?.configured||!iban.trim()||holder.trim().length<2}>Enregistrer</button>
+      <button type="submit" className="commerce-row" disabled={busy||!data?.configured||!iban.trim()||holder.trim().length<2}><LabWord plain="Enregistrer" precise="Enregistrer mon IBAN"/></button>
     </form>
     {showBalance&&<div className="commerce-stat-grid"><strong>{euro(data?.availableCents||0)} disponibles</strong><strong>{euro(data?.pendingCents||0)} en attente</strong></div>}
     <div className="manual-bank-request" data-premium-target="payouts-withdraw"><button type="button" className="commerce-primary" disabled={busy||!data?.withdrawalsEnabled||!data?.configured||!data.bank||data.availableCents<=0||unsaved} onClick={()=>void request()}>Demander un retrait</button></div>

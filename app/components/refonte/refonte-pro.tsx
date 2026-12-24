@@ -4,6 +4,7 @@ import { ArrowRight, Check, Layers, ShieldCheck } from "lucide-react";
 import { blackFridayEndsAt, blackFridayRemaining } from "@/lib/monetization/black-friday";
 import type { rechargeOffers } from "@/lib/monetization/catalog";
 import { CreditCoin } from "../credit-coin";
+import { PackCompare, PackServices, useLabPacks } from "../lab/lab-commerce";
 // Owner-only design preview. Three corner sizes, nothing else: controls 12px, cards 20px, full pills.
 export function proCorner(value: string) {
   if (value.includes("%")) return value;
@@ -60,6 +61,9 @@ const money = (n: number) => (n / 100).toLocaleString("fr-FR", { style: "currenc
 export const offeredEuros = (p: { cents: number; purchasedCredits: number; bonusCredits: number }) => Math.ceil((p.bonusCredits * p.cents) / p.purchasedCredits / 100);
 const uses = ["Pour une première prestation", "Pour avancer régulièrement", "Pour aller plus loin", "Pour les grands projets"];
 export function CreditPricing({ offers, onSelect }: { offers: typeof rechargeOffers; onSelect: (id: string) => void }) {
+  // Compte principal : prestations réellement achetables et étiquette calculée sur les ventes.
+  const lab = useLabPacks();
+  const badge = (name: string, i: number) => (!lab ? (i === 2 ? "Le plus choisi" : "") : lab.best ? (lab.best === name ? "Le plus choisi" : "") : i === 2 ? "Conseillé" : "");
   const [left, setLeft] = useState<ReturnType<typeof blackFridayRemaining> | null>(null);
   useEffect(() => {
     const update = () => setLeft(blackFridayRemaining());
@@ -88,8 +92,8 @@ export function CreditPricing({ offers, onSelect }: { offers: typeof rechargeOff
       </header>
       <div className="pro-packs">
         {offers.map((p, i) => (
-          <article key={p.id} className={i === 2 ? "chosen" : ""}>
-            {i === 2 && <span className="pro-best">Le plus choisi</span>}
+          <article key={p.id} className={badge(p.name, i) ? "chosen" : ""}>
+            {badge(p.name, i) && <span className="pro-best">{badge(p.name, i)}</span>}
             <div className="pro-coins" aria-hidden="true">
               {Array.from({ length: i + 1 }, (_, n) => (
                 <CreditCoin key={n} />
@@ -106,6 +110,7 @@ export function CreditPricing({ offers, onSelect }: { offers: typeof rechargeOff
                 <em>soit {offeredEuros(p)} € de crédits offerts</em>
               </p>
             )}
+            {lab && <PackServices pack={p} data={lab} />}
             <div className="pro-price">{money(p.cents)}</div>
             <button disabled={!left} onClick={() => onSelect(p.id)} aria-label={`Choisir le pack ${p.name}, ${format(p.credits)} crédits pour ${money(p.cents)}`}>
               Choisir <ArrowRight size={17} />
@@ -113,6 +118,7 @@ export function CreditPricing({ offers, onSelect }: { offers: typeof rechargeOff
           </article>
         ))}
       </div>
+      {lab && <PackCompare offers={offers} data={lab} />}
       <ul>
         <li>
           <Check /> <span><b>Un seul paiement</b>Aucun abonnement.</span>

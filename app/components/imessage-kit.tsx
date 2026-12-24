@@ -308,7 +308,7 @@ export function ImsgFeed({ items, feedRef, className = "", empty, before, action
                     {tapbacks(m)}
                   </div>
                 )}
-                {m.id === lastMine && <small className="imsg-receipt">Envoyé</small>}
+                {m.id === lastMine && <small className="imsg-receipt">{m.id.startsWith("envoi-") ? "Envoi…" : "Envoyé"}</small>}
                 {actions && <time className="imsg-time" dateTime={m.at.toISOString()}>{hour(m.at)}</time>}
               </>
             )}
@@ -404,6 +404,7 @@ export function ImsgComposer({
   busy,
   onSend,
   onSendFile,
+  onPick,
   onError,
   reply,
   onCancelReply,
@@ -417,6 +418,7 @@ export function ImsgComposer({
   busy: boolean;
   onSend: () => void;
   onSendFile: (file: File, body: string) => Promise<boolean>;
+  onPick?: (file: File) => void;
   onError: (message: string) => void;
 }) {
   const [sheet, setSheet] = useState(false);
@@ -469,6 +471,7 @@ export function ImsgComposer({
     if (!file.type.startsWith("image/")) return onError("Choisis une photo.");
     const small = await shrink(file);
     if (small.size > 4_000_000) return onError("Photo trop volumineuse (4 Mo maximum).");
+    onPick?.(small);
     setPhoto({ file: small, url: URL.createObjectURL(small) });
   }
   async function start() {

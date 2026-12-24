@@ -1,4 +1,5 @@
 "use client";
+import { PasswordInput } from "./lab/lab-core";
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, CheckCircle2, KeyRound, LoaderCircle, Mail } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
@@ -58,8 +59,8 @@ export function PasswordRecovery({ mode, token = "", invalid = false }: {
         <p>{mode === "request" ? "Indique l’adresse e-mail de ton compte. Nous t’enverrons un lien valable 30 minutes." : "Choisis un mot de passe d’au moins 12 caractères."}</p>
         <form onSubmit={submit}>
           {mode === "request" ? <label>Adresse e-mail<input name="email" type="email" autoComplete="email" required maxLength={254} autoFocus /></label> : <>
-            <label>Nouveau mot de passe<input name="password" type="password" autoComplete="new-password" required minLength={12} maxLength={128} autoFocus /></label>
-            <label>Confirmer le mot de passe<input name="confirmation" type="password" autoComplete="new-password" required minLength={12} maxLength={128} /></label>
+            <label>Nouveau mot de passe<PasswordInput fresh name="password" autoComplete="new-password" required minLength={12} maxLength={128} autoFocus /></label>
+            <label>Confirmer le mot de passe<PasswordInput name="confirmation" autoComplete="new-password" required minLength={12} maxLength={128} /></label>
           </>}
           {error && <p className="error" role="alert">{error}</p>}
           <button className="btn full" type="submit" disabled={busy}>{busy ? <><LoaderCircle className="spin" size={18} /> En cours…</> : mode === "request" ? "Recevoir le lien par e-mail" : "Enregistrer mon mot de passe"}</button>

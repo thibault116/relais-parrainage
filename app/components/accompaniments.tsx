@@ -1,5 +1,7 @@
 "use client";
 import {useOwnerPreview} from "./owner-preview";
+import {LabReviewForm} from "./lab/lab-commerce";
+import {useLab} from "./lab/lab-core";
 import { t as translateUi, locale } from "@/app/components/language";
 import { usePlatformSettings } from "./platform-settings";
 import { useCallback, useEffect, useState } from "react";
@@ -293,6 +295,7 @@ function Pair({
   const [confirm, setConfirm] = useState(false);
   const [declining, setDeclining] = useState(false),
     [reason, setReason] = useState("");
+  const lab = useLab();
   const [score, setScore] = useState(0);
   const [error, setError] = useState("");
   const labels = {
@@ -482,6 +485,14 @@ function Pair({
                 : "Note reçue après cet accompagnement."}
             </span>
           </p>
+        ) : item.side === "beginner" && lab ? (
+          <LabReviewForm
+            kind="pair"
+            refId={item.id}
+            title="ton accompagnement"
+            before={(rating) => request("/api/ratings", "POST", { accompanimentId: item.id, rating })}
+            onDone={() => void reload()}
+          />
         ) : item.side === "beginner" ? (
           <form
             onSubmit={async (e) => {

@@ -21,7 +21,7 @@ function fieldName(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElemen
 }
 
 /** Point 9 : message de validation qui dit quoi corriger. */
-function validationMessage(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement) {
+export function validationMessage(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement) {
   const v = el.validity;
   const name = `« ${fieldName(el)} »`;
   if (v.valueMissing) return `Remplis ${name} pour continuer.`;
@@ -117,7 +117,7 @@ export function Ux2Runtime() {
     const isField = (t: EventTarget | null): t is Field =>
       t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement;
     const invalid = (e: Event) => {
-      if (!isField(e.target)) return;
+      if (!isField(e.target) || e.target.dataset.keepValidity) return;
       e.target.setCustomValidity("");
       const msg = validationMessage(e.target);
       if (msg) e.target.setCustomValidity(msg);

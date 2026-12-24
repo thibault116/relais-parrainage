@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { ImsgComposer, ImsgFeed, listTime, type ImsgItem } from "./imessage-kit";
 import type { Detail, ServiceThread } from "./service-conversations";
 import "./service-messenger.css";
+import { LabReviewForm } from "./lab/lab-commerce";
 
 export type Counterpart = { name: string; profileId: string | null; photo: boolean };
 
@@ -178,6 +179,7 @@ export function ServiceMessenger({
         })}
         empty={data && !messages.length ? <p className="imsg-stamp">Aucun message pour l’instant</p> : null}
       />
+      {data && status === "completed" && role === "buyer" && <LabReviewForm kind="service" refId={data.booking.id} title={data.booking.title} />}
       {error && <p role="alert" className="imsg-error">{error}</p>}
       <ImsgComposer
         className="service-chat-composer"

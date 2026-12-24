@@ -1,4 +1,6 @@
 "use client";
+import { LabWelcome } from "./lab/lab-welcome";
+import { PasswordInput, useLabDevice } from "./lab/lab-core";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
@@ -203,16 +205,22 @@ export function IntakeJourney({
   initial = {},
   role: initialRole = "beginner",
   registration = false,
+  rehearsal = false,
   onSave,
   onCancel,
 }: {
   initial?: Existing;
   role?: IntakeRole;
   registration?: boolean;
+  /** Essai du parcours depuis l’atelier : rien n’est enregistré. */
+  rehearsal?: boolean;
   onSave?: (p: Profile) => void;
   onCancel?: () => void;
 }) {
-  const { data: session, isPending: sessionPending } = authClient.useSession();
+  const { data: account, isPending: sessionPending } = authClient.useSession(),
+    session = rehearsal ? null : account;
+  const lab = useLabDevice(),
+    [welcome, setWelcome] = useState(false);
   const [answers, setAnswers] = useState(() =>
     seed(initial, initial.role || initialRole),
   );
@@ -398,6 +406,7 @@ export function IntakeJourney({
       setError("Accepte les conditions d’utilisation pour créer ton compte.");
       return;
     }
+    if (rehearsal) return setWelcome(true);
     setBusy(true);
     try {
       let signed = await authClient.getSession();
@@ -471,13 +480,18 @@ export function IntakeJourney({
         setReview(true);
         setSaved(true);
         onSave(data.profile);
-      } else window.location.assign("/?mobile=profile#profile");
+      } else if (lab && registration) setWelcome(true);
+      else window.location.assign("/?mobile=profile#profile");
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
     }
   }
+  // Choisir son rôle compte déjà comme une étape faite : la barre ne part jamais de zéro.
+  const steps = questions.length + (registration ? 1 : 0),
+    progress = lab && registration ? Math.min((index + 2) / (steps + 2), 1) : Math.min((index + 1) / steps, 1);
+  if (welcome) return <LabWelcome role={answers.role} rehearsal={rehearsal} />;
   if (!ready) return <p role="status">Préparation de ton parcours…</p>;
   return (
     <section
@@ -510,12 +524,7 @@ export function IntakeJourney({
                 : `Étape ${index + 1} sur ${questions.length}${registration ? " · puis ton compte" : ""}`}
             </span>
             <span>
-              {Math.round(
-                Math.min(
-                  (index + 1) / (questions.length + (registration ? 1 : 0)),
-                  1,
-                ) * 100,
-              )}{" "}
+              {Math.round(progress * 100)}{" "}
               %
             </span>
           </div>
@@ -531,7 +540,7 @@ export function IntakeJourney({
           >
             <span
               style={{
-                width: `${((index + 1) / (questions.length + (registration ? 1 : 0))) * 100}%`,
+                width: `${progress * 100}%`,
               }}
             />
           </div>
@@ -688,8 +697,8 @@ export function IntakeJourney({
                 </label>
                 <label>
                   Mot de passe
-                  <input
-                    type="password"
+                  <PasswordInput
+                    fresh={!login}
                     name="password"
                     autoComplete={login ? "current-password" : "new-password"}
                     required

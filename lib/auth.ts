@@ -1,3 +1,4 @@
+import { deleteLabMember } from "./lab/store";
 import {SITE_ORIGIN,LEGACY_SITE_ORIGINS} from "./site";
 import { sendPasswordReset } from "./password-reset";
 import { deleteMobileMember } from "./mobile-space";
@@ -42,6 +43,7 @@ function createAuth() {
         enabled: true,
         beforeDelete: async (user) => {
           await deleteMobileMember(user.id);
+          await deleteLabMember(user.id);
           await query("DELETE FROM discord_account_flows WHERE user_id=$1",[user.id]);
           await query("DELETE FROM discord_account_links WHERE user_id=$1",[user.id]);
           await query("DELETE FROM discord_dm_settings WHERE user_id=$1",[user.id]);

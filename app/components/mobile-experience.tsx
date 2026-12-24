@@ -1,4 +1,5 @@
 "use client";
+import { LabStack, SwipeRow, labActive, labApi, labSound, labStage, labStaged, labUndo, useLab } from "./lab/lab-core";
 import {BlackFridayShortcut} from "./black-friday-shortcut";
 import {useRolePreview} from "./role-preview";
 import {useMemberProfiles} from "./member-profiles-release";
@@ -126,6 +127,12 @@ export function MobileProfileActions({
         .catch(() => {});
   }, [enabled, profileId, bookmarks, compact]);
   async function act(kind: string) {
+    // Compte principal : le favori change tout de suite, et revient en arrière si l'enregistrement échoue.
+    const quick = kind === "save" && labActive();
+    if (quick) {
+      setSaved(!saved);
+      labSound("send");
+    }
     setBusy(true);
     setError("");
     try {
@@ -149,6 +156,7 @@ export function MobileProfileActions({
         );
       }
     } catch (e) {
+      if (quick) setSaved(saved);
       setError((e as Error).message);
     } finally {
       setBusy(false);
@@ -224,7 +232,8 @@ export function MobileExperience({
   const memberProfiles=useMemberProfiles();
   const completionNeeded = useMentorCompletion(false) && false;
   const discordAccount=useFeature("discordAccount");
-  const ux2 = useUx2();
+  const ux2 = useUx2(),
+    lab = useLab();
   const extras = useFeature("mobileExtras"),
     dm = useFeature("privateMessaging"),
     channels = useFeature("communityChannels"),
@@ -795,9 +804,7 @@ export function MobileExperience({
                     Non lues ({notices.filter((n) => !n.read).length})
                   </button>
                 </div>
-                {notices
-                  .filter((n) => !unreadOnly || !n.read)
-                  .map((n) => (
+                {stacked(notices.filter((n) => !unreadOnly || !n.read), (n) => (
                     <button
                       key={n.id}
                       className={`mobile-tile ${!n.read ? "unread" : ""}`}
@@ -828,7 +835,7 @@ export function MobileExperience({
                       </span>
                       <ChevronRight />
                     </button>
-                  ))}
+                  ), lab)}
                 {!notices.length && (ux2 ? (
                   <div className="ux2-empty">
                     <strong>Pas encore de notification</strong>
@@ -1136,6 +1143,13 @@ function PairNotes({ pairs }: { pairs: Row[] }) {
     </>
   );
 }
+/** Compte principal : les notifications de même titre sont empilées, la plus récente dessus. */
+function stacked(list: Row[], row: (item: Row) => React.ReactNode, lab: boolean) {
+  if (!lab) return list.map(row);
+  const groups = new Map<string, Row[]>();
+  for (const n of list) groups.set(n.title, [...(groups.get(n.title) || []), n]);
+  return [...groups].map(([title, items]) => <LabStack key={title} title={title} count={items.length}>{items.map(row)}</LabStack>);
+}
 function PrivateMessages({
   serviceThreads,
   ownerPreview=false,
@@ -1153,7 +1167,24 @@ function PrivateMessages({
   pairs: Row[];
   onProfile: (id: string, role: string) => void;
 }) {
-  const ux2 = useUx2();
+  const ux2 = useUx2(),
+    lab = useLab();
+  const [archives, setArchives] = useState<Record<string, string>>({}),
+    [hidden, setHidden] = useState("");
+  useEffect(() => {
+    if (lab) void labApi<{ archives: { chat_id: string; archived_at: string }[] }>("archives").then((d) => setArchives(Object.fromEntries(d.archives.map((a) => [a.chat_id, a.archived_at])))).catch(() => {});
+  }, [lab]);
+  // Une conversation archivée ressort d'elle-même dès qu'un message plus récent arrive.
+  const put = (id: string, at: string) => !!archives[id] && archives[id] >= at;
+  function archive(id: string, on: boolean, name: string) {
+    const before = archives[id];
+    setArchives((a) => { const next = { ...a }; if (on) next[id] = new Date().toISOString(); else delete next[id]; return next; });
+    labUndo({
+      text: on ? `${name} : conversation archivée.` : `${name} : conversation ressortie.`,
+      run: () => void labApi("", { action: "archive", chat: id, on }).catch((e) => setError((e as Error).message)),
+      undo: () => setArchives((a) => { const next = { ...a }; if (before) next[id] = before; else delete next[id]; return next; }),
+    });
+  }
   const [chats, setChats] = useState<Row[]>([]),
     [messages, setMessages] = useState<Row[]>([]),
     [search, setSearch] = useState(""),
@@ -1271,6 +1302,16 @@ function PrivateMessages({
   async function send(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
+    // Compte principal : le message s'affiche avant la réponse du serveur.
+    const instant = labActive() && !file ? { text: body.trim(), reply: replyTo, id: "envoi-" + Date.now() } : null;
+    if (instant) {
+      generation.current++;
+      setMessages((list) => [...list, { id: instant.id, mine: 1, body: instant.text, created_at: new Date().toISOString(), reactions: [], reply: null } as Row]);
+      setBody("");
+      setReplyTo(null);
+      labSound("send");
+      requestAnimationFrame(() => feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: "instant" }));
+    }
     setBusy(true);
     try {
       if (file) {
@@ -1282,7 +1323,7 @@ function PrivateMessages({
         await mobileApi("/api/messages", f);
       } else
         await mobileApi("/api/messages", { action: "send", id: chatId, body, ...(replyTo ? { replyTo: replyTo.id } : {}) });
-      setBody("");
+      if (!instant) setBody("");
       setReplyTo(null);
       setFile(null);
       archived.current = false;
@@ -1294,6 +1335,11 @@ function PrivateMessages({
         }),
       );
     } catch (e) {
+      if (instant) {
+        setMessages((list) => list.filter((m) => m.id !== instant.id));
+        setBody((now) => now || instant.text);
+        setReplyTo(instant.reply);
+      }
       setError((e as Error).message);
     } finally {
       setBusy(false);
@@ -1305,7 +1351,9 @@ function PrivateMessages({
     try {
       const form = new FormData();
       form.set("chat", chatId);
-      form.set("file", f);
+      const ready = await labStaged(f);
+      if (ready) form.set("staged", ready);
+      else form.set("file", f);
       form.set("body", text);
       if (replyTo) form.set("replyTo", replyTo.id);
       await mobileApi("/api/messages", form);
@@ -1339,6 +1387,17 @@ function PrivateMessages({
     },
   } : undefined;
   async function clearChat() {
+    if (labActive()) {
+      const id = chatId;
+      setMenu(false);
+      setHidden(id);
+      setChatId("");
+      return labUndo({
+        text: "Conversation supprimée pour toi.",
+        run: () => void mobileApi("/api/messages", { action: "clear", id }).catch((e) => setError((e as Error).message)).finally(() => { setHidden(""); void refresh(); }),
+        undo: () => setHidden(""),
+      });
+    }
     try {
       await mobileApi("/api/messages", { action: "clear", id: chatId });
       setMenu(false);
@@ -1383,7 +1442,7 @@ function PrivateMessages({
                 <Flag />
                 Signaler un problème
               </button>
-              <button className="mobile-chat-delete" onClick={() => (confirmClear ? void clearChat() : setConfirmClear(true))}>
+              <button className="mobile-chat-delete" onClick={() => (confirmClear || lab ? void clearChat() : setConfirmClear(true))}>
                 <Trash2 />
                 {confirmClear ? "Confirmer : supprimer pour moi" : "Supprimer la conversation"}
               </button>
@@ -1518,12 +1577,18 @@ function PrivateMessages({
               onChange={(e) => setSearch(e.target.value)}
             />
           </label>
+          {lab && (filter === "archived" || Object.keys(archives).length > 0) && (
+            <button type="button" className="lab-archived" onClick={() => setFilter(filter === "archived" ? "all" : "archived")}>
+              {filter === "archived" ? "← Toutes les conversations" : `Archivées (${Object.keys(archives).length})`}
+            </button>
+          )}
           {(() => {
             const dmRows = chats
             .filter(
               (c) =>
                 c.name.toLowerCase().includes(search.toLowerCase()) &&
                 (filter === "all" ||
+                  filter === "archived" ||
                   (filter === "pairs"
                     ? Number(c.is_pair)
                     : !Number(c.is_pair))),
@@ -1560,23 +1625,31 @@ function PrivateMessages({
             ));
             if (!serviceThreads) return dmRows;
             // Compte principal : prestations et messages privés dans une seule liste, la plus récente en haut.
+            const onlyArchived = filter === "archived";
             const dated = chats
               .filter(
                 (c) =>
                   c.name.toLowerCase().includes(search.toLowerCase()) &&
-                  (filter === "all" || (filter === "pairs" ? Number(c.is_pair) : !Number(c.is_pair))),
+                  (filter === "all" || onlyArchived || (filter === "pairs" ? Number(c.is_pair) : !Number(c.is_pair))),
               )
-              .map((c, i) => ({ node: dmRows[i], pinned: Number(c.pinned), at: String(c.last_at || c.created_at || "") }));
+              .map((c, i) => ({ id: String(c.id), name: String(c.name), node: dmRows[i], pinned: Number(c.pinned), at: String(c.last_at || c.created_at || "") }));
             if (filter !== "pairs")
               for (const t of serviceThreads)
                 if (serviceThreadMatches(t, search))
-                  dated.push({ node: <ServiceThreadRow key={"service-" + t.id} thread={t} onOpen={setChatId} />, pinned: 0, at: String(t.last_at || "") });
-            return dated.sort((a, b) => b.pinned - a.pinned || b.at.localeCompare(a.at)).map((r) => r.node);
+                  dated.push({ id: "service:" + t.id, name: t.snapshot.title, node: <ServiceThreadRow key={"service-" + t.id} thread={t} onOpen={setChatId} />, pinned: 0, at: String(t.last_at || "") });
+            const rows = dated.sort((a, b) => b.pinned - a.pinned || b.at.localeCompare(a.at));
+            if (!lab) return rows.map((r) => r.node);
+            const shown = rows.filter((r) => r.id !== hidden && put(r.id, r.at) === onlyArchived);
+            if (onlyArchived && !shown.length) return <p>Aucune conversation archivée. Glisse une conversation vers la gauche pour la ranger ici.</p>;
+            return shown.map((r) => (
+              <SwipeRow key={r.id} archived={onlyArchived} onArchive={() => archive(r.id, !onlyArchived, r.name)}>{r.node}</SwipeRow>
+            ));
           })()}
           {pairs
             .filter(
               (p) =>
                 filter !== "others" &&
+                filter !== "archived" &&
                 !chats.some((c) => c.profile_id === p.partner_profile_id) &&
                 p.partner_name.toLowerCase().includes(search.toLowerCase()),
             )
@@ -1669,6 +1742,7 @@ function PrivateMessages({
               busy={busy}
               onSend={() => void send({ preventDefault() {} } as React.FormEvent)}
               onSendFile={sendFile}
+              onPick={labStage}
               onError={setError}
               reply={replyTo}
               onCancelReply={() => setReplyTo(null)}
