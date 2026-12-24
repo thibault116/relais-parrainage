@@ -38,6 +38,7 @@ import { AdminMonetization } from "./admin-monetization";
 import { PrivateServiceCatalog } from "./private-services";
 import { MemberUITour } from "./member-ui-tour";
 import { tourSteps } from "./member-ui-tour-steps";
+import { takeTourRequest } from "./tour-link";
 import { RefonteHome } from "./refonte/refonte-home";
 import { RefonteRequests } from "./refonte/refonte-requests";
 import { RefonteHelp } from "./refonte/refonte-help";
@@ -301,6 +302,11 @@ export function PremiumWorkspace({
     setTour({ step: 0, status: "active" });
     save({ tourStep: 0, tourState: "active" });
   };
+  useEffect(() => {
+    if (takeTourRequest()) start();
+    // Once, when the member space opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const pause = useCallback(() => {
     setTour((t) => ({ ...t, status: "paused" }));
     save({ tourState: "paused" });
