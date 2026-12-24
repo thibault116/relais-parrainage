@@ -74,9 +74,12 @@ const tabs = [
   { id: "wallet", label: "Portefeuille", icon: WalletIcon, screen: "credits", hint: "Tes crédits, tes achats et tes gains" },
   { id: "profile", label: "Profil", icon: UserRound, screen: "profile", hint: "Ton profil, tes demandes et tes paramètres" },
 ];
+// Lien partagé vers le tutoriel (/?help=installation#help, bouton Discord) : sans écran précisé.
+const helpLink = () =>
+  location.hash === "#help" && !new URLSearchParams(location.search).get("mobile");
 function readRoute() {
   const p = new URLSearchParams(location.search),
-    screen = p.get("mobile") || "home",
+    screen = p.get("mobile") || (helpLink() ? "help" : "home"),
     tab = p.get("uiTab");
   return {
     screen,
@@ -167,15 +170,18 @@ export function PremiumWorkspace({
     beta = useBeta(),
     enabled = feature || (!!preview && beta.enabled && !beta.loading),
     [route, setRoute] = useState(() => readRoute()),
-    [tour, setTour] = useState({
+    [tour, setTour] = useState(() => ({
       step: state.tourStep,
       status:
         state.tourState === "new"
-          ? "active"
+          ? // La visite ramène à l'accueil : elle attend si on vient lire le tutoriel.
+            helpLink()
+            ? "paused"
+            : "active"
           : state.tourState === "active"
             ? "paused"
             : state.tourState,
-    }),
+    })),
     [balance, setBalance] = useState(state.balance),
     [error, setError] = useState(""),
     queue = useRef(Promise.resolve()),
