@@ -1,15 +1,12 @@
 export const memberRelease = {
-  id: "2026-12-18-plus-simple",
+  id: "2026-12-24-installation-iphone",
   discordAudience: "public",
-  title: "Mentora, plus simple à utiliser",
+  title: "Installer Mentora sur iPhone",
   notes: [
-    "Programme de fidélité : chaque parrain peut offrir une remise à ses débutants qui reviennent.",
-    "Une confirmation s’affiche quand une action a réussi, et les erreurs disent quoi faire.",
-    "Un bouton grisé explique pourquoi quand tu le touches.",
-    "Au retour en arrière, tu reviens au même endroit de la page.",
-    "Un design plus sobre, sans dégradés.",
+    "Les étapes d’installation sur iPhone sont à jour, dans le tutoriel et dans la fenêtre « Installer Mentora ».",
+    "Les liens vers le tutoriel l’ouvrent directement, même si tu es déjà connecté.",
   ],
-  guideUrl: "/?mobile=home#workspace",
-  guideLabel: "Ouvrir Mentora",
+  guideUrl: "/?help=installation#help",
+  guideLabel: "Voir le tutoriel",
 };
 export const retiredMemberReleaseIds = [] as string[];
