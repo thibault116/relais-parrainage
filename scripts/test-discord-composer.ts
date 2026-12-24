@@ -48,7 +48,7 @@ await assert.rejects(()=>deleteBotMessage(general,'100000000000000002',fake),/Se
 const live=await channelMessages(general,fake);assert.equal(live.length,2);assert(live[0].bot&&!live[1].bot);
 await editBotText(general,'100000000000000001','Nouveau texte',fake);assert.equal(edits.at(-1).content,'Nouveau texte');
 const banner=messageBody({channel:general,content:'Le lien',banner:'link',button:{label:'Ouvrir Mentora',url:'https://www.mentora-resell.app'}});
-assert.equal(banner.embeds.length,2);assert(String(banner.embeds[0].image?.url).endsWith('/discord/link.png'));assert.equal(banner.embeds[1].description,'Le lien');assert('footer' in banner.embeds[1]);
+assert.equal(banner.embeds.length,2);assert(String(banner.embeds[0].image?.url).endsWith('/discord/link.png?v=2'));assert.equal(banner.embeds[1].description,'Le lien');assert('footer' in banner.embeds[1]);
 assert.deepEqual(banner.components,[{type:1,components:[{type:2,style:5,label:'Ouvrir Mentora',url:'https://www.mentora-resell.app'}]}]);assert.deepEqual(banner.allowed_mentions,{parse:[]});
 await assert.rejects(()=>queueMessage({channel:general,content:'x',banner:'../secret'},fake,t0),/Bannière inconnue/);
 await replaceBotMessage(general,'100000000000000001',{content:'Nouveau',banner:'guide'},fake);assert.equal(edits.at(-1).embeds.length,2);assert.deepEqual(edits.at(-1).allowed_mentions,{parse:[]});
