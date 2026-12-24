@@ -3,6 +3,7 @@ import Link from "next/link";
 import "./components/premium-workspace.css";
 import dynamic from "next/dynamic";
 import type {MemberUIState} from "./components/premium-workspace";
+import { requestTour } from "./components/tour-link";
 const PremiumWorkspace=dynamic(()=>import("./components/premium-workspace").then(m=>m.PremiumWorkspace),{ssr:false,loading:()=> <div className="premium-loading" role="status" aria-label="Chargement de ton espace"><div className="premium-skeleton short"/><div className="premium-skeleton"/></div>});
 import {BlackFridayShortcut} from "./components/black-friday-shortcut";
 import {DiscordLinkBanner} from "./components/discord-link-banner";
@@ -232,6 +233,7 @@ export default function App() {
   const [authMode, setAuthMode] = useState<"login" | "signup" | null>(null);
   useEffect(() => {
     const login = () => setAuthMode("login");
+    requestTour();
     if (new URLSearchParams(window.location.search).get("connexion") === "1") {
       login();
       const url = new URL(window.location.href);
