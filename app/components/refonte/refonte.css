@@ -112,3 +112,6 @@ button.rf-hero:active { transform: scale(.99); }
 .rf-admin-grid button > svg { color: var(--premium-accent); flex: none; }
 .rf-admin-grid button:hover { border-color: color-mix(in srgb, var(--premium-accent) 45%, var(--premium-line)); }
 @media (min-width: 901px) { .rf-admin-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Binômes dans « Demandes » : le bouton de fin ne colle pas au cadre au-dessus. */
+.rf-pairs .pair-card > .contact-panel + .btn { margin-top: 14px; }
