@@ -443,7 +443,8 @@ function Pair({
           </div>
         </form>
       )}
-      {item.status === "active" &&
+      {!requestsOnly &&
+        item.status === "active" &&
         (confirm ? (
           <div>
             <p>
@@ -459,7 +460,7 @@ function Pair({
               >
                 {translateUi("Confirmer la fin")}
               </button>
-              <button className="text-btn" disabled={busy} onClick={() => setConfirm(false)}>
+              <button className="text-btn" onClick={() => setConfirm(false)}>
                 {translateUi("Continuer l\u2019accompagnement")}
               </button>
             </div>

@@ -1,12 +1,14 @@
 export const memberRelease = {
-  id: "2026-12-25-fin-de-binome",
+  id: "2026-12-24-avis-et-guides",
   discordAudience: "public",
-  title: "Termine ton binôme depuis Demandes",
+  title: "Donne ton avis, lis les guides sans compte",
   notes: [
-    "Dans Demandes, le bouton « Terminer l’accompagnement » est de retour pour les binômes en cours. Le débutant ou le parrain peut l’utiliser.",
-    "Une fois le binôme terminé, le débutant peut donner son avis au même endroit.",
+    "Après une aide terminée, donne des étoiles et écris une ou deux phrases. Les avis s’affichent sur la prestation et sur le profil du parrain.",
+    "Un extrait de chaque guide se lit maintenant sans compte : budget de départ, matériel, photos et endroits où acheter. Pratique à envoyer à un ami.",
+    "Quand tu choisis un pack, tu vois les prestations que ses crédits te permettent de payer.",
+    "Un petit « i » à côté de ton solde explique à quoi servent les crédits.",
   ],
-  guideUrl: "/?mobile=requests",
-  guideLabel: "Voir mes demandes",
+  guideUrl: "/guides",
+  guideLabel: "Voir les guides",
 };
-export const retiredMemberReleaseIds = [] as string[];
+export const retiredMemberReleaseIds = ["2026-12-25-fin-de-binome"] as string[];
