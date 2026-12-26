@@ -1,12 +1,15 @@
 "use client";
 // Bino sur le site : on le déplace, on le lance, on le range au bord, et on lui parle.
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ArrowUp, PanelRightClose, RotateCcw, X } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
-import { answer, ask, question, starters, type Reply, type Role } from "@/lib/pepite/brain";
+import { answer, ask, learn, question, starters, type Reply, type Role } from "@/lib/pepite/brain";
+import { defaultConfig, moments, pick, type Moment } from "@/lib/pepite/config";
 import type { ClipName } from "@/lib/pepite/motion";
 import { calm } from "../lab/lab-core";
 import { Bino, type Push } from "./pepite";
+import { PLAY, useBinoConfig, type Play } from "./bino-config";
 import "./pepite.css";
 
 export const pepiteKey = "mentora-pepite";
@@ -17,10 +20,18 @@ const read = <T,>(store: "localStorage" | "sessionStorage", key: string): T | nu
 const write = (store: "localStorage" | "sessionStorage", key: string, value: unknown) => { try { window[store].setItem(key, JSON.stringify(value)); } catch {} };
 /** Vitesse maximale d'un lancer, en pixels par 1/60 s. */
 const FAST = 38;
+/** Le mal de ventre : ce que rapporte chaque aller-retour, ce qui passe par seconde, et les trois paliers. */
+const SICK = { turn: 7, calm: 9, dizzy: 24, belly: 62, out: 120 };
+/** Il ne parle pas de lui-même plus souvent que ça. */
+const SOFT = 40000;
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
 export function PepiteCompanion() {
   const { data: session } = authClient.useSession();
+  const config = useBinoConfig(true), conf = useRef(defaultConfig);
+  const path = usePathname(), tab = useSearchParams().get("mobile") || "home";
+  // Pas de Bino sur l'accueil, ni celui des visiteurs ni celui de l'espace membre.
+  const home0 = path === "/" && ["home", "discover"].includes(tab);
   const [open, setOpen] = useState(false),
     [mood, setMood] = useState<ClipName>("idle"),
     [side, setSide] = useState<"left" | "right" | undefined>(),
@@ -29,11 +40,17 @@ export function PepiteCompanion() {
     [lines, setLines] = useState<Line[]>([]),
     [first, setFirst] = useState<string[]>([]),
     [busy, setBusy] = useState(false),
-    [draft, setDraft] = useState("");
+    [draft, setDraft] = useState(""),
+    [bulle, setBulle] = useState<{ key: number; text: string } | null>(null);
   const body = useRef<HTMLButtonElement>(null), panel = useRef<HTMLElement>(null), log = useRef<HTMLDivElement>(null), input = useRef<HTMLInputElement>(null);
   const at = useRef({ x: 0, y: 0, vx: 0, vy: 0 }), saved = useRef<Saved>({ rx: 1, ry: 1 }), push = useRef<Push>({ rot: 0, squash: 0 });
   const raf = useRef(0), revert = useRef<ReturnType<typeof setTimeout>>(undefined), thinking = useRef<ReturnType<typeof setTimeout>>(undefined), role = useRef<Role>("beginner"), opened = useRef(false), seq = useRef(0);
-  const drag = useRef<{ id: number; x: number; y: number; left: number; top: number; moved: boolean; t: number } | null>(null), dragged = useRef(false), hovering = useRef(false), moving = useRef(false);
+  const drag = useRef<{ id: number; x: number; y: number; left: number; top: number; moved: boolean; t: number } | null>(null), dragged = useRef(false), talked = useRef(false), hovering = useRef(false), moving = useRef(false);
+
+  const bubble = useRef<HTMLDivElement>(null), box = useRef({ w: 0, h: 0 }), quiet = useRef<ReturnType<typeof setTimeout>>(undefined), next = useRef<ReturnType<typeof setTimeout>>(undefined), said = useRef({ text: "", at: -SOFT, idle: -1e9 });
+  const sick = useRef({ score: 0, t: 0, level: 0, ways: [0, 0], ends: [0, 0], out: false }), flying = useRef(false);
+  const hidden = off || home0 || !config?.on;
+  useEffect(() => { if (config) { conf.current = config; learn(config.answers); } }, [config]);
 
   /** Joue une humeur, puis revient au calme. */
   const play = useCallback((name: ClipName, ms = 0) => {
@@ -43,9 +60,39 @@ export function PepiteCompanion() {
   }, []);
   // Caché dans une conversation, il mesure 0 : on garde alors sa taille prévue.
   const size = () => ({ w: body.current?.offsetWidth || (innerWidth > 900 ? 96 : 80), h: body.current?.offsetHeight || (innerWidth > 900 ? 86 : 72) });
+  /** La bulle le suit, reste dans l'écran et passe dessous s'il est tout en haut. */
+  const place = useCallback(() => {
+    const b = bubble.current;
+    if (!b) return;
+    const { w, h } = size(), p = at.current, mid = p.x + w / 2, x = clamp(mid - box.current.w / 2, 8, Math.max(8, innerWidth - box.current.w - 8)), below = p.y - box.current.h - 12 < 8;
+    b.style.transform = `translate3d(${x.toFixed(1)}px,${(below ? p.y + h + 12 : p.y - box.current.h - 12).toFixed(1)}px,0)`;
+    b.style.setProperty("--tail", `${clamp(mid - x, 20, box.current.w - 20).toFixed(1)}px`);
+    b.toggleAttribute("data-below", below);
+  }, []);
   const put = useCallback((x: number, y: number) => {
     at.current.x = x; at.current.y = y;
     if (body.current) body.current.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+    place();
+  }, [place]);
+  useLayoutEffect(() => {
+    if (!bulle || !bubble.current) return;
+    box.current = { w: bubble.current.offsetWidth, h: bubble.current.offsetHeight };
+    place();
+  }, [bulle, place]);
+  const hush = useCallback(() => { clearTimeout(quiet.current); clearTimeout(next.current); setBulle(null); }, []);
+  /** Dit une phrase dans sa bulle, sans ouvrir la discussion. Rend vrai s'il a parlé. */
+  const say = useCallback((moment: Moment, exact?: string) => {
+    const c = conf.current, t = performance.now(), el = document.activeElement;
+    if (!exact && !c.talk) return false;
+    if (opened.current || document.hidden) return false;
+    if (!exact && moments[moment].soft && (t - said.current.at < SOFT || el?.matches("input, textarea, select, [contenteditable='true']") || document.querySelector("dialog[open], [aria-modal='true']"))) return false;
+    const text = exact || pick(moment, c, said.current.text);
+    if (!text) return false;
+    said.current = { ...said.current, text, at: t };
+    clearTimeout(quiet.current);
+    setBulle({ key: seq.current++, text });
+    quiet.current = setTimeout(() => setBulle(null), clamp(1500 + text.length * 60, 2400, 6500));
+    return true;
   }, []);
   /** Place libre : on laisse la barre du bas du téléphone dégagée. */
   const room = useCallback(() => {
@@ -63,7 +110,7 @@ export function PepiteCompanion() {
     const p = panel.current, { h } = size();
     return p ? { x: p.offsetLeft + 16, y: p.offsetTop - h + 5 } : home();
   }, [home]);
-  const settle = useCallback(() => { cancelAnimationFrame(raf.current); moving.current = false; push.current.rot = 0; push.current.squash = 0; at.current.vx = at.current.vy = 0; }, []);
+  const settle = useCallback(() => { cancelAnimationFrame(raf.current); moving.current = false; flying.current = false; push.current.rot = 0; push.current.squash = 0; at.current.vx = at.current.vy = 0; }, []);
   /** Il saute d'un endroit à l'autre. */
   const hop = useCallback((to: () => { x: number; y: number }, then?: ClipName, ms = 0) => {
     settle();
@@ -117,10 +164,12 @@ export function PepiteCompanion() {
     if (Array.isArray(past)) { setLines(past); seq.current = Math.max(0, ...past.map((l) => l.key)) + 1; }
     const change = (e: Event) => { const hidden = !!(e as CustomEvent<boolean>).detail; saved.current = { ...saved.current, off: hidden }; write("localStorage", pepiteKey, saved.current); setOff(hidden); if (hidden) setOpen(false); };
     window.addEventListener("mentora-pepite-off", change);
-    return () => { window.removeEventListener("mentora-pepite-off", change); clearTimeout(revert.current); clearTimeout(thinking.current); cancelAnimationFrame(raf.current); };
+    return () => { window.removeEventListener("mentora-pepite-off", change); clearTimeout(revert.current); clearTimeout(thinking.current); clearTimeout(quiet.current); clearTimeout(next.current); cancelAnimationFrame(raf.current); };
   }, []);
+  // Il disparaît (accueil, bouton d'arrêt) : rien ne reste ouvert ni en suspens.
+  useEffect(() => { if (!hidden) return; clearTimeout(revert.current); hush(); drag.current = null; sick.current = { score: 0, t: 0, level: 0, ways: [0, 0], ends: [0, 0], out: false }; opened.current = false; setOpen(false); setMood("idle"); settle(); }, [hidden, hush, settle]);
   useEffect(() => {
-    if (off) return;
+    if (hidden) return;
     // Un saut ou un lancer en cours vise déjà le bon endroit : on ne le coupe pas.
     const fit = () => { if (drag.current || moving.current || opened.current !== open) return; settle(); const p = opened.current ? perch() : home(); put(p.x, p.y); };
     fit();
@@ -131,35 +180,60 @@ export function PepiteCompanion() {
     const watch = new ResizeObserver(() => { if (opened.current) fit(); });
     if (panel.current) watch.observe(panel.current);
     return () => { clearTimeout(late); window.removeEventListener("resize", fit); window.visualViewport?.removeEventListener("resize", fit); watch.disconnect(); };
-  }, [off, open, home, perch, put, settle]);
+  }, [hidden, open, home, perch, put, settle]);
 
-  // Il s'endort après une minute sans mouvement, et se réveille quand on revient.
+  // Quand il ne se passe rien : il demande si tu dors, puis s'endort. Il se réveille quand on revient.
   useEffect(() => {
-    if (off || open) return;
-    let timer: ReturnType<typeof setTimeout>, asleep = false;
+    if (hidden || open) return;
+    let ask: ReturnType<typeof setTimeout>, nap: ReturnType<typeof setTimeout>, asleep = false;
+    const free = () => !drag.current && !moving.current && !sick.current.out && !document.hidden;
     const wake = () => {
-      clearTimeout(timer);
-      if (asleep) { asleep = false; play("ask", 900); }
-      timer = setTimeout(() => { if (!drag.current) { asleep = true; play("sleep"); } }, 60000);
+      clearTimeout(ask); clearTimeout(nap);
+      if (asleep) { asleep = false; play("shock", 900); say("reveil"); }
+      ask = setTimeout(() => { if (!free()) return; const t = performance.now(); if (t - said.current.idle > 300000 && say("calme")) { said.current.idle = t; play("ask", 2600); } }, 45000);
+      nap = setTimeout(() => { if (!free()) return; asleep = true; play("sleep"); say("sommeil"); }, 90000);
     };
     wake();
     const events = ["pointermove", "pointerdown", "keydown", "scroll"] as const;
     for (const e of events) window.addEventListener(e, wake, { passive: true });
-    return () => { clearTimeout(timer); for (const e of events) window.removeEventListener(e, wake); };
-  }, [off, open, play]);
+    return () => { clearTimeout(ask); clearTimeout(nap); for (const e of events) window.removeEventListener(e, wake); };
+  }, [hidden, open, play, say]);
+  // Ce qu'il remarque tout seul : l'heure, le retour sur l'onglet, une page qui défile trop vite.
+  useEffect(() => {
+    if (hidden) return;
+    const hour = new Date().getHours(), day = new Date().toDateString(), late = hour >= 23 || hour < 5;
+    const hello = setTimeout(() => {
+      if (late ? read("sessionStorage", "mentora-bino-nuit") : read("localStorage", "mentora-bino-jour") === day) return;
+      if (!say(late ? "nuit" : "bonjour")) return;
+      if (late) write("sessionStorage", "mentora-bino-nuit", true); else write("localStorage", "mentora-bino-jour", day);
+      if (!sick.current.out && !drag.current) play(late ? "ask" : "wave", 1800);
+    }, 2500);
+    let left = 0, top = scrollY, far = 0, since = performance.now();
+    const tab = () => { if (document.hidden) { left = performance.now(); return; } if (left && performance.now() - left > 60000 && say("retour")) play("wave", 1600); };
+    const roll = () => {
+      const t = performance.now();
+      if (t - since > 2000) { since = t; far = 0; }
+      far += Math.abs(scrollY - top); top = scrollY;
+      if (far > 7000) { far = 0; if (!drag.current && !sick.current.out && say("defile")) play("tournis", 1800); }
+    };
+    document.addEventListener("visibilitychange", tab);
+    window.addEventListener("scroll", roll, { passive: true });
+    return () => { clearTimeout(hello); document.removeEventListener("visibilitychange", tab); window.removeEventListener("scroll", roll); };
+  }, [hidden, play, say]);
 
   /* ---- ouvrir, fermer ---- */
   const show = useCallback(() => {
     const screen = new URLSearchParams(location.search).get("mobile") || (location.pathname.startsWith("/guides") ? "guides" : "home");
     setNear(at.current.x + size().w / 2 < innerWidth / 2 ? "left" : "right");
     setFirst(starters(screen, role.current, !!session));
+    hush();
     setOpen(true);
     if (session)
       void fetch("/api/me", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d) => {
         const mine: Role = d?.profile?.role === "mentor" ? "mentor" : "beginner";
         if (mine !== role.current) { role.current = mine; setFirst(starters(screen, mine, true)); }
       }).catch(() => {});
-  }, [session]);
+  }, [session, hush]);
   const hide = useCallback((back = true) => {
     setOpen(false);
     if (back) body.current?.focus({ preventScroll: true });
@@ -175,8 +249,10 @@ export function PepiteCompanion() {
       clearTimeout(thinking.current);
       setBusy(false);
       hop(home);
+      // Après une vraie question, il dit au revoir une fois retourné à sa place.
+      if (talked.current) { talked.current = false; clearTimeout(next.current); next.current = setTimeout(() => say("aurevoir"), 750); }
     }
-  }, [open, hop, perch, home]);
+  }, [open, hop, perch, home, say]);
   useEffect(() => {
     if (!open) return;
     const key = (e: globalThis.KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("dialog:modal")) hide(); };
@@ -192,13 +268,14 @@ export function PepiteCompanion() {
     if (box && last) box.scrollTo({ top: Math.max(0, last.offsetTop - 14), behavior: calm() ? "instant" : "smooth" });
   }, [lines, busy]);
   const send = (text: string, id?: string) => {
-    const said = text.trim().slice(0, 300);
-    if (!said || busy) return;
+    const words = text.trim().slice(0, 300);
+    if (!words || busy) return;
     setDraft("");
-    setLines((l) => [...l, { key: seq.current++, me: said }]);
+    talked.current = true;
+    setLines((l) => [...l, { key: seq.current++, me: words }]);
     setBusy(true);
     play("think");
-    const reply = id ? answer(id, role.current) : ask(said, role.current);
+    const reply = id ? answer(id, role.current) : ask(words, role.current);
     const wait = new Promise<void>((done) => { thinking.current = setTimeout(done, calm() ? 0 : 420 + Math.min(420, reply.text.length)); });
     const live = reply.live === "balance" && session
       ? fetch("/api/member-ui", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d) => (Number.isFinite(d?.balance) ? `Tu as ${d.balance.toLocaleString("fr-FR")} crédit${d.balance > 1 ? "s" : ""}.` : "")).catch(() => "")
@@ -213,9 +290,91 @@ export function PepiteCompanion() {
   const submit = (e: FormEvent) => { e.preventDefault(); send(draft); };
   const restart = () => { clearTimeout(thinking.current); setBusy(false); setLines([]); play("wave", 1500); };
 
+  /* ---- secouer ---- */
+  /** Trop, c'est trop : il lâche la main, il vomit, puis il râle. */
+  const vomit = (line?: string) => {
+    const r = room();
+    drag.current = null;
+    sick.current = { ...sick.current, score: 0, level: 0, out: true };
+    settle(); hush(); tuck(undefined);
+    put(clamp(at.current.x, 8, r.right), clamp(at.current.y, 60, r.bottom - 12)); store();
+    play("vomi", 3000);
+    next.current = setTimeout(() => { sick.current.out = false; play("malade", 2600); say("vomi", line); }, 2950);
+  };
+  /** Compte les allers-retours rapides de la main. */
+  const shaken = (x: number, y: number) => {
+    const s = sick.current, t = performance.now();
+    s.score = Math.max(0, s.score - ((t - s.t) / 1000) * SICK.calm);
+    s.t = t;
+    [x, y].forEach((v, i) => {
+      const way = s.ways[i], end = s.ends[i];
+      if (way && (v - end) * way >= 0) { s.ends[i] = v; return; }
+      if (Math.abs(v - end) < 26) return;
+      if (way) s.score += SICK.turn;
+      s.ways[i] = v > end ? 1 : -1; s.ends[i] = v;
+    });
+    if (s.score >= SICK.out) { vomit(); return; }
+    const level = s.score >= SICK.belly ? 2 : s.score >= SICK.dizzy ? 1 : s.score < SICK.dizzy / 2 ? 0 : Math.min(s.level, 1);
+    if (level === s.level) return;
+    const worse = level > s.level;
+    s.level = level;
+    play(level === 2 ? "malade" : level ? "tournis" : "drag");
+    if (worse) say(level === 2 ? "nausee" : "secoue");
+  };
+
+  /* ---- les essais lancés depuis l'atelier ---- */
+  const act = ({ moment, text }: Play) => {
+    if (drag.current || sick.current.out) return;
+    hush();
+    const line = text || pick(moment, conf.current, said.current.text) || "…", mood = moments[moment].mood, speak = () => say(moment, line);
+    /** Une main invisible le secoue pendant `ms`. */
+    const shake = (ms: number, then: () => void) => {
+      const o = { ...at.current }, start = performance.now();
+      settle(); moving.current = true; play("tournis");
+      if (calm()) { settle(); then(); return; }
+      const step = (t: number) => {
+        const k = (t - start) / ms, r = room();
+        if (k > 0.55 && ms > 2000 && !sick.current.level) { sick.current.level = 2; play("malade"); say("nausee"); }
+        put(clamp(o.x + Math.sin((t - start) / 42) * 46, 8, r.right), clamp(o.y + Math.cos((t - start) / 61) * 14, 60, r.bottom));
+        push.current.rot = Math.cos((t - start) / 42) * 20;
+        if (k < 1) { raf.current = requestAnimationFrame(step); return; }
+        settle(); sick.current.level = 0; put(o.x, o.y); then();
+      };
+      raf.current = requestAnimationFrame(step);
+    };
+    if (moment === "vomi") return shake(2600, () => vomit(line));
+    if (moment === "secoue") return shake(900, () => { play("tournis", 2400); speak(); });
+    if (moment === "nausee") return shake(1500, () => { play("malade", 3400); speak(); });
+    if (moment === "lance" && !calm()) { settle(); at.current.vx = at.current.x > innerWidth / 2 ? -34 : 34; at.current.vy = -20; return fling(true, true, line); }
+    if (moment === "deplace") {
+      const r = room(), x = clamp(at.current.x + (at.current.x > innerWidth / 2 ? -150 : 150), 8, r.right), y = at.current.y;
+      hop(() => ({ x, y }), "wink", 1500);
+      next.current = setTimeout(() => { store(); speak(); }, 700);
+      return;
+    }
+    play(mood, moment === "sommeil" ? 5000 : 2600);
+    speak();
+  };
+  const acting = useRef(act);
+  useEffect(() => { acting.current = act; });
+  useEffect(() => {
+    if (hidden) return;
+    const on = (e: Event) => {
+      const what = (e as CustomEvent<Play>).detail;
+      if (opened.current) setOpen(false);
+      const away = opened.current || !!saved.current.side;
+      if (saved.current.side && what.moment !== "bord") { const inside = saved.current.side === "left" ? 0 : 1; saved.current.rx = inside; tuck(undefined); if (!opened.current) hop(home); }
+      clearTimeout(next.current);
+      if (away) next.current = setTimeout(() => acting.current(what), 850); else acting.current(what);
+    };
+    window.addEventListener(PLAY, on);
+    return () => window.removeEventListener(PLAY, on);
+  }, [hidden, hop, home, tuck]);
+
   /* ---- déplacer ---- */
   const down = (e: PointerEvent<HTMLButtonElement>) => {
-    if (!e.isPrimary || e.button !== 0 || open) return;
+    if (!e.isPrimary || e.button !== 0 || open || sick.current.out) return;
+    if (flying.current) say("rattrape");
     settle();
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, left: at.current.x, top: at.current.y, moved: false, t: performance.now() };
     dragged.current = false;
@@ -226,7 +385,7 @@ export function PepiteCompanion() {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 7) return;
-    if (!d.moved) { d.moved = dragged.current = true; setSide(undefined); play("drag"); }
+    if (!d.moved) { d.moved = dragged.current = true; sick.current = { score: 0, t: performance.now(), level: 0, ways: [0, 0], ends: [e.clientX, e.clientY], out: false }; setSide(undefined); play("drag"); }
     const { w, h } = size(), x = clamp(d.left + e.clientX - d.x, -w * 0.5, innerWidth - w * 0.5), y = clamp(d.top + e.clientY - d.y, 24, innerHeight - h), t = performance.now(), dt = Math.max(8, t - d.t);
     // Vitesse lissée : elle sert au lancer et au balancement.
     at.current.vx = clamp(at.current.vx * 0.6 + ((x - at.current.x) / dt) * 16 * 0.4, -FAST, FAST);
@@ -234,6 +393,7 @@ export function PepiteCompanion() {
     d.t = t;
     push.current.rot = calm() ? 0 : clamp(at.current.vx * 1.5, -26, 26);
     put(x, y);
+    shaken(e.clientX, e.clientY);
   };
   const up = (e: PointerEvent<HTMLButtonElement>) => {
     const d = drag.current;
@@ -241,15 +401,24 @@ export function PepiteCompanion() {
     drag.current = null;
     if (!d.moved) return;
     const r = room(), edge = e.clientX < 26 ? "left" : e.clientX > innerWidth - 26 ? "right" : undefined;
+    const far = Math.hypot(at.current.x - d.left, at.current.y - d.top), level = sick.current.level;
+    sick.current.score = sick.current.level = 0;
+    // Barbouillé : il se pose là, sans élan.
+    if (level) { settle(); tuck(undefined); put(clamp(at.current.x, 8, r.right), clamp(at.current.y, 60, r.bottom)); store(); play(level > 1 ? "malade" : "tournis", level > 1 ? 3400 : 2200); return; }
     // Lâché tout au bord : il se range et ne laisse dépasser que la moitié.
-    if (edge) { settle(); saved.current.ry = clamp(at.current.y / r.bottom, 0, 1); tuck(edge); hop(home); return; }
+    if (edge) { say("bord"); settle(); saved.current.ry = clamp(at.current.y / r.bottom, 0, 1); tuck(edge); hop(home); return; }
     tuck(undefined);
     if (performance.now() - d.t > 90) at.current.vx = at.current.vy = 0;
     const fast = Math.hypot(at.current.vx, at.current.vy) > 9;
-    if (calm()) { settle(); put(clamp(at.current.x, 8, r.right), clamp(at.current.y, 60, r.bottom)); store(); play("idle"); return; }
-    // Lancé : il glisse, rebondit sur les bords, puis se pose.
+    if (calm()) { settle(); put(clamp(at.current.x, 8, r.right), clamp(at.current.y, 60, r.bottom)); store(); play("idle"); if (far > 60) say("deplace"); return; }
     store();
+    fling(fast, far > 60);
+  };
+  /** Lancé : il glisse, rebondit sur les bords, puis se pose. */
+  const fling = (fast: boolean, moved: boolean, line?: string) => {
+    const r = room();
     moving.current = true;
+    flying.current = fast;
     let before = performance.now();
     const glide = (t: number) => {
       // Selon le temps écoulé, pas le nombre d'images : même lancer sur un écran 60 ou 120 Hz.
@@ -265,6 +434,7 @@ export function PepiteCompanion() {
       if (Math.hypot(p.vx, p.vy) > 0.35) { raf.current = requestAnimationFrame(glide); return; }
       settle(); store();
       play(fast ? "laugh" : "wink", fast ? 1500 : 1100);
+      if (fast || moved) say(fast ? "lance" : "deplace", line);
       land(0.45);
     };
     raf.current = requestAnimationFrame(glide);
@@ -280,13 +450,14 @@ export function PepiteCompanion() {
     store();
   };
   const click = () => {
+    if (sick.current.out) return;
     if (dragged.current) { dragged.current = false; return; }
     if (!open) return show();
     // Chatouilles : une réaction différente à chaque fois.
     const list: ClipName[] = ["laugh", "love", "wink", "cool", "danse", "shock"];
     play(list[seq.current++ % list.length], 1500);
   };
-  if (off) return null;
+  if (hidden) return null;
   const last = lines[lines.length - 1], ideas = busy ? [] : last ? (last.reply?.next ?? []) : first;
   return (
     <div className="pep" data-open={open || undefined}>
@@ -314,7 +485,7 @@ export function PepiteCompanion() {
           </div>
           {busy && <p className="pep-wait" role="status"><span className="lab-sr">Bino cherche…</span><i /><i /><i /></p>}
           {ideas.length > 0 && <div className="pep-ideas" role="group" aria-label="Questions proposées">{ideas.map((id) => <button type="button" key={id} onClick={() => send(question(id), id)}>{question(id)}</button>)}</div>}
-          {!last && <a className="pep-test" href="/atelier/bino">Tester mes 5 scènes</a>}
+          {!last && <a className="pep-test" href="/atelier/bino">Régler Bino</a>}
         </div>
         <form onSubmit={submit}>
           <input ref={input} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={300} placeholder="Écris ta question" aria-label="Ta question à Bino" autoComplete="off" enterKeyHint="send" />
@@ -325,11 +496,12 @@ export function PepiteCompanion() {
         ref={body} type="button" className="pep-body" data-side={open ? undefined : side} aria-expanded={open}
         aria-label={open ? "Bino" : "Parler à Bino, l’aide de Mentora"} title={open ? undefined : "Clique pour me parler, glisse pour me déplacer"}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={keys} onClick={click}
-        onPointerEnter={(e) => { if (e.pointerType === "mouse" && !open && !drag.current && !hovering.current) { hovering.current = true; play("wave", 1500); } }}
-        onPointerLeave={() => { hovering.current = false; }}
+        onPointerEnter={(e) => { if (e.pointerType === "mouse" && !open && !drag.current && !hovering.current) { hovering.current = true; if (sick.current.out || moving.current) return; play("wave", 1500); clearTimeout(next.current); next.current = setTimeout(() => { if (hovering.current && !drag.current) say("survol"); }, 2500); } }}
+        onPointerLeave={() => { if (hovering.current && !sick.current.out) clearTimeout(next.current); hovering.current = false; }}
       >
         <Bino mood={mood} follow push={push} />
       </button>
+      {bulle && !open && <div ref={bubble} className="pep-bulle" aria-hidden="true"><p key={bulle.key}>{bulle.text}</p></div>}
     </div>
   );
 }

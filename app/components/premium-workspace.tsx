@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  FlaskConical,
   Glasses,
   Home,
   Compass,
@@ -697,9 +698,14 @@ export function PremiumWorkspace({
                     <span>Espace administrateur</span>
                     <ChevronRight />
                   </button>
+                  {owner && <a href="/atelier">
+                    <FlaskConical />
+                    <span>Atelier</span>
+                    <ChevronRight />
+                  </a>}
                   {owner && <a href="/atelier/bino">
                     <Glasses />
-                    <span>Essayer Bino</span>
+                    <span>Bino</span>
                     <ChevronRight />
                   </a>}
                 </div>
@@ -745,7 +751,12 @@ export function PremiumWorkspace({
                     workspaceGroups(mentor, true, owner, true, true).find(
                       (g) => g.title === "Administration",
                     )?.items || []
-                  ).map((i) => (
+                  ).map((i) => i.href ? (
+                    <a key={i.label} href={i.href}>
+                      <i.icon size={24} />
+                      <span>{i.label}</span>
+                    </a>
+                  ) : (
                     <button
                       key={i.label}
                       onClick={() => goItem("admin", { adminTab: i.adminTab || "overview" })}

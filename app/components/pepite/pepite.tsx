@@ -6,7 +6,7 @@ import { calm } from "../lab/lab-core";
 
 /** Mouvement ajouté de l'extérieur : balancement et écrasement quand on le déplace. */
 export type Push = { rot: number; squash: number };
-const zero = { x: 0, y: 0, rot: 0, pli: 0, sx: 1, sy: 1, open: 0.6, mx: 0, my: 0, joues: 0.6, rouge: 0, fl: 0, fr: 0, split: 0, rl: 0, rr: 0 } as const;
+const zero = { x: 0, y: 0, rot: 0, pli: 0, sx: 1, sy: 1, open: 0.6, mx: 0, my: 0, joues: 0.6, rouge: 0, vert: 0, fl: 0, fr: 0, split: 0, rl: 0, rr: 0 } as const;
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const pair = (a: [number, number] = [0, 0], b: [number, number] = [0, 0], k = 1): [number, number] => [mix(a[0], b[0], k), mix(a[1], b[1], k)];
 const trio = (a: Trio, b: Trio, k: number): Trio => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];

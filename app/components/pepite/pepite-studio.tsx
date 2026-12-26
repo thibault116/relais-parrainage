@@ -6,12 +6,20 @@ import { Bino } from "./pepite";
 import { BinoFete, BinoIdeeScene, BinoVide, type EmptyKind, type PartyKind } from "./bino-scenes";
 import { askBinoVisit } from "./bino-visit";
 import { pepiteKey } from "./companion";
+import { playBino, useBinoConfig } from "./bino-config";
+import { Paroles, Questions, Switch, useSave } from "./bino-reglages";
+import { momentIds, moments } from "@/lib/pepite/config";
 import "./studio.css";
-const moods: [ClipName, string][] = [["idle", "Au calme"], ["wave", "Coucou"], ["talk", "Il parle"], ["think", "Il cherche"], ["ask", "Il se demande"], ["wink", "D’accord"], ["point", "Par là"], ["cool", "Fier de lui"], ["gagne", "Vendu"], ["danse", "Il danse"], ["cherche", "Sans lunettes"], ["happy", "Bravo"], ["laugh", "Mort de rire"], ["love", "Il adore"], ["shock", "Surpris"], ["sad", "Triste"], ["angry", "Fâché"], ["sleep", "Il dort"], ["walk", "Il marche"], ["drag", "On le soulève"]];
-const vides: [EmptyKind, string][] = [["demandes", "Demandes"], ["demandes-parrain", "Demandes, côté parrain"], ["messages", "Messages"], ["notifications", "Notifications"]];
+const moods: [ClipName, string][] = [["idle", "Au calme"], ["wave", "Coucou"], ["talk", "Il parle"], ["think", "Il cherche"], ["ask", "Il se demande"], ["wink", "D’accord"], ["point", "Par là"], ["cool", "Fier de lui"], ["gagne", "Vendu"], ["danse", "Il danse"], ["cherche", "Sans lunettes"], ["happy", "Bravo"], ["laugh", "Mort de rire"], ["love", "Il adore"], ["shock", "Surpris"], ["sad", "Triste"], ["angry", "Fâché"], ["sleep", "Il dort"], ["walk", "Il marche"], ["drag", "On le soulève"], ["tournis", "La tête qui tourne"], ["malade", "Mal au ventre"], ["vomi", "Il vomit"]];
+const vides: [EmptyKind, string][] = [["contacts", "Demandes de contact"], ["messages", "Messages"], ["notifications", "Notifications"]];
 type Launch = PartyKind | "idee" | null;
+const tabs = [["reglages", "Réglages"], ["questions", "Questions"], ["paroles", "Paroles"], ["essais", "Essais"]] as const;
+type Tab = (typeof tabs)[number][0];
 export function BinoStudio() {
-  const [launch, setLaunch] = useState<Launch>(null), [vide, setVide] = useState<EmptyKind>("demandes");
+  const config = useBinoConfig(true), { save, error, busy } = useSave(), [tab, setTab] = useState<Tab>("reglages");
+  useEffect(() => { const read = () => { const h = location.hash.slice(1); if (tabs.some(([id]) => id === h)) setTab(h as Tab); }; read(); window.addEventListener("hashchange", read); return () => window.removeEventListener("hashchange", read); }, []);
+  const open = (id: Tab) => { setTab(id); history.replaceState(history.state, "", `#${id}`); };
+  const [launch, setLaunch] = useState<Launch>(null), [vide, setVide] = useState<EmptyKind>("messages");
   const close = () => setLaunch(null);
   const [mood, setMood] = useState<ClipName>("wave"), [off, setOff] = useState(false), [mentor, setMentor] = useState(false);
   useEffect(() => { try { setOff(!!JSON.parse(localStorage.getItem(pepiteKey) || "null")?.off); } catch {} }, []);
@@ -20,7 +28,26 @@ export function BinoStudio() {
     <>
       <section className="ps-intro">
         <h1>Bino</h1>
-        <p>Cinq scènes à lancer. Tu es le seul à les voir, et les essais ne changent rien à tes demandes ni à tes avis.</p>
+        <p>Tu es le seul à le voir pour l’instant. Ici, tu décides s’il est là, ce qu’il répond et ce qu’il raconte.</p>
+        <div className="at-switch" role="group" aria-label="Rubriques">{tabs.map(([id, label]) => <button type="button" key={id} aria-pressed={tab === id} onClick={() => open(id)}>{label}</button>)}</div>
+      </section>
+      {config === undefined && <p role="status">Je charge ses réglages…</p>}
+      {config === null && <p role="alert" className="ps-error">Impossible de charger ses réglages. Recharge la page.</p>}
+      {config && !config.on && tab !== "reglages" && <p className="ps-note">Bino est éteint pour tout le monde. Rallume-le dans Réglages pour l’entendre ici.</p>}
+      {config && !!off && config.on && tab !== "reglages" && <p className="ps-note">Bino est caché sur cet appareil. Montre-le dans Réglages pour l’entendre ici.</p>}
+      {config && tab === "reglages" && <section className="ps-block">
+        <Switch on={config.on} disabled={busy} label="Bino est allumé" help="Éteint, il disparaît partout et pour tout le monde : lui, ses bulles, la visite, les pages vides et la page introuvable." onChange={(value) => void save({ action: "switch", key: "on", value })} />
+        <Switch on={config.talk} disabled={busy || !config.on} label="Il parle tout seul" help="Ses petites bulles quand on le déplace, le secoue, ou qu’il ne se passe rien. Éteint, il répond seulement quand on lui écrit." onChange={(value) => void save({ action: "switch", key: "talk", value })} />
+        <Switch on={!off} disabled={!config.on} label="Visible sur cet appareil" help="Ne change que ton écran, ici." onChange={toggle} />
+        {error && <p role="alert" className="ps-error">{error}</p>}
+        <p className="at-note">Il ne se montre jamais sur l’accueil.</p>
+      </section>}
+      {config && tab === "questions" && <Questions config={config} />}
+      {config && tab === "paroles" && <Paroles config={config} />}
+      {tab === "essais" && <>
+      <section className="ps-block"><h2>Ses réactions</h2>
+        <p>Chaque bouton joue la vraie réaction, avec le Bino de ton écran. Tu peux aussi le secouer toi-même : garde le doigt ou la souris appuyé et fais des allers-retours rapides pendant quatre secondes.</p>
+        <div className="ps-moods" role="group" aria-label="Réactions à jouer">{momentIds.map((id) => <button type="button" key={id} disabled={!config?.on || off} onClick={() => playBino({ moment: id })}>{moments[id].label}</button>)}</div>
       </section>
       <ol className="ps-tests">
         <li>
@@ -47,30 +74,26 @@ export function BinoStudio() {
         </div>
       </section>
       <section className="ps-block">
-        <h2>Sur le site</h2>
-        <p>Il est visible sur toutes les pages, pour ton compte seulement. Clique dessus pour lui parler, glisse-le pour le déplacer, lance-le pour le faire rebondir. Lâché tout au bord de l’écran, il se range et ne laisse dépasser que la moitié.</p>
-        <button type="button" className="at-cta" aria-pressed={!off} onClick={toggle}>{off ? "Montrer Bino sur cet appareil" : "Cacher Bino sur cet appareil"}</button>
-      </section>
-      <section className="ps-block">
         <h2>Sa façon d’être</h2>
         <ul className="ps-rules">
           <li><b>Il tutoie et va droit au but.</b> Une réponse, un bouton, et c’est tout.</li>
           <li><b>Il n’invente pas.</b> S’il ne sait pas, il le dit et envoie vers l’équipe.</li>
           <li><b>Il ne promet jamais d’argent.</b> Aucun chiffre, aucun « deviens riche ».</li>
-          <li><b>Il ne dérange pas.</b> Pas de bulle qui s’ouvre toute seule, pas de publicité.</li>
+          <li><b>Il ne dérange pas.</b> De lui-même, il parle au plus une fois toutes les 40 secondes, jamais pendant que tu écris, et ne fait pas de publicité.</li>
           <li><b>Il ne demande jamais</b> un mot de passe, une carte ou un IBAN.</li>
         </ul>
       </section>
-      <section className="ps-block">
-        <h2>Ce qu’il sait dire</h2>
-        <p>Relis ses {entries.length} réponses. Une phrase ne te plaît pas ? Copie-la et dis-moi quoi mettre à la place.</p>
+      </>}
+      {tab === "questions" && <section className="ps-block">
+        <h2>Ce qu’il sait déjà</h2>
+        <p>Relis ses {entries.length} réponses. Pour en changer une, ajoute la même question avec ta réponse.</p>
         <div className="at-switch" role="group" aria-label="Version des réponses"><button type="button" aria-pressed={!mentor} onClick={() => setMentor(false)}>Pour un débutant</button><button type="button" aria-pressed={mentor} onClick={() => setMentor(true)}>Pour un parrain</button></div>
         <div className="ps-answers">
           {entries.map((e) => { const a = answer(e.id, mentor ? "mentor" : "beginner"); return (
             <details key={e.id}><summary>{e.q}</summary><p>{a.text}</p>{a.steps && <ol>{a.steps.map((s) => <li key={s}>{s}</li>)}</ol>}{a.links && <p className="at-note">Boutons : {a.links.map((l) => l.label).join(", ")}</p>}</details>
           ); })}
         </div>
-      </section>
+      </section>}
     </>
   );
 }

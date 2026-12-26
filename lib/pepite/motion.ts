@@ -13,6 +13,17 @@ const main = (a: Trio, b: Trio, k: number): Trio => [a[0] + (b[0] - a[0]) * k, a
 const haut = (k: number): Pick<Pose, "al" | "ar"> => ({ al: main(REPOS_G, [14, 330, 40], k), ar: main(REPOS_D, [586, 330, 40], k) });
 const pieces = (t: number) => [[-1, 0], [1, 0.3], [-1, 0.55], [1, 0.8]].map(([s, d]) => { const k = (t + d) % 1; return piece(300 + s * (70 + k * 190), 128 - sin(Math.PI * k) * 150 + k * 110, 40 * min(1, sin(Math.PI * k) * 2.2) + 0.5, cos(TAU * k * 2), s * k * 40); }).join("");
 
+const SPIRALE = (() => { let d = "M0 0"; for (let i = 1; i <= 44; i++) { const a = i * 0.42, r = i * 1.42; d += `L${n(cos(a) * r)} ${n(sin(a) * r)}`; } return d; })();
+/** Le jet : il sort de la bouche, tombe devant lui et fait une flaque. */
+const jet = (t: number, k: number, flaque: number) => {
+  const w = (y: number, p: number) => 30 + y * 0.09 + sin(TAU * (t * 5 + p)) * 5, bas = 452 + 132 * k;
+  const f = flaque > 0.02 ? `<path d="M${n(300 - 178 * flaque)} 586C${n(300 - 170 * flaque)} 562 ${n(300 - 70 * flaque)} 566 300 562C${n(300 + 90 * flaque)} 556 ${n(300 + 196 * flaque)} 566 ${n(300 + 186 * flaque)} 588C${n(300 + 150 * flaque)} 610 ${n(300 - 140 * flaque)} 612 ${n(300 - 178 * flaque)} 586Z" fill="#a9dc3a" stroke="${INK}" stroke-width="10" stroke-linejoin="round"/>${E(300 - 88 * flaque, 584, 34 * flaque, 6, "#e4ff9a")}${piece(300 + 96 * flaque, 582, 19 * flaque, 1, 14)}` : "";
+  if (k < 0.02) return f;
+  const g = (y: number, p: number) => n(296 - w(y, p)), d = (y: number, p: number) => n(296 + w(y, p));
+  return f + `<path d="M${g(0, 0)} 446C${g(40, 0.2)} ${n(446 + (bas - 446) * 0.4)} ${g(90, 0.5)} ${n(446 + (bas - 446) * 0.7)} ${g(130, 0.7)} ${n(bas)}Q296 ${n(bas + 20)} ${d(130, 0.1)} ${n(bas)}C${d(90, 0.6)} ${n(446 + (bas - 446) * 0.7)} ${d(40, 0.9)} ${n(446 + (bas - 446) * 0.4)} ${d(0, 0.3)} 446Q296 434 ${g(0, 0)} 446Z" fill="#a9dc3a" stroke="${INK}" stroke-width="10" stroke-linejoin="round"/>` +
+    [0, 0.35, 0.7].map((p, i) => { const q = (t * 4 + p) % 1, y = 458 + q * (bas - 462); return i === 1 ? piece(304, y, 15, 1, q * 90) : L(`M${280 + i * 14} ${n(y)}v14`, 9, "#e4ff9a"); }).join("");
+};
+
 export type Clip = { ms: number; f: (t: number) => Pose };
 export const clips = {
   idle: { ms: 5200, f: (t) => { const l = hold(t, 0.46, 0.72), b = S(t, 2); return { sy: 1 + b * 0.014, sx: 1 - b * 0.007, lun: [0, -b * 2, l * 2], look: [l * 0.7, -l * 0.35], blink: blink(t, 0.2, 0.44, 0.9), al: [38, 512 - b * 4, 30], ar: [562, 512 - b * 4, 30] }; } },
@@ -37,6 +48,10 @@ export const clips = {
   danse: { ms: 830, f: (t) => { const s = S(t), h = abs(cos(TAU * t)); return { pli: s * 9, y: -12 * h, fl: max(0, s) * 46, fr: max(0, -s) * 46, al: [18 + s * 10, 400 + s * 90, 40], ar: [582 + s * 10, 400 - s * 90, 40], yeux: "joie", bouche: "grand", open: 0.5, lun: [s * 5, 0, s * 3] }; } },
   // Sans ses lunettes, il tâtonne.
   cherche: { ms: 3000, f: (t) => { const s = S(t), k = abs(S(t, 3)); return { nu: true, yeux: "plisse", bouche: "tremble", open: 0.4, pli: s * 5, x: s * 16, al: [8 + s * 22, 420 + k * 50, 40], ar: [592 + s * 22, 470 - k * 50, 40], fl: max(0, s) * 18, fr: max(0, -s) * 18 }; } },
+  // On l'a trop secoué : la tête qui tourne, puis le ventre, puis…
+  tournis: { ms: 1500, f: (t) => ({ rot: 6 * S(t), pli: 4 * S(t, 1, 0.25), lun: [S(t) * 6, 0, S(t, 1, 0.2) * 5], yeux: "aucun", fond: "#fff", bouche: "tremble", open: 0.5 + 0.4 * S(t, 2), verre: (x, y, i) => T(x, y, t * 360 * (i ? -1 : 1), 1, L(SPIRALE, 12)), al: [16, 440 + S(t, 2) * 26, 40], ar: [584, 440 - S(t, 2) * 26, 40] }) },
+  malade: { ms: 1700, f: (t) => { const g = max(0, S(t)) ** 3; return { vert: 0.4 + 0.08 * S(t), x: S(t, 7) * 2, sx: 1.02 + g * 0.05, sy: 0.97 - g * 0.03, rot: S(t) * 2, yeux: "triste", bouche: g > 0.35 ? "o" : "tremble", open: g > 0.35 ? 0.25 : 0.5 + 0.5 * S(t, 4), joues: 0, lun: [0, 5, 0], al: [206, 500 + S(t, 2) * 5, -20], brasDevant: true, sur: goutte(520, 150 + ((t * 1.5) % 1) * 70, 1.3 * sin(Math.PI * ((t * 1.5) % 1)) + 0.02) }; } },
+  vomi: { ms: 3000, f: (t) => { const p = ease(seg(t, 0, 0.18)) * (1 - ease(seg(t, 0.18, 0.23))), k = ease(seg(t, 0.19, 0.27)) * (1 - ease(seg(t, 0.68, 0.76))), f = ease(seg(t, 0.26, 0.5)) * (1 - ease(seg(t, 0.92, 1))); return { vert: 0.45 * (1 - ease(seg(t, 0.55, 0.85))), x: S(t, 22) * (2 * p + 4 * k), y: 4 * k, sx: 1 + p * 0.1 + k * 0.02, sy: 1 + p * 0.03 - k * 0.07, rot: -5 * p, lun: [0, 8 * k - 6 * p, 0], yeux: p > 0.4 ? "grand" : t < 0.78 ? "serre" : "ferme", bouche: k > 0.12 ? "grand" : t < 0.3 ? "plat" : "tremble", open: k > 0.12 ? 0.5 + 0.5 * k : 0.4, joues: 0.2, al: main(REPOS_G, [20, 420, 40], max(p, k)), ar: main(REPOS_D, [580, 420, 40], max(p, k)), apres: jet(t, k, f) }; } },
 } satisfies Record<string, Clip>;
 export type ClipName = keyof typeof clips;
 export const clip = (name: ClipName, ms: number): Pose => { const c: Clip = clips[name]; return c.f((ms % c.ms) / c.ms); };

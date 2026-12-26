@@ -22,3 +22,54 @@
 .ps-go { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .ps-go > * { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border: 0; border-radius: 12px; background: #883af5; color: #fff; font: 700 16px "DM Sans", sans-serif; text-decoration: none; cursor: pointer; }
 @media (max-width: 860px) { .ps-tests > li { grid-template-columns: 1fr; } }
+
+/* réglages */
+.ps-intro .at-switch { margin-bottom: 0; }
+.ps-intro + .ps-block, .ps-note + .ps-block { margin-top: 40px; }
+.ps-block h3 { margin-top: 44px; }
+.ps-wide { max-width: none; }
+.ps-switch { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 22px 0; border-top: 1px solid #2a2230; }
+.ps-switch b { font: 700 19px Manrope, sans-serif; color: #fff; }
+.ps-switch p { max-width: 540px; margin: 4px 0 0; font-size: 15px; }
+.ps-switch button { flex: none; position: relative; width: 64px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.ps-switch button::before { content: ""; position: absolute; inset: 5px 0; border-radius: 17px; background: #43364f; transition: background .2s; }
+.ps-switch button i { position: absolute; top: 9px; left: 4px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: translate .2s; }
+.ps-switch [aria-checked="true"]::before { background: #883af5; }
+.ps-switch [aria-checked="true"] i { translate: 30px 0; }
+.at .ps-block button:disabled { opacity: .45; cursor: default; }
+.ps-form { display: grid; gap: 18px; margin-top: 24px; }
+.at .ps-form label { display: grid; gap: 7px; margin: 0; color: #fff; font: 650 15px "DM Sans", sans-serif; }
+.ps-form label small { font-weight: 500; color: #a79fb0; }
+.ps-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: end; }
+.at .ps-form .ps-check { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.ps-check input { width: 24px; height: 24px; margin: 0; accent-color: #883af5; }
+.ps-form .ps-go { margin-top: 0; }
+.ps-go .ps-plain { background: #2a2230; }
+.at .ps-error { margin: 12px 0 0; color: #ff9db3; font-weight: 650; }
+.at .ps-note { margin: 28px 0 0; padding: 14px 18px; border-radius: 14px; background: #2f2408; color: #ffe08a; font-weight: 600; }
+.ps-rows { margin: 24px 0 0; padding: 0; list-style: none; }
+.ps-rows li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #2a2230; }
+.ps-rows li > div { min-width: 0; overflow-wrap: anywhere; }
+.ps-rows b { display: block; color: #fff; font-weight: 650; line-height: 1.4; }
+.ps-rows p { margin: 3px 0 0; font-size: 15px; white-space: pre-line; }
+.ps-rows small { display: block; margin-top: 2px; font-size: 14px; color: #a79fb0; }
+.ps-rows [data-off] b { opacity: .5; text-decoration: line-through; }
+.ps-rows span { flex: none; display: flex; }
+.ps-rows span button { display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: #cfc6d8; cursor: pointer; }
+.ps-rows span .ps-sure { padding: 0 14px; background: #b4234a; color: #fff; font: 700 15px "DM Sans", sans-serif; }
+@media (hover: hover) { .ps-rows span button:not(:disabled):hover { background: #21182a; color: #fff; } .ps-rows span .ps-sure:not(:disabled):hover { background: #cb2f59; } }
+.ps-probe { display: block; margin-top: 14px; }
+.ps-reply { margin-top: 14px; padding: 16px 18px; border-radius: 16px; background: #1b0f2a; }
+.ps-reply small { color: #ffd257; font-size: 14px; font-weight: 700; }
+.ps-reply p { margin: 4px 0 0; color: #fff; }
+.ps-say { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 32px 56px; align-items: start; margin-top: 28px; }
+.ps-say > .ps-moods { margin: 0; }
+.ps-lines header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ps-lines header h3 { margin: 0; font-size: 26px; }
+.ps-lines header p { margin: 6px 0 0; }
+.ps-face { flex: none; width: 120px; }
+.ps-lines .at-cta { margin-top: 12px; }
+.ps-add { display: flex; gap: 10px; margin-top: 18px; }
+.ps-add label { flex: 1; margin: 0; }
+.ps-add .at-cta { margin: 0; }
+@media (max-width: 860px) { .ps-say { grid-template-columns: 1fr; } .ps-pair { grid-template-columns: 1fr; } .ps-face { width: 92px; } }

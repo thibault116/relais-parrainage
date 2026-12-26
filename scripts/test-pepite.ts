@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { ask, answer, entries, match, question, starters } from "../lib/pepite/brain";
+import { ask, answer, entries, learn, match, question, starters } from "../lib/pepite/brain";
+import { LINE_MAX, defaultConfig, momentIds, moments, pick } from "../lib/pepite/config";
+import { binoAction, binoSchema } from "../lib/pepite/schema";
 import { clips } from "../lib/pepite/motion";
 import { binoMarkup } from "../lib/pepite/rig";
 const says: [string, string][] = [
@@ -37,4 +39,15 @@ for (const e of entries) {
 for (const s of ["home", "credits", "payouts", "marketplace", "services", "requests", "guides", "messages", "settings", "edit", "profile", "inconnu"]) for (const r of ["beginner", "mentor"] as const) for (const id of starters(s, r, true)) assert.ok(question(id));
 for (const id of starters("", "beginner", false)) assert.ok(question(id));
 for (const [name, c] of Object.entries(clips)) for (let i = 0; i <= 40; i++) { const m = binoMarkup(c.f(i / 40)); assert.ok(!/NaN|undefined|Infinity/.test(m), `${name} ${i}`); }
+// Les questions et répliques ajoutées par le compte principal.
+learn([{ id: "perso-1", q: "Vous livrez en Belgique ?", keys: ["envoi belgique"], text: "Oui, ça marche.", link: { label: "Guides", href: "/guides" }, first: true }, { id: "perso-2", q: "Comment acheter des crédits ?", keys: [], text: "Ma réponse à moi." }]);
+assert.equal(ask("vous livrez en belgique").id, "perso-1"); assert.equal(ask("envoi en Belgique svp").id, "perso-1"); assert.equal(ask("Comment acheter des crédits ?").id, "perso-2");
+assert.equal(starters("home", "beginner", true)[0], "perso-1"); assert.equal(starters("home", "beginner", true).length, 4);
+const still = says.filter(([q, id]) => ask(q).id !== id && ask(q).id !== "perso-2").length; assert.ok(still <= 2, `${still} questions d’origine perdues`);
+learn([]); assert.equal(ask("comment acheter des crédits ?").id, "acheter-credits");
+for (const m of momentIds) { assert.ok(moments[m].mood in clips); assert.ok(moments[m].lines.length >= 3); for (const l of moments[m].lines) assert.ok(l.length <= LINE_MAX, l); let last = ""; for (let i = 0; i < 40; i++) { const l = pick(m, defaultConfig, last); assert.ok(l && l !== last); last = l; } }
+assert.equal(pick("bord", { ...defaultConfig, muted: moments.bord.lines }), ""); assert.equal(pick("bord", { ...defaultConfig, muted: moments.bord.lines, lines: { bord: ["À moi"] } }), "À moi");
+assert.ok(binoSchema.safeParse(defaultConfig).success);
+const save = (href: string) => binoAction.safeParse({ action: "answer-save", answer: { id: "", q: "Question", keys: [], text: "Réponse", link: { label: "Voir", href } } }).success;
+for (const h of ["/guides", "https://exemple.fr/a"]) assert.ok(save(h), h); for (const h of ["javascript:alert(1)", "//mal.fr", "/\\mal.fr", "http://exemple.fr", "https://a:b@mal.fr", "guides"]) assert.ok(!save(h), h);
 console.log(`bino : ${says.length} questions comprises, ${entries.length} réponses, ${Object.keys(clips).length} animations`);

@@ -14,7 +14,6 @@ import {
   Sparkles,
   Wallet,
 } from "lucide-react";
-import { BinoEmpty } from "../pepite/bino-gate";
 import { CreditCoin } from "../credit-coin";
 import "./refonte.css";
 
@@ -215,12 +214,12 @@ export function RefonteHome({
               ))}
             </div>
           ) : (
-            <BinoEmpty kind={mentor ? "demandes-parrain" : "demandes"}><div className="rf-empty">
+            <div className="rf-empty">
               <span className="rf-empty-ic"><Inbox /></span>
               <strong>Aucune demande en attente</strong>
               <p>Les demandes sans réponse apparaissent ici.</p>
               {!mentor && <button className="rf-btn primary" onClick={onExplore}>Voir les prestations</button>}
-            </div></BinoEmpty>
+            </div>
           )}
         </section>
       </div>

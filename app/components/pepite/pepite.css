@@ -70,3 +70,12 @@ html[data-mentora-demo] .pep { display: none; }
 .pep-test { display: inline-flex; align-items: center; min-height: 44px; margin-top: 10px; color: var(--pep-soft); font-size: 14px; text-underline-offset: 3px; }
 /* Un seul Bino à la fois : le compagnon s'efface pendant la visite, une fête ou la page perdue. */
 body:has(.premium-tour, .bp, .bf[open]) .pep { visibility: hidden; }
+
+/* Sa petite bulle, quand il parle sans ouvrir la discussion. Elle ne bloque jamais un clic. */
+.pep-bulle { position: fixed; z-index: 141; top: 0; left: 0; width: max-content; max-width: min(230px, calc(100vw - 16px)); pointer-events: none; will-change: transform; }
+.pep-bulle p { position: relative; margin: 0; padding: 10px 15px; border: 2.5px solid #2a0a5c; border-radius: 18px; background: #fff; color: #24132f; font: 700 15px/1.35 "DM Sans", sans-serif; text-align: center; text-wrap: balance; overflow-wrap: anywhere; transform-origin: var(--tail) 100%; animation: pep-pop .24s cubic-bezier(.2, .9, .3, 1.35); }
+.pep-bulle p::after { content: ""; position: absolute; left: var(--tail); bottom: -8.5px; width: 12px; height: 12px; margin-left: -9px; border: solid #2a0a5c; border-width: 0 2.5px 2.5px 0; border-radius: 0 0 3px; background: #fff; transform: rotate(45deg); }
+.pep-bulle[data-below] p { transform-origin: var(--tail) 0; }
+.pep-bulle[data-below] p::after { top: -8.5px; bottom: auto; border-width: 2.5px 0 0 2.5px; border-radius: 3px 0 0; }
+@keyframes pep-pop { from { opacity: 0; transform: scale(.6); } }
+@media (max-width: 900px) { body:has(.mobile-dm.open, .service-chat, .mobile-conversation-open) .pep-bulle { display: none; } }

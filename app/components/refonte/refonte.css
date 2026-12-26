@@ -108,7 +108,7 @@ button.rf-hero:active { transform: scale(.99); }
 
 /* Espace administrateur : toutes les rubriques en tuiles, comme le menu actuel. */
 .rf-admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.rf-admin-grid button { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 14px; min-height: 104px; padding: 16px; border-radius: 18px; background: var(--premium-panel); border: 1px solid var(--premium-line); color: inherit; text-align: left; font-size: .95rem; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
-.rf-admin-grid button > svg { color: var(--premium-accent); flex: none; }
-.rf-admin-grid button:hover { border-color: color-mix(in srgb, var(--premium-accent) 45%, var(--premium-line)); }
+.rf-admin-grid :is(button, a) { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 14px; min-height: 104px; padding: 16px; border-radius: 18px; background: var(--premium-panel); border: 1px solid var(--premium-line); color: inherit; text-align: left; font-size: .95rem; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
+.rf-admin-grid :is(button, a) > svg { color: var(--premium-accent); flex: none; }
+.rf-admin-grid :is(button, a):hover { border-color: color-mix(in srgb, var(--premium-accent) 45%, var(--premium-line)); }
 @media (min-width: 901px) { .rf-admin-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

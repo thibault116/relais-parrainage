@@ -4,6 +4,7 @@
 // Pour brancher une IA plus tard : remplacer ask() par un appel serveur qui renvoie la même forme (Reply).
 import { discordInviteUrl } from "../discord-invite";
 import type { ClipName } from "./motion";
+import type { Custom } from "./config";
 export type Role = "beginner" | "mentor";
 export type Link = { label: string; href: string };
 export type Reply = { id: string; text: string; steps?: string[]; links?: Link[]; next?: string[]; mood?: ClipName; live?: "balance" };
@@ -67,7 +68,10 @@ export const entries: Entry[] = [
   { id: "rire", q: "Mdr", keys: ["mdr", "lol", "ptdr", "haha", "xd", "hahaha"], mood: "laugh", text: "Content de te faire rire. On s’y remet ?" },
   { id: "insulte", q: "Tu es nul", keys: ["nul", "t es nul", "debile", "idiot", "con", "connard", "ta gueule", "tg", "naze", "inutile", "sert a rien"], mood: "sad", text: "Aïe. Je fais de mon mieux, mais je ne connais pas tout. Explique-moi autrement, ou parle à l’équipe : une vraie personne te répondra.", links: [discord], next: ["humain"] },
 ];
-const byId = new Map(entries.map((e) => [e.id, e]));
+let all: Entry[] = entries, byId = new Map(all.map((e) => [e.id, e]));
+/** Les questions ajoutées par le compte principal : phrase exacte → réponse. */
+const exact = new Map<string, string>();
+let pinned: string[] = [];
 /** Espaces insécables : un « ou un ? ne reste jamais seul sur une ligne. */
 const fr = (s: string) => s.replace(/« /g, "«\u00a0").replace(/ ([»?!:;€])/g, "\u00a0$1");
 export const question = (id: string) => fr(byId.get(id)?.q ?? "");
@@ -99,13 +103,22 @@ function near(a: string, b: string) {
   return d <= 1 ? 0.85 : d === 2 && min >= 8 ? 0.7 : 0;
 }
 type Key = { id: string; tokens: string[]; all: string[] };
-const index: Key[] = entries.flatMap((e) => [...e.keys, e.q].map((k) => { const all = words(k), kept = all.filter((w) => !stop.has(w)); return { id: e.id, all, tokens: kept.length ? kept : all }; }));
-const seen = new Map<string, Set<string>>();
-for (const k of index) for (const w of k.tokens) { const s = stem(w); if (!seen.has(s)) seen.set(s, new Set()); seen.get(s)!.add(k.id); }
-const weight = (w: string) => 1 + Math.log(entries.length / (seen.get(stem(w))?.size ?? 1));
+const build = (): Key[] => all.flatMap((e) => [...e.keys, e.q].map((k) => { const all = words(k), kept = all.filter((w) => !stop.has(w)); return { id: e.id, all, tokens: kept.length ? kept : all }; }));
+const count = (keys: Key[]) => { const m = new Map<string, Set<string>>(); for (const k of keys) for (const w of k.tokens) { const s = stem(w); if (!m.has(s)) m.set(s, new Set()); m.get(s)!.add(k.id); } return m; };
+let index = build(), seen = count(index);
+/** Apprend les questions du compte principal. À question égale, sa réponse passe avant celle d'origine. */
+export function learn(customs: Custom[]) {
+  all = [...entries, ...customs.map((c): Entry => ({ id: c.id, q: c.q, keys: c.keys, text: c.text, links: c.link ? [c.link] : undefined }))];
+  byId = new Map(all.map((e) => [e.id, e]));
+  exact.clear();
+  for (const c of [...customs].reverse()) for (const k of [c.q, ...c.keys]) if (normalize(k)) exact.set(normalize(k), c.id);
+  pinned = customs.filter((c) => c.first).map((c) => c.id);
+  index = build(); seen = count(index);
+}
+const weight = (w: string) => 1 + Math.log(all.length / (seen.get(stem(w))?.size ?? 1));
 /** Les sujets qui correspondent à la phrase, du plus au moins probable. */
 export function match(input: string): { id: string; score: number }[] {
-  const all = words(input), said = all.filter((w) => !stop.has(w)), pool = said.length ? said : all;
+  const spoken = words(input), said = spoken.filter((w) => !stop.has(w)), pool = said.length ? said : spoken;
   if (!pool.length) return [];
   const total = pool.reduce((sum, w) => sum + (seen.has(stem(w)) ? weight(w) : 2.6), 0);
   const best = new Map<string, number>();
@@ -113,7 +126,7 @@ export function match(input: string): { id: string; score: number }[] {
     let hit = 0, need = 0;
     for (const t of k.tokens) { const w = weight(t); need += w; hit += w * Math.max(0, ...pool.map((p) => near(p, t))); }
     if (!hit) continue;
-    const phrase = ` ${all.join(" ")} `.includes(` ${k.all.join(" ")} `) ? 1.25 : 1;
+    const phrase = ` ${spoken.join(" ")} `.includes(` ${k.all.join(" ")} `) ? 1.25 : 1;
     // Il faut couvrir la clé, et aussi une bonne part de ce qui a été dit.
     const score = (hit / need) ** 1.5 * (0.38 + 0.62 * Math.min(1, hit / total)) * phrase * (1 + 0.12 * Math.min(3, k.tokens.length - 1));
     if (score > (best.get(k.id) ?? 0)) best.set(k.id, score);
@@ -129,6 +142,8 @@ export function answer(id: string, role: Role = "beginner"): Reply {
   return clean({ id: rest.id, next: rest.next, mood: rest.mood, ...mentor, text: mentor.text ?? rest.text });
 }
 export function ask(input: string, role: Role = "beginner"): Reply {
+  const mine = exact.get(normalize(input));
+  if (mine) return answer(mine, role);
   const found = match(input), [first, second] = found;
   if (!first || first.score < 0.42)
     return { id: "inconnu", mood: "ask", text: "Je n’ai pas la réponse à ça, et je préfère te le dire plutôt que d’inventer. Essaie avec d’autres mots, ou pose ta question à l’équipe sur le Discord.", links: [discord], next: first && first.score > 0.25 ? found.slice(0, 3).map((f) => f.id) : ["reserver", "acheter-credits", "humain"] };
@@ -137,7 +152,8 @@ export function ask(input: string, role: Role = "beginner"): Reply {
   return answer(first.id, role);
 }
 /** Premières questions proposées, selon la page où se trouve le membre. */
-export function starters(screen: string, role: Role, signedIn: boolean): string[] {
+export const starters = (screen: string, role: Role, signedIn: boolean): string[] => [...pinned, ...usual(screen, role, signedIn)].slice(0, 4);
+function usual(screen: string, role: Role, signedIn: boolean): string[] {
   if (!signedIn) return ["mentora", "gratuit", "trouver-parrain", "devenir-parrain"];
   const here: Record<string, string[]> = {
     credits: ["credits", "acheter-credits", "annuler", "credits-pas-recus"],

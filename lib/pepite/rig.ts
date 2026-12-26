@@ -7,7 +7,7 @@ export type Pose = {
   x?: number; y?: number; rot?: number; pli?: number; sx?: number; sy?: number;
   /** Lunettes seules : décalage et rotation. */
   lun?: Trio; yeux?: Yeux; look?: [number, number]; /** Œil droit seul, quand les moitiés se séparent. */ lookD?: [number, number]; blink?: number;
-  bouche?: Bouche; open?: number; mx?: number; my?: number; joues?: number; rouge?: number;
+  bouche?: Bouche; open?: number; mx?: number; my?: number; joues?: number; rouge?: number; /** Teint malade. */ vert?: number;
   /** Mains : x, y, courbure du bras. */
   al?: Trio; ar?: Trio; brasDevant?: boolean; fl?: number; fr?: number;
   /** Les deux moitiés qui se séparent : écart, rotation de chacune, une bouche chacune. */
@@ -88,7 +88,8 @@ function bras(cote: number, h: Trio, c: string, devant = false) {
 }
 function bino(o: Pose) {
   const sp = o.split ?? 0, g = o.lun ?? [0, 0, 0], y = o.yeux ?? "open", bl = o.joues ?? 0.6, F = (v: number, l: number) => n(v - l);
-  const rouge = o.rouge ? `<rect y="0" width="600" height="620" fill="#ff1f55" opacity="${n(o.rouge * 100) / 100}"/>` : "";
+  const teinte = o.rouge ? ["#ff1f55", o.rouge] as const : o.vert ? ["#86ea1c", o.vert] as const : null;
+  const rouge = teinte ? `<rect y="0" width="600" height="620" fill="${teinte[0]}" opacity="${n(teinte[1] * 100) / 100}"/>` : "";
   const f = o.fl ?? 0, d = o.fr ?? 0, bord = "C326 494 348 498 366 489C400 472 402 434 377 408C355 385 326 374 300 350Z";
   const cg = `M300 350C298 306 268 260 204 260C132 260 94 312 78 388L60 ${F(508, f)}C56 ${F(546, f)} 78 ${F(566, f)} 112 ${F(566, f)}H188C218 ${F(566, f)} 236 ${F(552, f)} 242 ${F(530, f * 0.8)}C250 ${F(506, f * 0.3)} 268 494 300 494` + bord;
   const cd = `M300 350C302 306 332 260 396 260C468 260 506 312 522 388L540 ${F(508, d)}C544 ${F(546, d)} 522 ${F(566, d)} 488 ${F(566, d)}H412C382 ${F(566, d)} 364 ${F(552, d)} 358 ${F(530, d * 0.8)}C350 ${F(506, d * 0.3)} 332 494 300 494` + bord;
@@ -97,7 +98,7 @@ function bino(o: Pose) {
   const joue = (x: number, yy = 444) => E(x, yy, 21, 13, "#ff6fc4", `opacity="${bl}"`);
   const gauche = S(cg, "url(#bc)", `<path d="M30 600L226 420C240 460 246 500 242 600H30Z" fill="#7a26f0" opacity=".3"/><path d="M212 432C218 380 250 344 292 340L440 440V520H240Z" fill="#9a4dff" opacity=".26"/>` + rouge + L("M94 392C106 334 132 296 176 280", 17, "#fff", 'opacity=".95"') + L(`M88 ${488 - f}V${518 - f}`, 11, "#fff", 'opacity=".7"')) + joue(130);
   const droite = S(sp > 1 ? cs : cd, "url(#bf)", `<path d="M300 350C312 326 330 316 350 320C392 330 414 384 410 452L394 446Z" fill="#1d0478" opacity=".6"/><path d="M400 452C440 396 510 420 560 490V600H330L346 484Z" fill="#2404a6" opacity=".42"/>` + rouge + L("M462 286C492 308 506 346 514 390", 15, "#ffd9ff", 'opacity=".8"')) + joue(470, sp > 1 ? 430 : 444);
-  const globe = (i: number) => boule(VX[i], VY, 84, i ? "url(#of)" : "url(#oc)") + (o.rouge ? `<circle cx="${VX[i]}" cy="${VY}" r="80" fill="#ff1f55" opacity="${n(o.rouge * 70) / 100}"/>` : "");
+  const globe = (i: number) => boule(VX[i], VY, 84, i ? "url(#of)" : "url(#oc)") + (teinte ? `<circle cx="${VX[i]}" cy="${VY}" r="80" fill="${teinte[0]}" opacity="${n(teinte[1] * 70) / 100}"/>` : "");
   const cadre = (i: number, w: number, c: string) => `<circle cx="${VX[i]}" cy="${VY}" r="88" fill="none" stroke="${c}" stroke-width="${w}"/>`;
   const pd = "M271 141Q300 121 329 141", pont = sp < 3 && !o.nu ? L(pd, 31) + L(pd, 15, OR) : "";
   const pose = (c: string) => T(300 + g[0], VY + g[1], g[2], 1, `<g transform="translate(-300 ${-VY})">${c}</g>`);

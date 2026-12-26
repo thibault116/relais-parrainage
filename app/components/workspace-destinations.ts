@@ -1,5 +1,5 @@
 import {
-  Bell, BookOpen, Bookmark, CheckCircle2, CircleHelp, Flag, Home, Inbox,
+  Bell, BookOpen, Bookmark, CheckCircle2, CircleHelp, Flag, FlaskConical, Glasses, Home, Inbox,
   Layers, Menu, MessageCircle, NotebookPen, Plus, Rocket, Search, Settings,
   Shield, Target, TrendingUp, UserRound, Users, type LucideIcon,
 } from "lucide-react";
@@ -70,6 +70,10 @@ export function workspaceGroups(mentor: boolean, moderator: boolean, owner: bool
       ["promotions", "Codes promo & Affiliations", Users],
     );
     groups.push({ title: "Administration", items: tabs.map(([adminTab, label, icon]) => ({ label, icon, screen: "admin", adminTab })) });
+    if (owner) groups[groups.length - 1].items.push(
+      { label: "Atelier", icon: FlaskConical, screen: "atelier", href: "/atelier", keywords: "essais vérifier sécurité mesure" },
+      { label: "Bino", icon: Glasses, screen: "bino", href: "/atelier/bino", keywords: "mascotte questions réponses répliques" },
+    );
   }
   groups.push({
     title: "Aide et à propos",
