@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { automaticProductionCheck } from "@/lib/changelog/service";
 import { ownerPreviewUserId } from "@/lib/owner-preview";
 import { LabRuntime } from "./components/lab/lab-runtime";
+import { PepiteGate } from "./components/pepite/pepite-gate";
 import { OwnerPreviewProvider } from "./components/owner-preview";
 import { CookieBanner } from "./components/cookie-preferences";
 import { cookieChoiceKey, preferenceKeys } from "@/lib/cookie-preferences";
@@ -151,6 +152,7 @@ export default async function Layout({
                     {member}
                     <Ux2Runtime />
                     <LabRuntime />
+                    <PepiteGate />
               <SuggestionWidget />
                   </BetaProvider>
                 </PlatformProvider>

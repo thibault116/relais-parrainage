@@ -1,0 +1,16 @@
+.ps-top { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 48px; align-items: center; }
+.ps-stage { display: grid; place-items: center; aspect-ratio: 1; border-radius: 28px; background: #1b0f2a; }
+.ps-stage svg { width: 62%; }
+.ps-top h1 { margin-bottom: 14px; }
+.ps-moods { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.ps-moods button { min-height: 44px; padding: 0 14px; border: 1px solid #43364f; border-radius: 12px; background: none; color: #e6dff0; font: 600 15px "DM Sans", sans-serif; }
+.ps-moods [aria-pressed="true"] { border-color: #ffd257; background: #ffd257; color: #2a0a5c; }
+.ps-block { max-width: 720px; margin-top: 64px; }
+.ps-block .at-cta { margin-top: 14px; }
+.ps-rules { display: grid; gap: 14px; margin: 20px 0 0; padding: 0; list-style: none; line-height: 1.55; color: #cfc6d8; }
+.ps-rules b { color: #fff; }
+.ps-answers details { border-top: 1px solid #2a2230; }
+.ps-answers summary { min-height: 48px; padding: 12px 0; box-sizing: border-box; color: #fff; font-weight: 650; line-height: 1.5; cursor: pointer; }
+.ps-answers details > :is(p, ol) { margin: 0 0 14px; }
+.ps-answers ol { padding-left: 22px; line-height: 1.6; color: #cfc6d8; }
+@media (max-width: 860px) { .ps-top { grid-template-columns: 1fr; gap: 28px; } .ps-stage { aspect-ratio: 4 / 3; } .ps-stage svg { width: auto; height: 74%; } }
