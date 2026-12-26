@@ -6,9 +6,7 @@ import { deleteSuggestions } from "./suggestions";
 import { deleteProfilePhoto } from "./profile-photo";
 import { deleteUserProofs } from "./proof-storage";
 import { betterAuth } from "better-auth";
-import { emailOTP } from "better-auth/plugins/email-otp";
-import { LOGIN_CODE_MINUTES, sendLoginCode } from "./login-code";
-import { discordMember, discordRedirect, socialLogins } from "./social-login";
+import { APPLE_ORIGIN, appleSecret, discordMember, discordRedirect, socialLogins } from "./social-login";
 import { nextCookies } from "better-auth/next-js";
 import { database, query } from "./db";
 function createAuth() {
@@ -21,7 +19,7 @@ function createAuth() {
       process.env.BETTER_AUTH_SECRET ||
       "local-development-only-relais-keep-out-of-production",
     baseURL: process.env.VERCEL_ENV === "production" ? SITE_ORIGIN : process.env.BETTER_AUTH_URL || "http://localhost:3000",
-    trustedOrigins: [SITE_ORIGIN, ...LEGACY_SITE_ORIGINS],
+    trustedOrigins: [SITE_ORIGIN, ...LEGACY_SITE_ORIGINS, ...(social.apple ? [APPLE_ORIGIN] : [])],
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 12,
@@ -30,8 +28,8 @@ function createAuth() {
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: sendPasswordReset,
     },
-    // Les jetons Discord ou Google ne sont jamais gardés en clair.
-    account: { encryptOAuthTokens: true },
+    // Les jetons ne sont jamais gardés en clair. Relier depuis Paramètres accepte un autre e-mail : Apple peut masquer le vrai.
+    account: { encryptOAuthTokens: true, accountLinking: { allowDifferentEmails: true } },
     socialProviders: {
       ...(social.discord ? { discord: {
         clientId: process.env.DISCORD_TICKET_APPLICATION_ID!,
@@ -44,6 +42,10 @@ function createAuth() {
         clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
         prompt: "select_account" as const,
         mapProfileToUser: () => ({ image: undefined }),
+      } } : {}),
+      ...(social.apple ? { apple: {
+        clientId: process.env.APPLE_CLIENT_ID!,
+        clientSecret: appleSecret(),
       } } : {}),
     },
     rateLimit: {
@@ -119,17 +121,7 @@ function createAuth() {
         },
       },
     },
-    plugins: [
-      emailOTP({
-        otpLength: 6,
-        expiresIn: LOGIN_CODE_MINUTES * 60,
-        allowedAttempts: 5,
-        storeOTP: "hashed",
-        rateLimit: { window: 60, max: 5 },
-        sendVerificationOTP: sendLoginCode,
-      }),
-      nextCookies(),
-    ],
+    plugins: [nextCookies()],
   });
 }
 let instance: ReturnType<typeof createAuth> | undefined;

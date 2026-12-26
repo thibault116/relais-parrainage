@@ -1,4 +1,5 @@
-// Connexion avec Discord ou Google. Un bouton n'apparaît que si ses clés sont en place sur le serveur.
+// Connexion avec Discord, Google ou Apple. Un bouton n'apparaît que si ses clés sont en place sur le serveur.
+import { createPrivateKey, sign } from "node:crypto";
 import { query } from "./db";
 import { allowDiscordLogin } from "./discord-account/login";
 import { SITE_ORIGIN } from "./site";
@@ -7,7 +8,21 @@ export function socialLogins() {
   return {
     discord: !!(process.env.DISCORD_TICKET_APPLICATION_ID && process.env.DISCORD_OAUTH_CLIENT_SECRET),
     google: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+    apple: !!(process.env.APPLE_CLIENT_ID && process.env.APPLE_TEAM_ID && process.env.APPLE_KEY_ID && applePrivateKey()),
   };
+}
+export const APPLE_ORIGIN = "https://appleid.apple.com";
+/** Vercel garde parfois les retours à la ligne sous forme de « \\n ». Une clé illisible masque le bouton au lieu de casser toute la connexion. */
+function applePrivateKey() {
+  const raw = process.env.APPLE_PRIVATE_KEY;
+  if (!raw) return null;
+  try { return createPrivateKey(raw.replace(/\\n/g, "\n").trim()); } catch { console.error("APPLE_PRIVATE_KEY illisible."); return null; }
+}
+/** Apple veut un secret signé, valable six mois au plus : on le refait à chaque démarrage, il n'y a rien à renouveler à la main. */
+export function appleSecret(now = Math.floor(Date.now() / 1000)) {
+  const part = (v: unknown) => Buffer.from(JSON.stringify(v)).toString("base64url");
+  const body = `${part({ alg: "ES256", kid: process.env.APPLE_KEY_ID })}.${part({ iss: process.env.APPLE_TEAM_ID, iat: now, exp: now + 150 * 86400, aud: APPLE_ORIGIN, sub: process.env.APPLE_CLIENT_ID })}`;
+  return `${body}.${sign("sha256", Buffer.from(body), { key: applePrivateKey()!, dsaEncoding: "ieee-p1363" }).toString("base64url")}`;
 }
 /** Discord n'accepte que l'adresse déjà déclarée pour relier un compte : la connexion passe par la même route, qui fait le tri. */
 export const discordRedirect = `${SITE_ORIGIN}/api/discord-account/callback`;
@@ -30,6 +45,6 @@ export async function discordMember(p: Profile): Promise<{ email?: string; image
   );
   if (!link) return kept;
   if (!link.proven) { await allowDiscordLogin(String(link.id)); return kept; }
-  // Compte repris avec un code par e-mail : un Discord relié avant cette preuve ne suffit plus à l'ouvrir.
+  // E-mail déjà prouvé par son propriétaire : un Discord relié avant cette preuve ne suffit pas à ouvrir le compte.
   return String(link.email).toLowerCase() === p.email.toLowerCase() ? kept : refused;
 }

@@ -23,7 +23,7 @@ const says: [string, string][] = [
   ["comment ecrire a quelqu'un", "messages"], ["je suis perdu", "tutoriel"], ["notifcations", "notifications"],
   ["comment on paye sur le site", "acheter-credits"], ["le parrain a refusé ma demande je récupere mes crédits ?", "annuler"], ["les crédits expirent ?", "expiration"],
   ["comment utiliser un code promo", "code-promo"], ["vinted a bloqué mon compte", "vinted"], ["comment vendre sur vinted", "photos"], ["j'arrive pas a me connecter", "mot-de-passe"],
-  ["je recois pas mes gains", "gains"], ["aide moi", "bonjour"], ["ptdr", "rire"], ["jveux arreter", "masquer-profil"], ["comment fixer un prix", "creer-prestation"], ["ya une appli ?", "installer"], ["comment me connecter avec discord", "se-connecter"], ["je veux me connecter sans mot de passe", "se-connecter"], ["j ai pas recu le code", "se-connecter"], ["je veux relier discord", "discord"],
+  ["je recois pas mes gains", "gains"], ["aide moi", "bonjour"], ["ptdr", "rire"], ["jveux arreter", "masquer-profil"], ["comment fixer un prix", "creer-prestation"], ["ya une appli ?", "installer"], ["comment me connecter avec discord", "se-connecter"], ["je veux me connecter sans mot de passe", "se-connecter"], ["je veux relier discord", "discord"],
   ["comment vendre ailleurs que sur vinted", "poster-partout"], ["c'est quoi klork", "poster-partout"], ["publier sur plusieurs plateformes", "poster-partout"], ["je veux vendre sur leboncoin aussi", "poster-partout"],
 ];
 const wrong = says.map(([q, id]) => [q, id, ask(q).id, match(q).slice(0, 3).map((m) => `${m.id} ${m.score.toFixed(2)}`).join(", ")]).filter(([, id, got]) => id !== got);

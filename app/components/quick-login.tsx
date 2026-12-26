@@ -1,23 +1,25 @@
 "use client";
-// Connexion sans mot de passe : Discord, Google (si le serveur a leurs clés) ou un code reçu par e-mail.
-import { useEffect, useState, type FormEvent } from "react";
-import { LoaderCircle, Mail } from "lucide-react";
+// Connexion sans mot de passe : Discord, Google ou Apple, chacun affiché seulement si le serveur a ses clés.
+import { useEffect, useState } from "react";
+import { LoaderCircle } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { DiscordLogo } from "./discord-logo";
 import "./quick-login.css";
-type Provider = "discord" | "google";
+export type Provider = "discord" | "google" | "apple";
 const errors: Record<string, string> = {
-  account_not_linked: "Un compte Mentora existe déjà avec cet e-mail. Entre une première fois avec un code par e-mail, et ce bouton marchera ensuite.",
-  email_not_found: "Impossible d’ouvrir un compte avec ce Discord. Utilise un code par e-mail, puis relie ton Discord dans Paramètres.",
+  account_not_linked: "Un compte Mentora existe déjà avec cet e-mail. Connecte-toi avec ton mot de passe, puis relie l’autre connexion dans Paramètres.",
+  email_not_found: "Nous n’avons pas reçu d’e-mail vérifié. Connecte-toi avec ton mot de passe, puis relie ce compte dans Paramètres.",
   access_denied: "Connexion annulée.",
+  user_cancelled_authorize: "Connexion annulée.",
+  account_already_linked_to_different_user: "Ce compte ouvre déjà un autre compte Mentora.",
 };
-/** Message laissé dans l'adresse par un retour raté de Discord ou Google. */
+/** Message laissé dans l'adresse par un retour raté de Discord, Google ou Apple. */
 export function takeLoginError() {
   const url = new URL(location.href), code = url.searchParams.get("error");
   if (!code) return "";
   url.searchParams.delete("error"); url.searchParams.delete("error_description");
   history.replaceState({}, "", url);
-  return errors[code] || "La connexion n’a pas abouti. Réessaie ou utilise un code par e-mail.";
+  return errors[code] || "La connexion n’a pas abouti. Réessaie ou utilise ton mot de passe.";
 }
 function GoogleLogo() {
   return (
@@ -29,73 +31,46 @@ function GoogleLogo() {
     </svg>
   );
 }
-export function QuickLogin({ back, newUser = back, failed, onSuccess, initialError = "" }: {
-  /** Où revenir après Discord ou Google : membre connu, nouveau compte, échec. */
-  back: string; newUser?: string; failed: string;
-  onSuccess: () => void | Promise<void>;
-  initialError?: string;
-}) {
-  const [ready, setReady] = useState<Record<Provider, boolean>>({ discord: false, google: false }),
-    [step, setStep] = useState<"choice" | "email" | "code">("choice"),
-    [email, setEmail] = useState(""), [code, setCode] = useState(""),
-    [busy, setBusy] = useState(""), [error, setError] = useState(initialError);
-  useEffect(() => { setError(initialError); }, [initialError]);
+function AppleLogo() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor">
+      <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701" />
+    </svg>
+  );
+}
+export const providers: { id: Provider; name: string; logo: React.ReactNode }[] = [
+  { id: "discord", name: "Discord", logo: <DiscordLogo size={20} /> },
+  { id: "google", name: "Google", logo: <GoogleLogo /> },
+  { id: "apple", name: "Apple", logo: <AppleLogo /> },
+];
+export function useProviders() {
+  const [ready, setReady] = useState<Partial<Record<Provider, boolean>>>({});
   useEffect(() => {
     let live = true;
     void fetch("/api/connexion", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && live) setReady(d); }).catch(() => {});
     return () => { live = false; };
   }, []);
+  return providers.filter((p) => ready[p.id]);
+}
+export function QuickLogin({ back, newUser = back, failed, initialError = "" }: {
+  /** Où revenir : membre connu, nouveau compte, échec. */
+  back: string; newUser?: string; failed: string; initialError?: string;
+}) {
+  const list = useProviders(), [busy, setBusy] = useState(""), [error, setError] = useState(initialError);
+  useEffect(() => { setError(initialError); }, [initialError]);
   async function social(provider: Provider) {
     setBusy(provider); setError("");
     const r = await authClient.signIn.social({ provider, callbackURL: back, newUserCallbackURL: newUser, errorCallbackURL: failed }).catch(() => null);
-    if (!r || r.error) { setBusy(""); setError("Connexion indisponible pour le moment. Réessaie ou utilise un code par e-mail."); }
+    if (!r || r.error) { setBusy(""); setError("Connexion indisponible pour le moment. Réessaie ou utilise ton mot de passe."); }
   }
-  async function send() {
-    setBusy("send"); setError("");
-    const r = await authClient.emailOtp.sendVerificationOtp({ email: email.trim(), type: "sign-in" }).catch(() => null);
-    setBusy("");
-    if (!r || r.error) return setError(r?.error?.status === 429 ? "Trop d’essais. Patiente une minute." : "Le code n’a pas pu partir. Vérifie ton adresse et réessaie.");
-    setCode(""); setStep("code");
-  }
-  async function check() {
-    setBusy("code"); setError("");
-    const r = await authClient.signIn.emailOtp({ email: email.trim(), otp: code }).catch(() => null);
-    if (!r || r.error) {
-      setBusy("");
-      return setError(r?.error?.status === 429 ? "Trop d’essais. Patiente une minute." : "Ce code n’est pas bon ou il a expiré. Vérifie-le ou demande-en un autre.");
-    }
-    try { await onSuccess(); } finally { setBusy(""); }
-  }
-  const submit = (e: FormEvent) => { e.preventDefault(); if (!busy) void (step === "email" ? send() : check()); };
+  if (!list.length && !error) return null;
   return (
     <div className="ql">
-      {step === "choice" ? (
-        <div className="ql-choices">
-          {ready.discord && <button type="button" className="ql-btn ql-discord" disabled={!!busy} onClick={() => void social("discord")}>{busy === "discord" ? <LoaderCircle className="spin" size={20} /> : <DiscordLogo size={20} />}Continuer avec Discord</button>}
-          {ready.google && <button type="button" className="ql-btn" disabled={!!busy} onClick={() => void social("google")}>{busy === "google" ? <LoaderCircle className="spin" size={20} /> : <GoogleLogo />}Continuer avec Google</button>}
-          <button type="button" className="ql-btn" disabled={!!busy} onClick={() => { setError(""); setStep("email"); }}><Mail size={20} />Recevoir un code par e-mail</button>
-        </div>
-      ) : (
-        <form onSubmit={submit} className="ql-form">
-          {step === "email" ? (
-            <label>Adresse e-mail<input type="email" autoComplete="email" required maxLength={254} autoFocus value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-          ) : (
-            <label>Le code envoyé à {email.trim()}
-              <input className="ql-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} />
-            </label>
-          )}
-          <button className="btn full" disabled={!!busy}>{busy ? <LoaderCircle className="spin" size={18} /> : step === "email" ? "Envoyer le code" : "Me connecter"}</button>
-          <small>{step === "email"
-            ? "Déjà membre avec un mot de passe ? La première fois, le code le remplace, par sécurité. Tu pourras en choisir un nouveau avec « Mot de passe oublié »."
-            : "Il est valable 10 minutes. Regarde aussi dans tes indésirables."}</small>
-          <p className="ql-links">
-            {step === "code" && <button type="button" disabled={!!busy} onClick={() => void send()}>Renvoyer un code</button>}
-            <button type="button" disabled={!!busy} onClick={() => { setError(""); setStep(step === "code" ? "email" : "choice"); }}>{step === "code" ? "Changer d’adresse" : "Retour"}</button>
-          </p>
-        </form>
-      )}
+      <div className="ql-choices">
+        {list.map((p) => <button key={p.id} type="button" className={`ql-btn ql-${p.id}`} disabled={!!busy} onClick={() => void social(p.id)}>{busy === p.id ? <LoaderCircle className="spin" size={20} /> : p.logo}Continuer avec {p.name}</button>)}
+      </div>
       {error && <p className="error" role="alert">{error}</p>}
-      {step === "choice" && <p className="ql-or"><span>ou avec un mot de passe</span></p>}
+      {list.length > 0 && <p className="ql-or"><span>ou avec un mot de passe</span></p>}
     </div>
   );
 }

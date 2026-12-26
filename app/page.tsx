@@ -1059,12 +1059,6 @@ function AuthModal({
     const role = new URLSearchParams(window.location.search).get("reprendreInscription");
     return role ? `/inscription?role=${role === "mentor" ? "mentor" : "beginner"}` : window.location.pathname + window.location.search;
   };
-  /** Un code par e-mail ouvre aussi un nouveau compte : sans profil, on passe par les questions. */
-  async function signedByCode() {
-    const me = await fetch("/api/me", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    if (me && !me.profile) window.location.assign(resume().startsWith("/inscription") ? resume() : "/inscription");
-    else onSuccess();
-  }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -1185,7 +1179,7 @@ function AuthModal({
             </button>
           </div>
         )}
-        {mode === "login" && <QuickLogin back={resume()} newUser="/inscription" failed="/?connexion=1" onSuccess={signedByCode} initialError={initialError} />}
+        {mode === "login" && <QuickLogin back={resume()} newUser="/inscription" failed="/?connexion=1" initialError={initialError} />}
         <form onSubmit={submit}>
           {mode === "signup" && (
             <label>

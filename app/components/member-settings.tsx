@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, type ReactNode, type FormEvent } from "react";
 import { DiscordAccountSettings } from "./discord-account";
+import { LoginMethods } from "./login-methods";
 import { DiscordDmSettings } from "./discord-dm-settings";
 import { DiscordLogo } from "./discord-logo";
 import { useFeature } from "./beta";
@@ -163,7 +164,7 @@ export function MemberSettings({
         </>
       )}
       {!normalized && section === "discord" && <><DiscordAccountSettings showTitle={false}/><DiscordDmSettings/></>}
-      {!normalized && section === "security" && <PasswordSettings />}
+      {!normalized && section === "security" && <><LoginMethods /><PasswordSettings /></>}
       {!normalized && section === "notifications" && (
         <>
           <PushSettings />

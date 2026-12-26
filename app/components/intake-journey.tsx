@@ -469,7 +469,7 @@ export function IntakeJourney({
       });
       const data = await r.json();
       if (!r.ok) throw Error(data.error);
-      // Compte ouvert avec un code : il n'avait pas encore de nom.
+      // Apple ne donne pas toujours un nom.
       if (!signed.data.user.name) await authClient.updateUser({ name: data.profile.name }).catch(() => {});
       try {
         sessionStorage.removeItem(key);
@@ -665,7 +665,7 @@ export function IntakeJourney({
           {registration && !session && !sessionPending && (
             <div className="intake-account">
               <p>Tes réponses sont prêtes. Choisis comment créer ton compte, ou te connecter si tu en as déjà un.</p>
-              <QuickLogin back={`/inscription?role=${answers.role}`} failed={`/inscription?role=${answers.role}`} initialError={loginError} onSuccess={() => {}} />
+              <QuickLogin back={`/inscription?role=${answers.role}`} failed={`/inscription?role=${answers.role}`} initialError={loginError} />
             </div>
           )}
           <form onSubmit={save} className="intake-account">

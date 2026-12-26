@@ -12,9 +12,13 @@ process.env.BETTER_AUTH_URL = "http://localhost:3000";
 process.env.GMAIL_APP_PASSWORD = "FAKE-LOCAL-ONLY";
 process.env.DISCORD_TICKET_APPLICATION_ID = "999999999999999999";
 process.env.DISCORD_OAUTH_CLIENT_SECRET = "fixture-oauth-secret";
+const { generateKeyPairSync, verify } = await import("node:crypto");
+const pair = generateKeyPairSync("ec", { namedCurve: "P-256" });
+Object.assign(process.env, { GOOGLE_CLIENT_ID: "fixture-google", GOOGLE_CLIENT_SECRET: "fixture-google-secret", APPLE_CLIENT_ID: "app.mentora.fixture", APPLE_TEAM_ID: "TEAMFIXTUR", APPLE_KEY_ID: "KEYFIXTURE",
+  APPLE_PRIVATE_KEY: String(pair.privateKey.export({ type: "pkcs8", format: "pem" })).replace(/\n/g, "\\n") });
 const { getAuth } = await import("../lib/auth");
 const { database, query } = await import("../lib/db");
-const { discordRedirect, socialLogins } = await import("../lib/social-login");
+const { appleSecret, discordRedirect, socialLogins } = await import("../lib/social-login");
 const sent: any[] = [];
 nodemailer.createTransport = (() => ({ async sendMail(m: any) { sent.push(m); return { accepted: [m.to] }; }, close() {} })) as any;
 let profile: any = {};
@@ -37,7 +41,6 @@ const call = (path: string, body?: unknown, cookie = "") => getAuth().handler(ne
 }));
 const cookies = (r: Response) => r.headers.getSetCookie().map((v) => v.split(";")[0]).join("; ");
 async function whoami(r: Response) { return (await (await call("/get-session", undefined, cookies(r))).json())?.user; }
-async function code(email: string) { assert.equal((await call("/email-otp/send-verification-otp", { email, type: "sign-in" })).status, 200); return sent.at(-1).text.match(/: (\d{6})/)[1] as string; }
 async function discord(p: any) {
   profile = p;
   const start = await call("/sign-in/social", { provider: "discord", callbackURL: "/", newUserCallbackURL: "/inscription", errorCallbackURL: "/?connexion=1", disableRedirect: true });
@@ -50,21 +53,23 @@ async function discord(p: any) {
 try {
   await (await getMigrations(getAuth().options)).runMigrations();
   await query("CREATE TABLE discord_account_links(user_id TEXT PRIMARY KEY,discord_id TEXT UNIQUE)");
-  assert.deepEqual(socialLogins(), { discord: true, google: false });
+  assert.deepEqual(socialLogins(), { discord: true, google: true, apple: true });
   const password = "Local-original-password!";
-  // Code : nouveau compte, mauvais code, usage unique
-  let otp = await code("new@example.invalid");
-  assert.equal(sent.at(-1).to, "new@example.invalid");
-  assert.notEqual((await call("/sign-in/email-otp", { email: "new@example.invalid", otp: otp === "000000" ? "111111" : "000000" })).status, 200);
-  let r = await call("/sign-in/email-otp", { email: "new@example.invalid", otp });
-  assert.equal(r.status, 200); assert.equal((await whoami(r)).email, "new@example.invalid");
-  assert.notEqual((await call("/sign-in/email-otp", { email: "new@example.invalid", otp })).status, 200, "usage unique");
-  const stored = await query("SELECT value FROM verification"); assert(!JSON.stringify(stored).includes(otp));
-  // Compte existant : même compte, ancien mot de passe retiré à la première preuve
-  const old = await (await call("/sign-up/email", { name: "Ancien", email: "old@example.invalid", password })).json();
-  r = await call("/sign-in/email-otp", { email: "old@example.invalid", otp: await code("old@example.invalid") });
-  assert.equal((await whoami(r)).id, old.user.id);
-  assert.notEqual((await call("/sign-in/email", { email: "old@example.invalid", password })).status, 200);
+  // Plus de code par e-mail
+  assert.equal((await call("/email-otp/send-verification-otp", { email: "new@example.invalid", type: "sign-in" })).status, 404);
+  assert.equal(sent.length, 0);
+  // Google et Apple : bonne adresse de départ et de retour, secret Apple signé, clé illisible = bouton masqué
+  for (const [provider, host] of [["google", "accounts.google.com"], ["apple", "appleid.apple.com"]]) {
+    const url = new URL((await (await call("/sign-in/social", { provider, callbackURL: "/", disableRedirect: true })).json()).url);
+    assert.equal(url.host, host); assert.equal(url.searchParams.get("redirect_uri"), `${base}/api/auth/callback/${provider}`);
+  }
+  const [h, b, sig] = appleSecret().split("."), claims = JSON.parse(Buffer.from(b, "base64url").toString());
+  assert(verify("sha256", Buffer.from(`${h}.${b}`), { key: pair.publicKey, dsaEncoding: "ieee-p1363" }, Buffer.from(sig, "base64url")));
+  assert.equal(claims.sub, "app.mentora.fixture"); assert(claims.exp - claims.iat < 15777000);
+  const back0 = await getAuth().handler(new Request(base + "/api/auth/callback/apple", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Origin: "https://appleid.apple.com", "sec-fetch-site": "cross-site", "sec-fetch-mode": "navigate" }, body: "state=abc&code=x" }));
+  assert.equal(back0.status, 302); assert.match(back0.headers.get("location")!, /\/api\/auth\/callback\/apple\?/);
+  const good = process.env.APPLE_PRIVATE_KEY; process.env.APPLE_PRIVATE_KEY = "abîmée"; assert.equal(socialLogins().apple, false); process.env.APPLE_PRIVATE_KEY = good;
+  let r: Response;
   // Discord déjà relié, e-mail différent : le compte du membre s'ouvre
   const linked = await (await call("/sign-up/email", { name: "Relie", email: "linked@example.invalid", password })).json();
   await query("INSERT INTO discord_account_links VALUES($1,$2)", [linked.user.id, "111111111111111111"]);
@@ -86,11 +91,11 @@ try {
   // Discord relié avant que le vrai propriétaire de l'e-mail ne reprenne le compte : il n'ouvre plus rien
   const claimed = await (await call("/sign-up/email", { name: "Repris", email: "claimed@example.invalid", password })).json();
   await query("INSERT INTO discord_account_links VALUES($1,$2)", [claimed.user.id, "555555555555555555"]);
-  await call("/sign-in/email-otp", { email: "claimed@example.invalid", otp: await code("claimed@example.invalid") });
+  await query('UPDATE "user" SET "emailVerified"=1 WHERE id=$1', [claimed.user.id]);
   assert.match((await discord({ id: "555555555555555555", email: "attacker@example.invalid", verified: true })).headers.get("location")!, /error=email_not_found/);
   // Même route de retour, triée par l'état
   const { GET } = await import("../app/api/discord-account/callback/route"); const { NextRequest } = await import("next/server");
   const back = await GET(new NextRequest(discordRedirect + "?code=x&state=" + "a".repeat(32)));
   assert.match(back.headers.get("location")!, /\/api\/auth\/callback\/discord\?code=x&state=a{32}$/);
-  console.log("PASS code (nouveau, existant, usage unique, haché), Discord (relié, nouveau, refus, compte repris), tri du retour. Aucun envoi réel.");
+  console.log("PASS Google et Apple (départ, retour, secret), Discord (relié, nouveau, refus, compte repris), tri du retour, plus de code. Aucun envoi réel.");
 } finally { globalThis.fetch = realFetch; (database() as DatabaseSync).close(); process.chdir(cwd); await rm(dir, { recursive: true, force: true }); }

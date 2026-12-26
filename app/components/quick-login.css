@@ -4,19 +4,15 @@
 .ql-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 16px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 12px; background: color-mix(in srgb, currentColor 5%, transparent); color: inherit; font-size: 15px; font-weight: 600; }
 .ql-btn:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
 .ql-btn:disabled { opacity: .6; }
-.ql-btn:focus-visible, .ql-links button:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+.ql-btn:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
 .ql .ql-discord { border-color: #5865f2; background: #5865f2; color: #fff; }
 .ql .ql-discord:hover { background: #4752c4; }
 .ql .ql-discord svg, .ql .ql-discord svg * { fill: #fff; }
-.ql form.ql-form { display: grid; gap: 14px; margin: 0; }
-.ql-form label { display: grid; gap: 8px; margin: 0; font-size: 14px; overflow-wrap: anywhere; }
-.ql-form input { font-size: 16px; }
-.ql-form .ql-code { font-size: 26px; font-weight: 700; letter-spacing: .32em; text-align: center; font-variant-numeric: tabular-nums; }
-.ql-form small { font-size: 13px; line-height: 1.5; opacity: .75; }
-.ql-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; margin: 0; }
-.ql-links button { min-height: 40px; color: var(--purple); font-size: 14px; font-weight: 600; background: none; border: 0; }
 .ql .error { margin: 14px 0 0; }
 .ql-or { display: flex; align-items: center; gap: 12px; margin: 22px 0 0; font-size: 13px; opacity: .75; }
 .ql-or::before, .ql-or::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: .3; }
-/* Une seule chose à la fois : pendant le code, le formulaire par mot de passe s'efface. */
-.ql:has(.ql-form) ~ *, .intake-account:has(> .ql .ql-form) + form { display: none; }
+/* Apple demande un bouton noir ou blanc, du même poids que les autres. */
+.ql .ql-apple { border-color: #fff; background: #fff; color: #000; }
+.ql .ql-apple:hover { background: #e8e8ea; }
+:root:not([data-theme="dark"]) .ql .ql-apple { border-color: #000; }
+.login-methods .ql-choices { margin-top: 16px; }
