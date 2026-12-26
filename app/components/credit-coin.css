@@ -2,17 +2,17 @@
 .mentora-credit-coin { position: relative; display: inline-block; flex: 0 0 auto; container-type: size; width: 64px; height: 64px; vertical-align: middle; }
 .mentora-credit-coin.small { width: 42px; height: 42px; }
 .mentora-credit-coin.mentora-credit-coin { display: inline-block; }
-.mentora-credit-coin.inline { width: 1.45em; height: 1.45em; margin-right: .3em; vertical-align: -.34em; }
-/* 40 images côte à côte, jouées en aller-retour. Sous 44 px : version sans gravure. */
-.mentora-credit-coin::before { content: ""; position: absolute; inset: 0; background: url("/credits/piece-mini-2.webp") 0 0 / 4000% 100% no-repeat; animation: coin-sway 2.4s steps(39) infinite alternate; }
-@container (min-width: 44px) { .mentora-credit-coin::before { background-image: url("/credits/piece-tour-2.webp"); } }
+.mentora-credit-coin.inline { width: 1.9em; height: 1.9em; margin: -.35em .34em -.35em -.1em; vertical-align: -.24em; }
+/* 40 images côte à côte, jouées en aller-retour. La même pièce partout ; sous 44 px, la planche est déjà réduite pour rester nette. */
+.mentora-credit-coin::before { content: ""; position: absolute; inset: 0; background: image-set(url("/credits/piece-petite-3.webp") 2x, url("/credits/piece-moyenne-3.webp") 3x) 0 0 / 4000% 100% no-repeat; animation: coin-sway 2.4s steps(39) infinite alternate; }
+@container (min-width: 44px) { .mentora-credit-coin::before { background-image: url("/credits/piece-3.webp"); } }
 @keyframes coin-sway { to { background-position: 100% 0; } }
 
 /* Les packs : petit tas, sac plein, deux sacs, caisse qui déborde. Un reflet passe sur l’image, en boucle. */
-.pack-art { --art: url("/credits/pack-1.webp"); position: relative; display: block; width: 100%; height: 150px; background: var(--art) center bottom / contain no-repeat; }
-.pack-art-2 { --art: url("/credits/pack-2.webp"); }
-.pack-art-3 { --art: url("/credits/pack-3.webp"); }
-.pack-art-4 { --art: url("/credits/pack-4.webp"); }
+.pack-art { --art: url("/credits/pack-1-2.webp"); position: relative; display: block; width: 100%; height: 150px; background: var(--art) center bottom / contain no-repeat; }
+.pack-art-2 { --art: url("/credits/pack-2-2.webp"); }
+.pack-art-3 { --art: url("/credits/pack-3-2.webp"); }
+.pack-art-4 { --art: url("/credits/pack-4-2.webp"); }
 .pack-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(112deg, transparent 42%, #ffffff70 50%, transparent 58%) no-repeat 140% 0 / 280% 100%; -webkit-mask: var(--art) center bottom / contain no-repeat; mask: var(--art) center bottom / contain no-repeat; animation: art-shine 4.8s ease-in-out infinite; }
 @keyframes art-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .mentora-credit-coin::before, .pack-art::after { animation: none !important; } .mentora-credit-coin::before { background-position: 51.28% 0; } .pack-art::after { display: none; } }
@@ -20,5 +20,5 @@
 :root[data-reduce-motion="true"] .pack-art::after { display: none; }
 /* Prix au pied d’une fiche : la pièce et le montant tiennent sur une ligne. */
 .service-page-booking strong { white-space: nowrap; font-size: clamp(20px, 6vw, 28px); letter-spacing: -.03em; }
-.service-page-booking .mentora-credit-coin.inline { width: 1.2em; height: 1.2em; margin-right: .22em; vertical-align: -.22em; }
+.service-page-booking .mentora-credit-coin.inline { width: 1.45em; height: 1.45em; margin: -.15em .24em -.15em 0; vertical-align: -.21em; }
 :root[data-theme="light"] .service-catalog-card b, :root[data-theme="light"] .service-price { color: #6a1fb0; }

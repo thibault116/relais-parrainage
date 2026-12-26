@@ -90,9 +90,10 @@ body:has(.discord-link-banner) .premium-workspace {
   font-variant-numeric: tabular-nums;
 }
 .premium-credit-pill .mentora-credit-coin {
-  width: 23px !important;
-  height: 23px !important;
-  min-width: 23px;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px;
+  margin: -5px 0 -5px -4px;
 }
 .premium-icon {
   display: grid;

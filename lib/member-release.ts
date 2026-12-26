@@ -1,11 +1,11 @@
 export const memberRelease = {
-  id: "2026-12-26-connexion-google",
+  id: "2026-12-26-piece-soignee",
   discordAudience: "public",
-  title: "Connexion avec Google et packs plus vivants",
+  title: "La même belle pièce partout",
   notes: [
-    "Tu peux te connecter avec Google en un clic. Si tu as déjà un mot de passe, relie d’abord Google dans Paramètres, puis Sécurité.",
-    "Tes crédits ont une nouvelle pièce, en argent et violet. Elle bouge doucement et son tour n’est plus coupé en petit.",
-    "Chaque pack a son image : un tas, un sac, deux sacs, ou une caisse qui déborde. Les prix ne changent pas.",
+    "La pièce Mentora est gravée et brillante partout : en haut de page, sur les prix et dans les packs.",
+    "Les images des packs ont été refaites avec cette pièce. Les prix ne changent pas.",
+    "Rappel : tu peux te connecter avec Google. Relie-le d’abord dans Paramètres, puis Sécurité, si tu as un mot de passe.",
   ],
   guideUrl: "/?mobile=credits#workspace",
   guideLabel: "Voir mes crédits",
