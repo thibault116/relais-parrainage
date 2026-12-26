@@ -3,14 +3,17 @@
 import { useEffect, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { startGoogle } from "@/lib/google-login";
 import { DiscordLogo } from "./discord-logo";
 import "./quick-login.css";
 export type Provider = "discord" | "google" | "apple";
 const errors: Record<string, string> = {
   account_not_linked: "Un compte Mentora existe déjà avec cet e-mail. Connecte-toi avec ton mot de passe, puis relie l’autre connexion dans Paramètres.",
   email_not_found: "Nous n’avons pas reçu d’e-mail vérifié. Connecte-toi avec ton mot de passe, puis relie ce compte dans Paramètres.",
+  expired: "La connexion a pris trop de temps. Réessaie.",
   access_denied: "Connexion annulée.",
   user_cancelled_authorize: "Connexion annulée.",
+  SOCIAL_ACCOUNT_ALREADY_LINKED: "Ce compte ouvre déjà un autre compte Mentora.",
   account_already_linked_to_different_user: "Ce compte ouvre déjà un autre compte Mentora.",
 };
 /** Message laissé dans l'adresse par un retour raté de Discord, Google ou Apple. */
@@ -58,8 +61,11 @@ export function QuickLogin({ back, newUser = back, failed, initialError = "" }: 
 }) {
   const list = useProviders(), [busy, setBusy] = useState(""), [error, setError] = useState(initialError);
   useEffect(() => { setError(initialError); }, [initialError]);
+  // Retour arrière depuis Google : la page revient telle quelle, on réactive les boutons.
+  useEffect(() => { const wake = () => setBusy(""); addEventListener("pageshow", wake); return () => removeEventListener("pageshow", wake); }, []);
   async function social(provider: Provider) {
     setBusy(provider); setError("");
+    if (provider === "google") return startGoogle({ mode: "sign-in", back, newUser, failed });
     const r = await authClient.signIn.social({ provider, callbackURL: back, newUserCallbackURL: newUser, errorCallbackURL: failed }).catch(() => null);
     if (!r || r.error) { setBusy(""); setError("Connexion indisponible pour le moment. Réessaie ou utilise ton mot de passe."); }
   }

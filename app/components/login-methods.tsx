@@ -2,6 +2,7 @@
 // Paramètres → Sécurité : relier Google ou Apple à son compte. Discord a déjà sa propre page.
 import { useCallback, useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { startGoogle } from "@/lib/google-login";
 import { takeLoginError, useProviders, type Provider } from "./quick-login";
 const here = "/?mobile=settings&settingsSection=security#profile";
 /** L’écran peut se remonter juste après le retour : le message ne doit pas se perdre. */
@@ -17,6 +18,7 @@ export function LoginMethods() {
   if (!list.length || !linked) return null;
   async function toggle(provider: Provider, on?: string) {
     setBusy(provider); setError(""); lastError = "";
+    if (provider === "google" && !on) return startGoogle({ mode: "link", back: here, newUser: here, failed: here });
     const r = await (on
       ? authClient.unlinkAccount({ accountId: on })
       : authClient.linkSocial({ provider, callbackURL: here, errorCallbackURL: here })).catch(() => null);

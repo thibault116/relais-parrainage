@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { blackFridayEndsAt, blackFridayRemaining } from "@/lib/monetization/black-friday";
 import type { rechargeOffers } from "@/lib/monetization/catalog";
-import { CreditCoin } from "../credit-coin";
+import { PackArt } from "../credit-coin";
 import { loadPackServices, useBestPack } from "../lab/lab-commerce";
 // Owner-only design preview. Three corner sizes, nothing else: controls 12px, cards 20px, full pills.
 export function proCorner(value: string) {
@@ -88,11 +88,7 @@ export function CreditPricing({ offers, onSelect }: { offers: typeof rechargeOff
         {offers.map((p, i) => (
           <article key={p.id} className={badge(p.name, i) ? "chosen" : ""}>
             {badge(p.name, i) && <span className="pro-best">{badge(p.name, i)}</span>}
-            <div className="pro-coins" aria-hidden="true">
-              {Array.from({ length: i + 1 }, (_, n) => (
-                <CreditCoin key={n} />
-              ))}
-            </div>
+            <PackArt level={i} />
             <h3>{p.name}</h3>
             <small>{uses[i]}</small>
             <strong>

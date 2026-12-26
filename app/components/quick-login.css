@@ -16,3 +16,4 @@
 .ql .ql-apple:hover { background: #e8e8ea; }
 :root:not([data-theme="dark"]) .ql .ql-apple { border-color: #000; }
 .login-methods .ql-choices { margin-top: 16px; }
+.ql-return { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 14px; }

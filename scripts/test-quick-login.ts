@@ -12,9 +12,9 @@ process.env.BETTER_AUTH_URL = "http://localhost:3000";
 process.env.GMAIL_APP_PASSWORD = "FAKE-LOCAL-ONLY";
 process.env.DISCORD_TICKET_APPLICATION_ID = "999999999999999999";
 process.env.DISCORD_OAUTH_CLIENT_SECRET = "fixture-oauth-secret";
-const { generateKeyPairSync, verify } = await import("node:crypto");
+const { generateKeyPairSync, sign, verify } = await import("node:crypto");
 const pair = generateKeyPairSync("ec", { namedCurve: "P-256" });
-Object.assign(process.env, { GOOGLE_CLIENT_ID: "fixture-google", GOOGLE_CLIENT_SECRET: "fixture-google-secret", APPLE_CLIENT_ID: "app.mentora.fixture", APPLE_TEAM_ID: "TEAMFIXTUR", APPLE_KEY_ID: "KEYFIXTURE",
+Object.assign(process.env, { GOOGLE_LOGIN_LOCAL: "1", APPLE_CLIENT_ID: "app.mentora.fixture", APPLE_TEAM_ID: "TEAMFIXTUR", APPLE_KEY_ID: "KEYFIXTURE",
   APPLE_PRIVATE_KEY: String(pair.privateKey.export({ type: "pkcs8", format: "pem" })).replace(/\n/g, "\\n") });
 const { getAuth } = await import("../lib/auth");
 const { database, query } = await import("../lib/db");
@@ -22,6 +22,15 @@ const { appleSecret, discordRedirect, socialLogins } = await import("../lib/soci
 const sent: any[] = [];
 nodemailer.createTransport = (() => ({ async sendMail(m: any) { sent.push(m); return { accepted: [m.to] }; }, close() {} })) as any;
 let profile: any = {};
+const { GOOGLE_CLIENT_ID, googleAddress, googleReturn, readGoogleReturn, withError } = await import("../lib/google-login");
+const google = generateKeyPairSync("rsa", { modulusLength: 2048 }), stranger = generateKeyPairSync("rsa", { modulusLength: 2048 });
+/** Preuve d'identité comme Google l'envoie, signée par une fausse clé locale. */
+function googleToken(claims: any, key = google.privateKey) {
+  const part = (v: unknown) => Buffer.from(JSON.stringify(v)).toString("base64url"), now = Math.floor(Date.now() / 1000);
+  const body = `${part({ alg: "RS256", kid: "k1" })}.${part({ iss: "https://accounts.google.com", aud: GOOGLE_CLIENT_ID, iat: now, exp: now + 3600, nonce: "n1", email_verified: true, name: "Goo Gle", ...claims })}`;
+  return `${body}.${sign("RSA-SHA256", Buffer.from(body), key).toString("base64url")}`;
+}
+const byGoogle = (claims: any, key?: any, nonce = "n1") => call("/sign-in/social", { provider: "google", idToken: { token: googleToken(claims, key), nonce } });
 const realFetch = globalThis.fetch;
 globalThis.fetch = (async (u: any, init?: any) => {
   const url = decodeURIComponent(String(u?.url || u));
@@ -29,6 +38,7 @@ globalThis.fetch = (async (u: any, init?: any) => {
     assert.equal(new URLSearchParams(String(init?.body)).get("redirect_uri"), discordRedirect);
     return Response.json({ access_token: "a", token_type: "Bearer", expires_in: 3600, scope: "identify email" });
   }
+  if (url.includes("/oauth2/v3/certs")) return Response.json({ keys: [{ ...google.publicKey.export({ format: "jwk" }), kid: "k1", alg: "RS256", use: "sig" }] });
   if (url.includes("/users/@me")) return Response.json({ username: "membre", global_name: "Membre", avatar: null, discriminator: "0", ...profile });
   throw Error("Unexpected request " + url);
 }) as any;
@@ -59,7 +69,26 @@ try {
   assert.equal((await call("/email-otp/send-verification-otp", { email: "new@example.invalid", type: "sign-in" })).status, 404);
   assert.equal(sent.length, 0);
   // Google et Apple : bonne adresse de départ et de retour, secret Apple signé, clé illisible = bouton masqué
-  for (const [provider, host] of [["google", "accounts.google.com"], ["apple", "appleid.apple.com"]]) {
+  const g = new URL(googleAddress("s1", "n1"));
+  assert.equal(g.host, "accounts.google.com"); assert.equal(g.searchParams.get("redirect_uri"), googleReturn); assert.equal(g.searchParams.get("response_type"), "id_token");
+  assert.deepEqual(readGoogleReturn("#state=s1&id_token=t", { state: "s1" }), { token: "t" });
+  assert.equal(readGoogleReturn("#state=autre&id_token=t", { state: "s1" }).error, "expired"); assert.equal(readGoogleReturn("#state=s1&id_token=t", null).error, "expired");
+  assert.equal(readGoogleReturn("#state=s1&error=access_denied", { state: "s1" }).error, "access_denied");
+  assert.equal(withError("/?mobile=settings#profile", "x"), "/?mobile=settings&error=x#profile");
+  let gr = await byGoogle({ sub: "g1", email: "google@example.invalid" });
+  assert.equal(gr.status, 200); const gid = (await whoami(gr)).id; assert.equal((await whoami(gr)).email, "google@example.invalid");
+  gr = await byGoogle({ sub: "g1", email: "google@example.invalid" }); assert.equal((await whoami(gr)).id, gid, "même compte au retour");
+  // Refus : mauvais nonce, autre application, fausse signature, preuve expirée
+  assert.equal((await byGoogle({ sub: "g2", email: "b@example.invalid" }, undefined, "n2")).status, 401);
+  assert.equal((await byGoogle({ sub: "g2", email: "b@example.invalid", aud: "autre" })).status, 401);
+  assert.equal((await byGoogle({ sub: "g2", email: "b@example.invalid" }, stranger.privateKey)).status, 401);
+  assert.equal((await byGoogle({ sub: "g2", email: "b@example.invalid", iat: 1, exp: 2 })).status, 401);
+  // Compte existant avec mot de passe : pas d'ouverture sans preuve, mais liaison possible une fois connecté
+  const own = await call("/sign-up/email", { name: "Avec mdp", email: "mdp@example.invalid", password });
+  gr = await byGoogle({ sub: "g3", email: "mdp@example.invalid" }); assert.equal(gr.status, 401); assert.equal((await gr.json()).message, "account not linked");
+  assert.equal((await call("/link-social", { provider: "google", idToken: { token: googleToken({ sub: "g3", email: "autre@example.invalid" }), nonce: "n1" } }, cookies(own))).status, 200);
+  gr = await byGoogle({ sub: "g3", email: "autre@example.invalid" }); assert.equal((await whoami(gr)).email, "mdp@example.invalid");
+  for (const [provider, host] of [["apple", "appleid.apple.com"]]) {
     const url = new URL((await (await call("/sign-in/social", { provider, callbackURL: "/", disableRedirect: true })).json()).url);
     assert.equal(url.host, host); assert.equal(url.searchParams.get("redirect_uri"), `${base}/api/auth/callback/${provider}`);
   }

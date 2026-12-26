@@ -8,9 +8,7 @@
 .pro-packs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .pro-packs article { display: flex; flex-direction: column; min-width: 0; padding: 28px 24px 24px; border-radius: 20px; background: var(--premium-panel); transition: transform .25s ease, box-shadow .25s ease; }
 .pro-packs article.featured { background: #883af5; color: #fff; box-shadow: 0 24px 60px -24px #883af5; }
-.pro-coins { display: flex; height: 54px; margin-bottom: 20px; }
-.premium-workspace .pro-coins .mentora-credit-coin { width: 54px; height: 54px; min-width: 54px; margin: 0; }
-.premium-workspace .pro-coins .mentora-credit-coin + .mentora-credit-coin { margin-left: -22px; }
+.pro-packs .pack-art { margin-bottom: 20px; }
 .pro-packs h3 { margin: 0; font-size: 21px; letter-spacing: -.02em; }
 .pro-packs small { margin-top: 4px; font-size: 13px; line-height: 1.4; color: var(--premium-muted); }
 .pro-packs strong { margin-top: 24px; font-size: 42px; font-weight: 800; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; }

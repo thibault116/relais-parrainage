@@ -7,7 +7,8 @@ import { SITE_ORIGIN } from "./site";
 export function socialLogins() {
   return {
     discord: !!(process.env.DISCORD_TICKET_APPLICATION_ID && process.env.DISCORD_OAUTH_CLIENT_SECRET),
-    google: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+    // Google n’accepte que l’adresse du vrai site : le bouton reste caché ailleurs.
+    google: process.env.VERCEL_ENV === "production" || process.env.GOOGLE_LOGIN_LOCAL === "1",
     apple: !!(process.env.APPLE_CLIENT_ID && process.env.APPLE_TEAM_ID && process.env.APPLE_KEY_ID && applePrivateKey()),
   };
 }

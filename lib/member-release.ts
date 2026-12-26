@@ -1,11 +1,11 @@
 export const memberRelease = {
-  id: "2026-12-26-nouvelle-piece",
+  id: "2026-12-26-connexion-google",
   discordAudience: "public",
-  title: "Les crédits ont leur vraie pièce",
+  title: "Connexion avec Google et packs plus vivants",
   notes: [
-    "Tes crédits ont une nouvelle pièce, en argent et violet, avec le logo Mentora. Tu la vois sur ton solde, les packs et le prix des prestations.",
-    "Seul le visuel change : ton solde et les prix restent les mêmes.",
-    "Au cas où tu l’aurais raté : tu peux te connecter avec Discord en un clic. Ton mot de passe marche toujours.",
+    "Tu peux te connecter avec Google en un clic. Si tu as déjà un mot de passe, relie d’abord Google dans Paramètres, puis Sécurité.",
+    "Tes crédits ont une nouvelle pièce, en argent et violet. Elle bouge doucement et son tour n’est plus coupé en petit.",
+    "Chaque pack a son image : un tas, un sac, deux sacs, ou une caisse qui déborde. Les prix ne changent pas.",
   ],
   guideUrl: "/?mobile=credits#workspace",
   guideLabel: "Voir mes crédits",

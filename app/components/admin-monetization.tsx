@@ -13,7 +13,7 @@ import {BlackFridayOffers} from "./black-friday-offers";
 import {CreditPricing,offeredEuros} from "./refonte/refonte-pro";
 import {creditSeasonAt} from "@/lib/monetization/black-friday";
 import {CreditPromotion} from "./credit-promotion";
-import { CreditCoin, CreditPrice } from "./credit-coin";
+import { CreditCoin, CreditPrice, PackArt } from "./credit-coin";
 import { openServiceChat } from "./service-conversations";
 import {
   creditSeasons,
@@ -379,7 +379,7 @@ export function AdminMonetization({
               const p = purchaseOffers.find((o) => o.id === panel);
               return p ? (
                 <>
-                  <CreditCoin />
+                  <PackArt level={p.id===adminCreditOffer.id?3:offers.findIndex((o)=>o.id===p.id)} />
                   <h3>{p.id===adminCreditOffer.id?"10 000 crédits":`Pack ${p.name}`}</h3>
                   <p>
                     {p.credits.toLocaleString("fr-FR")} crédits ·{" "}

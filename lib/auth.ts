@@ -7,6 +7,7 @@ import { deleteProfilePhoto } from "./profile-photo";
 import { deleteUserProofs } from "./proof-storage";
 import { betterAuth } from "better-auth";
 import { APPLE_ORIGIN, appleSecret, discordMember, discordRedirect, socialLogins } from "./social-login";
+import { GOOGLE_CLIENT_ID } from "./google-login";
 import { nextCookies } from "better-auth/next-js";
 import { database, query } from "./db";
 function createAuth() {
@@ -38,9 +39,7 @@ function createAuth() {
         mapProfileToUser: discordMember,
       } } : {}),
       ...(social.google ? { google: {
-        clientId: process.env.GOOGLE_CLIENT_ID!,
-        clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-        prompt: "select_account" as const,
+        clientId: GOOGLE_CLIENT_ID,
         mapProfileToUser: () => ({ image: undefined }),
       } } : {}),
       ...(social.apple ? { apple: {
