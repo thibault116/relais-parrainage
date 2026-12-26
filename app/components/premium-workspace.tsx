@@ -1,4 +1,5 @@
 "use client";
+import { markInApp } from "./pepite/bino-config";
 import { applyUx2 } from "./ux2/ux2-core";
 import { DiscordLogo } from "./discord-logo";
 import {
@@ -218,6 +219,8 @@ export function PremiumWorkspace({
     },
     [onNavigate],
   );
+  // Bino suit les membres dans l'app, pas sur la page d'accueil du site.
+  useEffect(() => { markInApp(true); return () => markInApp(false); }, []);
   useEffect(() => {
     try {
       if (owner) localStorage.setItem("mentora-owner-ui", "1");

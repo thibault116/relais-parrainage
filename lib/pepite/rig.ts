@@ -14,6 +14,8 @@ export type Pose = {
   split?: number; rl?: number; rr?: number; duo?: boolean;
   /** Il a perdu ses lunettes. */
   nu?: boolean;
+  /** Bonnet de Noël. */
+  noel?: boolean;
   fond?: string; verre?: (x: number, y: number, i: number) => string; devant?: (x: number, y: number, i: number) => string;
   /** Sur lui (suit ses mouvements), derrière lui, devant lui. */
   sur?: string; avant?: string; apres?: string;
@@ -86,6 +88,9 @@ function bras(cote: number, h: Trio, c: string, devant = false) {
   const raccord = devant ? `<circle cx="${a[0]}" cy="${a[1]}" r="36.5" fill="url(#${cote < 0 ? "bc" : "bf"})"/>` + L(d, 50, c, `stroke-dasharray="${n(l * 1.4)} 999" stroke-dashoffset="-24"`) : "";
   return L(d, 71) + L(d, 50, c) + raccord + E(x - 8, y - 9, 9, 7, "#fff", `opacity="${cote < 0 ? 0.75 : 0.45}"`);
 }
+/** Posé de travers sur l'œil droit. Repère : le centre du rond. */
+const BONNET = T(0, 0, 13, 1, S("M-70 -74C-62 -142 -26 -192 30 -190C76 -188 104 -156 110 -116C92 -134 74 -138 60 -132C68 -112 71 -94 70 -74Z", "#ec2f4b", `<path d="M20 -74C40 -110 44 -150 16 -192L120 -190V-60Z" fill="#a80f33" opacity=".45"/>` + L("M-44 -104C-38 -134 -22 -156 0 -166", 11, "#ff93a4", 'opacity=".9"')) +
+  L("M-72 -72Q0 -112 72 -72", 56) + L("M-72 -72Q0 -112 72 -72", 35, "#fff") + L("M-60 -68Q-24 -84 8 -85", 8, "#dcccf2") + `<circle cx="112" cy="-108" r="24" fill="#fff" stroke="${INK}" stroke-width="11"/><path d="M99 -99Q111 -88 125 -98" fill="none" stroke="#dcccf2" stroke-width="7" stroke-linecap="round"/>`);
 function bino(o: Pose) {
   const sp = o.split ?? 0, g = o.lun ?? [0, 0, 0], y = o.yeux ?? "open", bl = o.joues ?? 0.6, F = (v: number, l: number) => n(v - l);
   const teinte = o.rouge ? ["#ff1f55", o.rouge] as const : o.vert ? ["#86ea1c", o.vert] as const : null;
@@ -105,11 +110,12 @@ function bino(o: Pose) {
   const lunette = (i: number) => o.nu ? "" : pose(`<circle cx="${VX[i]}" cy="${VY}" r="82" fill="${o.fond ?? "#fff"}" opacity="${o.fond ? 1 : i ? 0.42 : 0.12}"/>` + (o.verre ? verre(VX[i], VY, o.verre(VX[i], VY, i)) : "") + cadre(i, 31, INK) + cadre(i, 15, OR));
   const yx = (i: number) => y === "aucun" ? "" : T(VX[i] + (i ? 2 : -2), VY + 6, 0, 1.32, oeil(y, i ? 1 : -1, i && o.lookD ? { ...o, look: o.lookD } : o));
   const devant = (i: number) => o.devant ? pose(verre(VX[i], VY, o.devant(VX[i], VY, i)) + cadre(i, 31, INK) + cadre(i, 15, OR)) : "";
+  const noel = (i: number) => o.noel && i ? pose(T(VX[1], VY, 0, 1, BONNET)) : "";
   const bo = T(296 + (o.mx ?? 0), 424 + (o.my ?? 0), 0, 1.35, bouche(o.bouche ?? "sourire", o)), b2 = o.duo ? T(456, 474, 0, 1.05, bouche(o.bouche ?? "sourire", o)) : "";
-  const tete = (i: number) => globe(i) + lunette(i) + yx(i) + devant(i), bA = bras(-1, o.al ?? REPOS_G, "#e3c2ff", o.brasDevant), bB = bras(1, o.ar ?? REPOS_D, "#5a1ee8");
+  const tete = (i: number) => globe(i) + lunette(i) + yx(i) + devant(i) + noel(i), bA = bras(-1, o.al ?? REPOS_G, "#e3c2ff", o.brasDevant), bB = bras(1, o.ar ?? REPOS_D, "#5a1ee8");
   const demi = (s: number, r: number, c: string) => `<g transform="translate(${n(s)} 0) rotate(${n(r)} ${s < 0 ? 170 : 430} 566)">${c}</g>`;
   const coupe = !!(sp || o.rl || o.rr);
-  const corps = coupe ? demi(sp + 0.001, o.rr ?? 0, bB + droite + b2 + tete(1)) + demi(-sp - 0.001, o.rl ?? 0, bA + gauche + bo + tete(0)) + pont : droite + gauche + bo + globe(0) + globe(1) + lunette(0) + lunette(1) + pose(pont) + yx(0) + yx(1) + devant(0) + devant(1);
+  const corps = coupe ? demi(sp + 0.001, o.rr ?? 0, bB + droite + b2 + tete(1)) + demi(-sp - 0.001, o.rl ?? 0, bA + gauche + bo + tete(0)) + pont : droite + gauche + bo + globe(0) + globe(1) + lunette(0) + lunette(1) + pose(pont) + yx(0) + yx(1) + devant(0) + devant(1) + noel(1);
   return `<g transform="translate(${n(300 + (o.x ?? 0))} ${n(566 + (o.y ?? 0))}) rotate(${n(o.rot ?? 0)}) skewX(${n(o.pli ?? 0)}) scale(${+(o.sx ?? 1).toFixed(3)} ${+(o.sy ?? 1).toFixed(3)}) translate(-300 -566)">${coupe || o.brasDevant ? "" : bA}${coupe ? "" : bB}${corps}${o.brasDevant && !coupe ? bA : ""}${o.sur ?? ""}</g>`;
 }
 /** Bino entier. `p` : préfixe des dégradés posés par binoDefs(p). */

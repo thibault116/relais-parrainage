@@ -2,6 +2,7 @@
 import { useEffect, useId, useMemo, useRef, type RefObject } from "react";
 import { BINO_VIEWBOX, REPOS_D, REPOS_G, binoDefs, binoMarkup, type Pose, type Trio } from "@/lib/pepite/rig";
 import { clip, type ClipName } from "@/lib/pepite/motion";
+import { bonnet } from "@/lib/pepite/noel";
 import { calm } from "../lab/lab-core";
 
 /** Mouvement ajouté de l'extérieur : balancement et écrasement quand on le déplace. */
@@ -29,7 +30,7 @@ export function Bino({ mood = "idle", pose: fixed, follow = false, push, classNa
 }) {
   const id = "b" + useId().replace(/[^a-zA-Z0-9]/g, "");
   const svg = useRef<SVGSVGElement>(null), stage = useRef<SVGGElement>(null);
-  const draw = useMemo(() => (pose: Pose) => binoMarkup(pose, id), [id]);
+  const draw = useMemo(() => (pose: Pose) => binoMarkup(bonnet() ? { ...pose, noel: true } : pose, id), [id]);
   const own = useRef(fixed);
   useEffect(() => { own.current = fixed; });
   // Premier dessin fixe : la suite est écrite directement, sans repasser par React.

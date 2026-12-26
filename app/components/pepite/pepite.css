@@ -79,3 +79,6 @@ body:has(.premium-tour, .bp, .bf[open]) .pep { visibility: hidden; }
 .pep-bulle[data-below] p::after { top: -8.5px; bottom: auto; border-width: 2.5px 0 0 2.5px; border-radius: 3px 0 0; }
 @keyframes pep-pop { from { opacity: 0; transform: scale(.6); } }
 @media (max-width: 900px) { body:has(.mobile-dm.open, .service-chat, .mobile-conversation-open) .pep-bulle { display: none; } }
+
+/* Le vomi géant : par-dessus la page, derrière Bino, et transparent aux clics. */
+.pep-flaque { position: fixed; z-index: 139; inset: 0; width: 100vw; height: 100dvh; pointer-events: none; }

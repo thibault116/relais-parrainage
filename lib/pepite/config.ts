@@ -1,7 +1,7 @@
 // Ce que le compte principal règle dans Atelier → Bino, et ce que Bino dit tout seul dans sa bulle.
 import type { ClipName } from "./motion";
 export type Custom = { id: string; q: string; keys: string[]; text: string; link?: { label: string; href: string }; first?: boolean };
-export type Moment = "bonjour" | "nuit" | "deplace" | "lance" | "rattrape" | "bord" | "secoue" | "nausee" | "vomi" | "calme" | "sommeil" | "reveil" | "retour" | "defile" | "survol" | "aurevoir";
+export type Moment = "bonjour" | "nuit" | "deplace" | "lance" | "rattrape" | "bord" | "secoue" | "nausee" | "vomi" | "calme" | "sommeil" | "reveil" | "retour" | "defile" | "survol" | "aurevoir" | "tape" | "ko";
 export type BinoConfig = {
   /** Interrupteur général : éteint, Bino disparaît pour tout le monde. */
   on: boolean;
@@ -24,7 +24,9 @@ export const moments: Record<Moment, Info> = {
   bord: { label: "On le range au bord", when: "Tu le lâches contre le bord de l’écran.", mood: "wink", lines: ["Je me fais petit.", "Je surveille d’ici.", "Au coin ? J’ai rien fait !"] },
   secoue: { label: "On le secoue", when: "Tu commences à le secouer.", mood: "tournis", lines: ["Hé, doucement !", "Je suis pas une boule à neige !", "Mes lunettes ! Mes lunettes !", "Ça tourne, ça tourne…"] },
   nausee: { label: "Il a mal au ventre", when: "Tu continues à le secouer.", mood: "malade", lines: ["Stop, j’ai mal au ventre…", "Arrête, j’ai envie de vomir.", "Je te préviens, ça remonte.", "J’aurais pas dû reprendre du dessert…"] },
-  vomi: { label: "Après avoir vomi", when: "Tu l’as secoué trop longtemps.", mood: "malade", lines: ["Voilà. T’es content ?", "On n’en parle à personne, d’accord ?", "Ça va mieux. Désolé pour ton écran.", "Je t’avais prévenu…"] },
+  vomi: { label: "Après avoir vomi", when: "Tu l’as secoué trop longtemps.", mood: "malade", lines: ["Voilà. T’es content ?", "On n’en parle à personne, d’accord ?", "Ça va mieux. Désolé pour ton écran.", "Je t’avais prévenu…", "Oups. J’en ai mis partout.", "Bon… qui passe la serpillière ?"] },
+  tape: { label: "On le tape", when: "Tu cliques plusieurs fois de suite sur lui.", mood: "aie", lines: ["Aïe !", "Hé ! Pas les lunettes !", "Même pas mal. Enfin… si.", "Je vais le dire à mon parrain !", "C’est pas un buzzer !", "Tu tapes comme un débutant."] },
+  ko: { label: "Il est K.-O.", when: "Tu l’as tapé une dizaine de fois.", mood: "ko", lines: ["Je vois des pièces partout…", "Maman ?", "Allez-y sans moi…", "C’est quoi mon prénom, déjà ?"] },
   calme: { label: "Il ne se passe rien", when: "45 secondes sans bouger.", mood: "ask", soft: true, lines: ["Tu dors ?", "Allô ? Y a quelqu’un ?", "Je compte les pixels en attendant.", "Prends ton temps, je suis bien assis."] },
   sommeil: { label: "Il s’endort", when: "Une minute et demie sans bouger.", mood: "sleep", soft: true, lines: ["Zzz… non, pas 2 € la veste…", "Zzz… livraison gratuite… Zzz…", "Juste cinq minutes…"] },
   reveil: { label: "Il se réveille", when: "Tu reviens pendant qu’il dort.", mood: "shock", lines: ["Hein ? Je dormais pas !", "Je reposais mes yeux. Les deux.", "Quelle heure il est ?"] },

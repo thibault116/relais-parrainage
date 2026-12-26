@@ -1,6 +1,7 @@
 "use client";
 // Refonte progressive (Claude) : accueil de l'interface privée memberUiV2.
 // Composant purement visuel : il lit les API existantes et délègue la navigation au parent.
+import { BinoEmpty } from "../pepite/bino-gate";
 import { DiscordLogo } from "../discord-logo";
 import { useEffect, useState } from "react";
 import {
@@ -214,12 +215,12 @@ export function RefonteHome({
               ))}
             </div>
           ) : (
-            <div className="rf-empty">
+            <BinoEmpty kind={mentor ? "demandes-parrain" : "demandes"}><div className="rf-empty">
               <span className="rf-empty-ic"><Inbox /></span>
               <strong>Aucune demande en attente</strong>
               <p>Les demandes sans réponse apparaissent ici.</p>
               {!mentor && <button className="rf-btn primary" onClick={onExplore}>Voir les prestations</button>}
-            </div>
+            </div></BinoEmpty>
           )}
         </section>
       </div>

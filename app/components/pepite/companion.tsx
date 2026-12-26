@@ -1,7 +1,7 @@
 "use client";
 // Bino sur le site : on le déplace, on le lance, on le range au bord, et on lui parle.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { usePathname } from "next/navigation";
 import { ArrowUp, PanelRightClose, RotateCcw, X } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { answer, ask, learn, question, starters, type Reply, type Role } from "@/lib/pepite/brain";
@@ -9,7 +9,9 @@ import { defaultConfig, moments, pick, type Moment } from "@/lib/pepite/config";
 import type { ClipName } from "@/lib/pepite/motion";
 import { calm } from "../lab/lab-core";
 import { Bino, type Push } from "./pepite";
-import { PLAY, useBinoConfig, type Play } from "./bino-config";
+import { Flaque } from "./flaque";
+import { bonnet } from "@/lib/pepite/noel";
+import { PLAY, useBinoConfig, useInApp, type Play } from "./bino-config";
 import "./pepite.css";
 
 export const pepiteKey = "mentora-pepite";
@@ -29,9 +31,9 @@ const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 export function PepiteCompanion() {
   const { data: session } = authClient.useSession();
   const config = useBinoConfig(true), conf = useRef(defaultConfig);
-  const path = usePathname(), tab = useSearchParams().get("mobile") || "home";
-  // Pas de Bino sur l'accueil, ni celui des visiteurs ni celui de l'espace membre.
-  const home0 = path === "/" && ["home", "discover"].includes(tab);
+  const path = usePathname(), inApp = useInApp();
+  // Pas de Bino sur la page d'accueil du site, celle des visiteurs. Dans l'app, il est partout.
+  const home0 = path === "/" && !inApp;
   const [open, setOpen] = useState(false),
     [mood, setMood] = useState<ClipName>("idle"),
     [side, setSide] = useState<"left" | "right" | undefined>(),
@@ -41,7 +43,8 @@ export function PepiteCompanion() {
     [first, setFirst] = useState<string[]>([]),
     [busy, setBusy] = useState(false),
     [draft, setDraft] = useState(""),
-    [bulle, setBulle] = useState<{ key: number; text: string } | null>(null);
+    [bulle, setBulle] = useState<{ key: number; text: string } | null>(null),
+    [flaque, setFlaque] = useState<{ key: number; x: number; y: number } | null>(null);
   const body = useRef<HTMLButtonElement>(null), panel = useRef<HTMLElement>(null), log = useRef<HTMLDivElement>(null), input = useRef<HTMLInputElement>(null);
   const at = useRef({ x: 0, y: 0, vx: 0, vy: 0 }), saved = useRef<Saved>({ rx: 1, ry: 1 }), push = useRef<Push>({ rot: 0, squash: 0 });
   const raf = useRef(0), revert = useRef<ReturnType<typeof setTimeout>>(undefined), thinking = useRef<ReturnType<typeof setTimeout>>(undefined), role = useRef<Role>("beginner"), opened = useRef(false), seq = useRef(0);
@@ -49,6 +52,7 @@ export function PepiteCompanion() {
 
   const bubble = useRef<HTMLDivElement>(null), box = useRef({ w: 0, h: 0 }), quiet = useRef<ReturnType<typeof setTimeout>>(undefined), next = useRef<ReturnType<typeof setTimeout>>(undefined), said = useRef({ text: "", at: -SOFT, idle: -1e9 });
   const sick = useRef({ score: 0, t: 0, level: 0, ways: [0, 0], ends: [0, 0], out: false }), flying = useRef(false);
+  const hits = useRef({ n: 0, at: -1e9 }), opening = useRef<ReturnType<typeof setTimeout>>(undefined), jet = useRef<ReturnType<typeof setTimeout>>(undefined);
   const hidden = off || home0 || !config?.on;
   useEffect(() => { if (config) { conf.current = config; learn(config.answers); } }, [config]);
 
@@ -64,8 +68,8 @@ export function PepiteCompanion() {
   const place = useCallback(() => {
     const b = bubble.current;
     if (!b) return;
-    const { w, h } = size(), p = at.current, mid = p.x + w / 2, x = clamp(mid - box.current.w / 2, 8, Math.max(8, innerWidth - box.current.w - 8)), below = p.y - box.current.h - 12 < 8;
-    b.style.transform = `translate3d(${x.toFixed(1)}px,${(below ? p.y + h + 12 : p.y - box.current.h - 12).toFixed(1)}px,0)`;
+    const { w, h } = size(), p = at.current, mid = p.x + w / 2, x = clamp(mid - box.current.w / 2, 8, Math.max(8, innerWidth - box.current.w - 8)), gap = bonnet() ? 24 : 12, below = p.y - box.current.h - gap < 8;
+    b.style.transform = `translate3d(${x.toFixed(1)}px,${(below ? p.y + h + 12 : p.y - box.current.h - gap).toFixed(1)}px,0)`;
     b.style.setProperty("--tail", `${clamp(mid - x, 20, box.current.w - 20).toFixed(1)}px`);
     b.toggleAttribute("data-below", below);
   }, []);
@@ -164,10 +168,10 @@ export function PepiteCompanion() {
     if (Array.isArray(past)) { setLines(past); seq.current = Math.max(0, ...past.map((l) => l.key)) + 1; }
     const change = (e: Event) => { const hidden = !!(e as CustomEvent<boolean>).detail; saved.current = { ...saved.current, off: hidden }; write("localStorage", pepiteKey, saved.current); setOff(hidden); if (hidden) setOpen(false); };
     window.addEventListener("mentora-pepite-off", change);
-    return () => { window.removeEventListener("mentora-pepite-off", change); clearTimeout(revert.current); clearTimeout(thinking.current); clearTimeout(quiet.current); clearTimeout(next.current); cancelAnimationFrame(raf.current); };
+    return () => { window.removeEventListener("mentora-pepite-off", change); clearTimeout(revert.current); clearTimeout(thinking.current); clearTimeout(quiet.current); clearTimeout(next.current); clearTimeout(opening.current); clearTimeout(jet.current); cancelAnimationFrame(raf.current); };
   }, []);
   // Il disparaît (accueil, bouton d'arrêt) : rien ne reste ouvert ni en suspens.
-  useEffect(() => { if (!hidden) return; clearTimeout(revert.current); hush(); drag.current = null; sick.current = { score: 0, t: 0, level: 0, ways: [0, 0], ends: [0, 0], out: false }; opened.current = false; setOpen(false); setMood("idle"); settle(); }, [hidden, hush, settle]);
+  useEffect(() => { if (!hidden) return; clearTimeout(revert.current); clearTimeout(opening.current); clearTimeout(jet.current); opening.current = undefined; hits.current = { n: 0, at: -1e9 }; setFlaque(null); hush(); drag.current = null; sick.current = { score: 0, t: 0, level: 0, ways: [0, 0], ends: [0, 0], out: false }; opened.current = false; setOpen(false); setMood("idle"); settle(); }, [hidden, hush, settle]);
   useEffect(() => {
     if (hidden) return;
     // Un saut ou un lancer en cours vise déjà le bon endroit : on ne le coupe pas.
@@ -299,6 +303,9 @@ export function PepiteCompanion() {
     settle(); hush(); tuck(undefined);
     put(clamp(at.current.x, 8, r.right), clamp(at.current.y, 60, r.bottom - 12)); store();
     play("vomi", 3000);
+    // Quand la bouche s'ouvre, ça part vers l'écran.
+    clearTimeout(jet.current);
+    jet.current = setTimeout(() => setFlaque({ key: seq.current++, x: at.current.x + r.w * 0.49, y: at.current.y + r.h * 0.7 }), 560);
     next.current = setTimeout(() => { sick.current.out = false; play("malade", 2600); say("vomi", line); }, 2950);
   };
   /** Compte les allers-retours rapides de la main. */
@@ -322,6 +329,31 @@ export function PepiteCompanion() {
     if (worse) say(level === 2 ? "nausee" : "secoue");
   };
 
+  /* ---- taper ---- */
+  /** Un coup, venu de la gauche (1) ou de la droite (-1). Au dixième, il s'écroule. */
+  const punch = (way: number, line?: string) => {
+    const h = hits.current;
+    h.n++; h.at = performance.now();
+    settle(); clearTimeout(next.current);
+    if (h.n >= 10) {
+      h.n = 0; sick.current.out = true;
+      play("ko"); say("ko", line);
+      next.current = setTimeout(() => { sick.current.out = false; play("shock", 900); }, 3600);
+      return;
+    }
+    play("aie", 700);
+    if (h.n % 3 === 1) say("tape", line);
+    if (calm()) return;
+    const start = performance.now();
+    const kick = (t: number) => {
+      const k = Math.min(1, (t - start) / 520), left = (1 - k) ** 2;
+      push.current.rot = way * 30 * left * Math.cos(k * 13);
+      push.current.squash = 0.55 * left * Math.cos(k * 16);
+      if (k < 1) raf.current = requestAnimationFrame(kick); else settle();
+    };
+    raf.current = requestAnimationFrame(kick);
+  };
+
   /* ---- les essais lancés depuis l'atelier ---- */
   const act = ({ moment, text }: Play) => {
     if (drag.current || sick.current.out) return;
@@ -343,6 +375,12 @@ export function PepiteCompanion() {
       raf.current = requestAnimationFrame(step);
     };
     if (moment === "vomi") return shake(2600, () => vomit(line));
+    if (moment === "tape" || moment === "ko") {
+      const total = moment === "ko" ? 10 : 3;
+      hits.current.n = 0;
+      const serie = (i: number) => { punch(i % 2 ? -1 : 1, moment === "ko" && i < total - 1 ? undefined : line); if (i < total - 1) next.current = setTimeout(() => serie(i + 1), 190); };
+      return serie(0);
+    }
     if (moment === "secoue") return shake(900, () => { play("tournis", 2400); speak(); });
     if (moment === "nausee") return shake(1500, () => { play("malade", 3400); speak(); });
     if (moment === "lance" && !calm()) { settle(); at.current.vx = at.current.x > innerWidth / 2 ? -34 : 34; at.current.vy = -20; return fling(true, true, line); }
@@ -385,7 +423,7 @@ export function PepiteCompanion() {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 7) return;
-    if (!d.moved) { d.moved = dragged.current = true; sick.current = { score: 0, t: performance.now(), level: 0, ways: [0, 0], ends: [e.clientX, e.clientY], out: false }; setSide(undefined); play("drag"); }
+    if (!d.moved) { clearTimeout(opening.current); opening.current = undefined; d.moved = dragged.current = true; sick.current = { score: 0, t: performance.now(), level: 0, ways: [0, 0], ends: [e.clientX, e.clientY], out: false }; setSide(undefined); play("drag"); }
     const { w, h } = size(), x = clamp(d.left + e.clientX - d.x, -w * 0.5, innerWidth - w * 0.5), y = clamp(d.top + e.clientY - d.y, 24, innerHeight - h), t = performance.now(), dt = Math.max(8, t - d.t);
     // Vitesse lissée : elle sert au lancer et au balancement.
     at.current.vx = clamp(at.current.vx * 0.6 + ((x - at.current.x) / dt) * 16 * 0.4, -FAST, FAST);
@@ -449,10 +487,21 @@ export function PepiteCompanion() {
     put(clamp(at.current.x + way[0] * 24, 8, r.right), clamp(at.current.y + way[1] * 24, 60, r.bottom));
     store();
   };
-  const click = () => {
+  const click = (e: MouseEvent<HTMLButtonElement>) => {
     if (sick.current.out) return;
     if (dragged.current) { dragged.current = false; return; }
-    if (!open) return show();
+    if (!open) {
+      // Au clavier, ou avec un lecteur d'écran, il n'y a pas de coups : on ouvre tout de suite.
+      if (e.detail === 0) return show();
+      const again = opening.current !== undefined || performance.now() - hits.current.at < 900;
+      clearTimeout(opening.current); opening.current = undefined;
+      if (again) return punch(e.clientX < at.current.x + size().w / 2 ? 1 : -1);
+      // Un seul clic ouvre la discussion ; un deuxième aussitôt après, et c'est un coup.
+      hits.current.n = 0;
+      if (!calm()) land(0.35);
+      opening.current = setTimeout(() => { opening.current = undefined; show(); }, 280);
+      return;
+    }
     // Chatouilles : une réaction différente à chaque fois.
     const list: ClipName[] = ["laugh", "love", "wink", "cool", "danse", "shock"];
     play(list[seq.current++ % list.length], 1500);
@@ -494,13 +543,14 @@ export function PepiteCompanion() {
       </section>
       <button
         ref={body} type="button" className="pep-body" data-side={open ? undefined : side} aria-expanded={open}
-        aria-label={open ? "Bino" : "Parler à Bino, l’aide de Mentora"} title={open ? undefined : "Clique pour me parler, glisse pour me déplacer"}
+        aria-label={open ? "Bino" : "Parler à Bino, l’aide de Mentora"} title={open ? undefined : "Un clic pour me parler, plusieurs pour me taper, glisse pour me déplacer"}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={keys} onClick={click}
         onPointerEnter={(e) => { if (e.pointerType === "mouse" && !open && !drag.current && !hovering.current) { hovering.current = true; if (sick.current.out || moving.current) return; play("wave", 1500); clearTimeout(next.current); next.current = setTimeout(() => { if (hovering.current && !drag.current) say("survol"); }, 2500); } }}
         onPointerLeave={() => { if (hovering.current && !sick.current.out) clearTimeout(next.current); hovering.current = false; }}
       >
         <Bino mood={mood} follow push={push} />
       </button>
+      {flaque && <Flaque key={flaque.key} x={flaque.x} y={flaque.y} onEnd={() => setFlaque(null)} />}
       {bulle && !open && <div ref={bubble} className="pep-bulle" aria-hidden="true"><p key={bulle.key}>{bulle.text}</p></div>}
     </div>
   );

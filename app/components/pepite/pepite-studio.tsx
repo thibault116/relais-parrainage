@@ -10,8 +10,8 @@ import { playBino, useBinoConfig } from "./bino-config";
 import { Paroles, Questions, Switch, useSave } from "./bino-reglages";
 import { momentIds, moments } from "@/lib/pepite/config";
 import "./studio.css";
-const moods: [ClipName, string][] = [["idle", "Au calme"], ["wave", "Coucou"], ["talk", "Il parle"], ["think", "Il cherche"], ["ask", "Il se demande"], ["wink", "D’accord"], ["point", "Par là"], ["cool", "Fier de lui"], ["gagne", "Vendu"], ["danse", "Il danse"], ["cherche", "Sans lunettes"], ["happy", "Bravo"], ["laugh", "Mort de rire"], ["love", "Il adore"], ["shock", "Surpris"], ["sad", "Triste"], ["angry", "Fâché"], ["sleep", "Il dort"], ["walk", "Il marche"], ["drag", "On le soulève"], ["tournis", "La tête qui tourne"], ["malade", "Mal au ventre"], ["vomi", "Il vomit"]];
-const vides: [EmptyKind, string][] = [["contacts", "Demandes de contact"], ["messages", "Messages"], ["notifications", "Notifications"]];
+const moods: [ClipName, string][] = [["idle", "Au calme"], ["wave", "Coucou"], ["talk", "Il parle"], ["think", "Il cherche"], ["ask", "Il se demande"], ["wink", "D’accord"], ["point", "Par là"], ["cool", "Fier de lui"], ["gagne", "Vendu"], ["danse", "Il danse"], ["cherche", "Sans lunettes"], ["happy", "Bravo"], ["laugh", "Mort de rire"], ["love", "Il adore"], ["shock", "Surpris"], ["sad", "Triste"], ["angry", "Fâché"], ["sleep", "Il dort"], ["walk", "Il marche"], ["drag", "On le soulève"], ["tournis", "La tête qui tourne"], ["malade", "Mal au ventre"], ["vomi", "Il vomit"], ["aie", "Il encaisse"], ["ko", "K.-O."]];
+const vides: [EmptyKind, string][] = [["demandes", "Demandes"], ["demandes-parrain", "Demandes, côté parrain"], ["contacts", "Demandes de contact"], ["messages", "Messages"], ["notifications", "Notifications"]];
 type Launch = PartyKind | "idee" | null;
 const tabs = [["reglages", "Réglages"], ["questions", "Questions"], ["paroles", "Paroles"], ["essais", "Essais"]] as const;
 type Tab = (typeof tabs)[number][0];
@@ -40,13 +40,13 @@ export function BinoStudio() {
         <Switch on={config.talk} disabled={busy || !config.on} label="Il parle tout seul" help="Ses petites bulles quand on le déplace, le secoue, ou qu’il ne se passe rien. Éteint, il répond seulement quand on lui écrit." onChange={(value) => void save({ action: "switch", key: "talk", value })} />
         <Switch on={!off} disabled={!config.on} label="Visible sur cet appareil" help="Ne change que ton écran, ici." onChange={toggle} />
         {error && <p role="alert" className="ps-error">{error}</p>}
-        <p className="at-note">Il ne se montre jamais sur l’accueil.</p>
+        <p className="at-note">Il est partout dans l’app, accueil compris. Il ne se montre pas sur la page d’accueil du site, celle qu’on voit sans être connecté.</p>
       </section>}
       {config && tab === "questions" && <Questions config={config} />}
       {config && tab === "paroles" && <Paroles config={config} />}
       {tab === "essais" && <>
       <section className="ps-block"><h2>Ses réactions</h2>
-        <p>Chaque bouton joue la vraie réaction, avec le Bino de ton écran. Tu peux aussi le secouer toi-même : garde le doigt ou la souris appuyé et fais des allers-retours rapides pendant quatre secondes.</p>
+        <p>Chaque bouton joue la vraie réaction, avec le Bino de ton écran. Tu peux aussi le secouer toi-même : garde le doigt ou la souris appuyé et fais des allers-retours rapides pendant quatre secondes. Pour le taper, clique plusieurs fois de suite sur lui ; un seul clic ouvre la discussion.</p>
         <div className="ps-moods" role="group" aria-label="Réactions à jouer">{momentIds.map((id) => <button type="button" key={id} disabled={!config?.on || off} onClick={() => playBino({ moment: id })}>{moments[id].label}</button>)}</div>
       </section>
       <ol className="ps-tests">

@@ -16,6 +16,10 @@ export function useBinoConfig(owner: boolean) {
   }, [owner]);
   return owner ? value : null;
 }
+/** Vrai dans l'app. L'accueil public, lui, partage la même adresse « / ». */
+let inApp = false;
+export function markInApp(value: boolean) { inApp = value; for (const f of listeners) f(); }
+export const useInApp = () => useSyncExternalStore(listen, () => inApp, () => false);
 /** Demande au Bino affiché à l'écran de jouer un moment, avec une phrase précise ou non. */
 export const PLAY = "mentora-bino-joue";
 export type Play = { moment: Moment; text?: string };

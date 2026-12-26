@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { ask, answer, entries, learn, match, question, starters } from "../lib/pepite/brain";
 import { LINE_MAX, defaultConfig, momentIds, moments, pick } from "../lib/pepite/config";
 import { binoAction, binoSchema } from "../lib/pepite/schema";
+import { bonnet } from "../lib/pepite/noel";
 import { clips } from "../lib/pepite/motion";
 import { binoMarkup } from "../lib/pepite/rig";
 const says: [string, string][] = [
@@ -50,4 +51,6 @@ assert.equal(pick("bord", { ...defaultConfig, muted: moments.bord.lines }), "");
 assert.ok(binoSchema.safeParse(defaultConfig).success);
 const save = (href: string) => binoAction.safeParse({ action: "answer-save", answer: { id: "", q: "Question", keys: [], text: "Réponse", link: { label: "Voir", href } } }).success;
 for (const h of ["/guides", "https://exemple.fr/a"]) assert.ok(save(h), h); for (const h of ["javascript:alert(1)", "//mal.fr", "/\\mal.fr", "http://exemple.fr", "https://a:b@mal.fr", "guides"]) assert.ok(!save(h), h);
+for (const [d, on] of [[[2026, 11, 26], true], [[2027, 0, 1, 23, 59], true], [[2027, 0, 2], false]] as [[number, number, number], boolean][]) assert.equal(bonnet(new Date(...d)), on);
+assert.ok(binoMarkup({ noel: true }).includes("#ec2f4b") && !binoMarkup({}).includes("#ec2f4b"));
 console.log(`bino : ${says.length} questions comprises, ${entries.length} réponses, ${Object.keys(clips).length} animations`);
