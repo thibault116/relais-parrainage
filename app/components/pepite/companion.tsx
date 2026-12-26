@@ -1,12 +1,12 @@
 "use client";
-// Pépite sur le site : on le déplace, on le lance, on le range au bord, et on lui parle.
+// Bino sur le site : on le déplace, on le lance, on le range au bord, et on lui parle.
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from "react";
 import { ArrowUp, PanelRightClose, RotateCcw, X } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { answer, ask, question, starters, type Reply, type Role } from "@/lib/pepite/brain";
 import type { ClipName } from "@/lib/pepite/motion";
 import { calm } from "../lab/lab-core";
-import { Pepite, type Push } from "./pepite";
+import { Bino, type Push } from "./pepite";
 import "./pepite.css";
 
 export const pepiteKey = "mentora-pepite";
@@ -42,7 +42,7 @@ export function PepiteCompanion() {
     if (ms) revert.current = setTimeout(() => setMood("idle"), ms);
   }, []);
   // Caché dans une conversation, il mesure 0 : on garde alors sa taille prévue.
-  const size = () => ({ w: body.current?.offsetWidth || (innerWidth > 900 ? 84 : 70), h: body.current?.offsetHeight || (innerWidth > 900 ? 92 : 77) });
+  const size = () => ({ w: body.current?.offsetWidth || (innerWidth > 900 ? 96 : 80), h: body.current?.offsetHeight || (innerWidth > 900 ? 86 : 72) });
   const put = useCallback((x: number, y: number) => {
     at.current.x = x; at.current.y = y;
     if (body.current) body.current.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
@@ -61,7 +61,7 @@ export function PepiteCompanion() {
   /** Où il se tient quand elle est ouverte : assis sur le bord de la fenêtre. */
   const perch = useCallback(() => {
     const p = panel.current, { h } = size();
-    return p ? { x: p.offsetLeft + 16, y: p.offsetTop - h + 13 } : home();
+    return p ? { x: p.offsetLeft + 16, y: p.offsetTop - h + 5 } : home();
   }, [home]);
   const settle = useCallback(() => { cancelAnimationFrame(raf.current); moving.current = false; push.current.rot = 0; push.current.squash = 0; at.current.vx = at.current.vy = 0; }, []);
   /** Il saute d'un endroit à l'autre. */
@@ -283,7 +283,7 @@ export function PepiteCompanion() {
     if (dragged.current) { dragged.current = false; return; }
     if (!open) return show();
     // Chatouilles : une réaction différente à chaque fois.
-    const list: ClipName[] = ["laugh", "love", "wink", "gem", "shock"];
+    const list: ClipName[] = ["laugh", "love", "wink", "cool", "danse", "shock"];
     play(list[seq.current++ % list.length], 1500);
   };
   if (off) return null;
@@ -293,41 +293,42 @@ export function PepiteCompanion() {
       {open && <div className="pep-shade" onClick={() => hide()} />}
       <section ref={panel} className="pep-panel" data-near={near} hidden={!open} role="dialog" aria-labelledby="pep-name" tabIndex={-1}>
         <header>
-          <div><h2 id="pep-name">Pépite</h2><p>Réponses écrites par Mentora</p></div>
+          <div><h2 id="pep-name">Bino</h2><p>Réponses écrites par Mentora</p></div>
           <button type="button" onClick={restart} disabled={!lines.length} aria-label="Recommencer la discussion" title="Recommencer"><RotateCcw size={18} /></button>
-          <button type="button" onClick={() => { tuck(near); hide(false); }} aria-label="Ranger Pépite au bord de l’écran" title="Ranger au bord"><PanelRightClose size={19} style={near === "left" ? { transform: "scaleX(-1)" } : undefined} /></button>
+          <button type="button" onClick={() => { tuck(near); hide(false); }} aria-label="Ranger Bino au bord de l’écran" title="Ranger au bord"><PanelRightClose size={19} style={near === "left" ? { transform: "scaleX(-1)" } : undefined} /></button>
           <button type="button" onClick={() => hide()} aria-label="Fermer la discussion" title="Fermer"><X size={20} /></button>
         </header>
         <div className="pep-log" ref={log}>
-          <div className="pep-said" data-last={lines.length ? undefined : ""}><p>Salut, moi c’est Pépite. Tu cherches quoi ?</p></div>
+          <div className="pep-said" data-last={lines.length ? undefined : ""}><p>Salut, moi c’est Bino. Tu cherches quoi ?</p></div>
           <div role="log" aria-live="polite">
             {lines.map((l, i) => l.me !== undefined
               ? <p className="pep-me" key={l.key} data-last={i === lines.length - 1 ? "" : undefined}><span className="lab-sr">Toi : </span>{l.me}</p>
               : (
                 <div className="pep-said" key={l.key} data-last={i === lines.length - 1 ? "" : undefined}>
-                  <span className="lab-sr">Pépite : </span>
+                  <span className="lab-sr">Bino : </span>
                   <p>{l.reply!.text}</p>
                   {l.reply!.steps && <ol>{l.reply!.steps.map((s) => <li key={s}>{s}</li>)}</ol>}
                   {l.reply!.links && <div className="pep-links">{l.reply!.links.map((a) => <a key={a.href} href={a.href} {...(a.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : { onClick: () => hide(false) })}>{a.label}</a>)}</div>}
                 </div>
               ))}
           </div>
-          {busy && <p className="pep-wait" role="status"><span className="lab-sr">Pépite cherche…</span><i /><i /><i /></p>}
+          {busy && <p className="pep-wait" role="status"><span className="lab-sr">Bino cherche…</span><i /><i /><i /></p>}
           {ideas.length > 0 && <div className="pep-ideas" role="group" aria-label="Questions proposées">{ideas.map((id) => <button type="button" key={id} onClick={() => send(question(id), id)}>{question(id)}</button>)}</div>}
+          {!last && <a className="pep-test" href="/atelier/bino">Tester mes 5 scènes</a>}
         </div>
         <form onSubmit={submit}>
-          <input ref={input} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={300} placeholder="Écris ta question" aria-label="Ta question à Pépite" autoComplete="off" enterKeyHint="send" />
+          <input ref={input} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={300} placeholder="Écris ta question" aria-label="Ta question à Bino" autoComplete="off" enterKeyHint="send" />
           <button type="submit" disabled={!draft.trim() || busy} aria-label="Envoyer"><ArrowUp size={20} /></button>
         </form>
       </section>
       <button
         ref={body} type="button" className="pep-body" data-side={open ? undefined : side} aria-expanded={open}
-        aria-label={open ? "Pépite" : "Parler à Pépite, l’aide de Mentora"} title={open ? undefined : "Clique pour me parler, glisse pour me déplacer"}
+        aria-label={open ? "Bino" : "Parler à Bino, l’aide de Mentora"} title={open ? undefined : "Clique pour me parler, glisse pour me déplacer"}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={keys} onClick={click}
         onPointerEnter={(e) => { if (e.pointerType === "mouse" && !open && !drag.current && !hovering.current) { hovering.current = true; play("wave", 1500); } }}
         onPointerLeave={() => { hovering.current = false; }}
       >
-        <Pepite mood={mood} follow push={push} />
+        <Bino mood={mood} follow push={push} />
       </button>
     </div>
   );

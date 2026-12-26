@@ -2,29 +2,54 @@
 import { useEffect, useState } from "react";
 import { answer, entries } from "@/lib/pepite/brain";
 import type { ClipName } from "@/lib/pepite/motion";
-import { Pepite } from "./pepite";
+import { Bino } from "./pepite";
+import { BinoFete, BinoIdeeScene, BinoVide, type EmptyKind, type PartyKind } from "./bino-scenes";
+import { askBinoVisit } from "./bino-visit";
 import { pepiteKey } from "./companion";
 import "./studio.css";
-const moods: [ClipName, string][] = [["idle", "Au calme"], ["wave", "Coucou"], ["talk", "Il parle"], ["think", "Il cherche"], ["ask", "Il se demande"], ["wink", "D’accord"], ["point", "Par là"], ["gem", "Pépite trouvée"], ["happy", "Bravo"], ["laugh", "Mort de rire"], ["love", "Il adore"], ["shock", "Surpris"], ["sad", "Triste"], ["angry", "Fâché"], ["sleep", "Il dort"], ["walk", "Il marche"], ["drag", "On le soulève"]];
-export function PepiteStudio() {
+const moods: [ClipName, string][] = [["idle", "Au calme"], ["wave", "Coucou"], ["talk", "Il parle"], ["think", "Il cherche"], ["ask", "Il se demande"], ["wink", "D’accord"], ["point", "Par là"], ["cool", "Fier de lui"], ["gagne", "Vendu"], ["danse", "Il danse"], ["cherche", "Sans lunettes"], ["happy", "Bravo"], ["laugh", "Mort de rire"], ["love", "Il adore"], ["shock", "Surpris"], ["sad", "Triste"], ["angry", "Fâché"], ["sleep", "Il dort"], ["walk", "Il marche"], ["drag", "On le soulève"]];
+const vides: [EmptyKind, string][] = [["demandes", "Demandes"], ["demandes-parrain", "Demandes, côté parrain"], ["messages", "Messages"], ["notifications", "Notifications"]];
+type Launch = PartyKind | "idee" | null;
+export function BinoStudio() {
+  const [launch, setLaunch] = useState<Launch>(null), [vide, setVide] = useState<EmptyKind>("demandes");
+  const close = () => setLaunch(null);
   const [mood, setMood] = useState<ClipName>("wave"), [off, setOff] = useState(false), [mentor, setMentor] = useState(false);
   useEffect(() => { try { setOff(!!JSON.parse(localStorage.getItem(pepiteKey) || "null")?.off); } catch {} }, []);
   const toggle = () => { window.dispatchEvent(new CustomEvent("mentora-pepite-off", { detail: !off })); setOff(!off); };
   return (
     <>
+      <section className="ps-intro">
+        <h1>Bino</h1>
+        <p>Cinq scènes à lancer. Tu es le seul à les voir, et les essais ne changent rien à tes demandes ni à tes avis.</p>
+      </section>
+      <ol className="ps-tests">
+        <li>
+          <div><h2>Les pages vides</h2><p>Bino dit quoi faire ensuite. Sur ton compte, il apparaît dès qu’une de ces pages est vide.</p>
+            <div className="ps-moods" role="group" aria-label="Page vide à voir">{vides.map(([id, label]) => <button type="button" key={id} aria-pressed={vide === id} onClick={() => setVide(id)}>{label}</button>)}</div></div>
+          <div className="ps-live"><BinoVide key={vide} kind={vide} /></div>
+        </li>
+        <li><div><h2>La visite guidée</h2><p>Il accueille un nouveau et lui montre le site étape par étape. La visite s’ouvre sur ton vrai compte.</p>
+          <div className="ps-go"><button type="button" onClick={() => askBinoVisit("beginner")}>Visite d’un débutant</button><button type="button" onClick={() => askBinoVisit("mentor")}>Visite d’un parrain</button></div></div></li>
+        <li><div><h2>La page introuvable</h2><p>Bino a perdu ses lunettes. Touche-les pour les lui rendre.</p>
+          <div className="ps-go"><a href="/page-introuvable">Ouvrir une page qui n’existe pas</a></div></div></li>
+        <li><div><h2>Les bons moments</h2><p>Il fête ce qui compte, une seule fois.</p>
+          <div className="ps-go"><button type="button" onClick={() => setLaunch("premiere")}>Première prestation</button><button type="button" onClick={() => setLaunch("avis")}>Avis reçu</button><button type="button" onClick={() => setLaunch("palier")}>Palier de fidélité</button></div></div></li>
+        <li><div><h2>Parrain et débutant</h2><p>Ses deux moitiés se séparent pour montrer qui fait quoi.</p>
+          <div className="ps-go"><button type="button" onClick={() => setLaunch("idee")}>Voir Bino se séparer</button></div></div></li>
+      </ol>
+      {launch === "idee" ? <BinoIdeeScene onClose={close} /> : launch && <BinoFete key={launch} kind={launch} onClose={close} />}
       <section className="ps-top">
-        <div className="ps-stage"><Pepite mood={mood} follow label="Pépite, la mascotte de Mentora" /></div>
+        <div className="ps-stage"><Bino mood={mood} follow label="Bino, la mascotte de Mentora" /></div>
         <div>
-          <h1>Pépite</h1>
-          <p>Dans la revente, une pépite, c’est la bonne trouvaille que personne n’avait vue. Son corps est une moitié du M de Mentora. L’autre moitié, c’est le membre qu’il aide.</p>
-          <p>Il porte une étiquette de prix sur la tête : elle montre ce qu’il est en train de faire.</p>
+          <h2>Ses humeurs</h2>
+          <p>Bino, comme binôme et binocles. Sa moitié claire est le débutant, sa moitié foncée est le parrain.</p>
           <div className="ps-moods" role="group" aria-label="Humeurs">{moods.map(([id, label]) => <button type="button" key={id} aria-pressed={mood === id} onClick={() => setMood(id)}>{label}</button>)}</div>
         </div>
       </section>
       <section className="ps-block">
         <h2>Sur le site</h2>
         <p>Il est visible sur toutes les pages, pour ton compte seulement. Clique dessus pour lui parler, glisse-le pour le déplacer, lance-le pour le faire rebondir. Lâché tout au bord de l’écran, il se range et ne laisse dépasser que la moitié.</p>
-        <button type="button" className="at-cta" aria-pressed={!off} onClick={toggle}>{off ? "Montrer Pépite sur cet appareil" : "Cacher Pépite sur cet appareil"}</button>
+        <button type="button" className="at-cta" aria-pressed={!off} onClick={toggle}>{off ? "Montrer Bino sur cet appareil" : "Cacher Bino sur cet appareil"}</button>
       </section>
       <section className="ps-block">
         <h2>Sa façon d’être</h2>

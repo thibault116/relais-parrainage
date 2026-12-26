@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { X, ArrowLeft, ArrowRight } from "lucide-react";
 export type TourStep = {
   tab: string;
@@ -15,6 +15,7 @@ export function MemberUITour({
   onPause,
   onDone,
   onNavigate,
+  guide,
 }: {
   steps: TourStep[];
   index: number;
@@ -22,6 +23,8 @@ export function MemberUITour({
   onPause: () => void;
   onDone: () => void;
   onNavigate: (tab: string, screen: string) => void;
+  /** Personnage qui accompagne la visite. */
+  guide?: ReactNode;
 }) {
   const step = steps[Math.min(index, steps.length - 1)],
     bubble = useRef<HTMLDivElement>(null),
@@ -155,6 +158,7 @@ export function MemberUITour({
             }}
           />
         )}
+        {guide}
         <small>
           PRISE EN MAIN · {index + 1}/{steps.length}
         </small>

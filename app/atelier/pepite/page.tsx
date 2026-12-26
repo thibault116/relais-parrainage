@@ -1,2 +1,3 @@
-import { PepiteStudio } from "@/app/components/pepite/pepite-studio";
-export default function Page() { return <PepiteStudio />; }
+import { redirect } from "next/navigation";
+// Ancienne adresse de la mascotte.
+export default function Page() { redirect("/atelier/bino"); }

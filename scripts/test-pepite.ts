@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { ask, answer, entries, match, question, starters } from "../lib/pepite/brain";
 import { clips } from "../lib/pepite/motion";
-import { pepiteMarkup, pepiteHead } from "../lib/pepite/rig";
+import { binoMarkup } from "../lib/pepite/rig";
 const says: [string, string][] = [
   ["comment j'achète des crédits ?", "acheter-credits"], ["acheter credit", "acheter-credits"], ["je veux recharger mon compte", "acheter-credits"],
   ["c koi les crédits", "credits"], ["jai payé mais jai pas recu mes credits", "credits-pas-recus"], ["combien il me reste de crédits", "solde"],
@@ -15,7 +15,7 @@ const says: [string, string][] = [
   ["les notifications marchent pas", "notifications"], ["installer sur iphone", "installer"], ["relier mon discord", "discord"],
   ["supprimer mon compte", "masquer-profil"], ["changer ma photo de profil", "profil"], ["signaler quelqu'un", "signaler"],
   ["le site bug", "bug"], ["je veux parler à un humain", "humain"], ["salut", "bonjour"], ["Bonjour !", "bonjour"], ["merci beaucoup", "merci"],
-  ["t'es qui", "qui"], ["tu es une ia ?", "ia"], ["raconte moi une blague", "blague"], ["comment laisser un avis", "avis"],
+  ["t'es qui", "qui"], ["c'est qui bino", "qui"], ["pourquoi tu as des lunettes", "lunettes"], ["tu es une ia ?", "ia"], ["raconte moi une blague", "blague"], ["comment laisser un avis", "avis"],
   ["mode sombre", "apparence"], ["c'est quoi mentora", "mentora"], ["c'est gratuit ?", "gratuit"], ["parain verifier ca veut dire quoi", "verifie"],
   ["comment ecrire a quelqu'un", "messages"], ["je suis perdu", "tutoriel"], ["notifcations", "notifications"],
   ["comment on paye sur le site", "acheter-credits"], ["le parrain a refusé ma demande je récupere mes crédits ?", "annuler"], ["les crédits expirent ?", "expiration"],
@@ -36,5 +36,5 @@ for (const e of entries) {
 }
 for (const s of ["home", "credits", "payouts", "marketplace", "services", "requests", "guides", "messages", "settings", "edit", "profile", "inconnu"]) for (const r of ["beginner", "mentor"] as const) for (const id of starters(s, r, true)) assert.ok(question(id));
 for (const id of starters("", "beginner", false)) assert.ok(question(id));
-for (const [name, c] of Object.entries(clips)) for (let i = 0; i <= 40; i++) { const m = pepiteMarkup(c.f(i / 40)) + pepiteHead(c.f(i / 40)); assert.ok(!/NaN|undefined|Infinity/.test(m), `${name} ${i}`); }
-console.log(`pepite : ${says.length} questions comprises, ${entries.length} réponses, ${Object.keys(clips).length} animations`);
+for (const [name, c] of Object.entries(clips)) for (let i = 0; i <= 40; i++) { const m = binoMarkup(c.f(i / 40)); assert.ok(!/NaN|undefined|Infinity/.test(m), `${name} ${i}`); }
+console.log(`bino : ${says.length} questions comprises, ${entries.length} réponses, ${Object.keys(clips).length} animations`);

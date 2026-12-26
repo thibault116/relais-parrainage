@@ -6,6 +6,7 @@ import {useMemberProfiles} from "./member-profiles-release";
 import {MentorProfileCard} from "./mentor-profile";
 import { Wallet,AmbassadorProfileCode } from "./wallet";
 import { ChatTextbox } from "./chat-textbox";
+import { BinoEmpty } from "./pepite/bino-gate";
 import { useUx2 } from "./ux2/ux2-core";
 import {useScreenMotion,useNavigationIndicator,useMessageArrival} from "./motion-system";
 import {
@@ -835,13 +836,13 @@ export function MobileExperience({
                       <ChevronRight />
                     </button>
                   ))}
-                {!notices.length && (ux2 ? (
+                {!notices.length && <BinoEmpty kind="notifications">{ux2 ? (
                   <div className="ux2-empty">
                     <strong>Pas encore de notification</strong>
                     <p>Les nouveautés de ton compte, comme les réponses et les demandes, apparaîtront ici.</p>
                     <button className="btn" onClick={() => go("home")}>Découvrir des membres</button>
                   </div>
-                ) : <p>Aucune notification pour le moment.</p>)}
+                ) : <p>Aucune notification pour le moment.</p>}</BinoEmpty>}
               </>
             )}
           {screen === "saved" &&
@@ -1659,7 +1660,7 @@ function PrivateMessages({
                 <ChevronRight />
               </button>
             ))}
-          {!chats.length && !pairs.length && !serviceThreads?.length && (ux2 ? (
+          {!chats.length && !pairs.length && !serviceThreads?.length && <BinoEmpty kind="messages">{ux2 ? (
             <div className="ux2-empty">
               <strong>Aucune conversation pour l’instant</strong>
               <p>Pour discuter avec un membre, ouvre sa fiche et demande à le contacter.</p>
@@ -1670,7 +1671,7 @@ function PrivateMessages({
               Retrouve ici tes binômes et tes contacts acceptés. Tu peux
               demander à contacter un membre depuis sa fiche.
             </p>
-          ))}
+          )}</BinoEmpty>}
         </>
       ) : imessage ? (
         <>

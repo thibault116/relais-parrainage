@@ -1,147 +1,122 @@
-// Pépite, la mascotte de Mentora : une moitié du M (tête ronde qui flotte, corps en arche) et une étiquette dorée.
-// Un seul dessin pour tout : site, chatbot, emojis et images. pepiteMarkup(pose) rend le contenu d'un <svg viewBox="0 0 400 440">.
-export type Eyes = "open" | "happy" | "closed" | "wide" | "sad" | "angry" | "star" | "heart" | "wink" | "puppy" | "none";
-export type Mouth = "smile" | "big" | "talk" | "o" | "flat" | "sad" | "smirk" | "wob" | "teeth" | "none";
-export type Glyph = "m" | "ask" | "bang" | "dots" | "check" | "heart" | "euro" | "zzz" | "cross" | "star" | "none";
-export type HandKind = "open" | "thumb" | "point" | "fist";
-export type Hand = { x: number; y: number; rot?: number; s?: number; kind?: HandKind; flip?: boolean };
+// Bino, la mascotte de Mentora : le M du logo, un côté débutant (clair), un côté parrain (foncé), une paire de lunettes pour deux.
+// Un seul dessin pour tout : site, chatbot, emojis et images. binoMarkup(pose, préfixe) rend le contenu d'un <svg viewBox={BINO_VIEWBOX}>, pieds à y = 566.
+export type Yeux = "open" | "grand" | "clin" | "joie" | "ferme" | "serre" | "triste" | "fache" | "plisse" | "aucun";
+export type Bouche = "sourire" | "malin" | "plat" | "moue" | "triste" | "tremble" | "o" | "dents" | "grand";
+export type Trio = [number, number, number];
 export type Pose = {
-  x?: number; y?: number; rot?: number; s?: number;
-  hx?: number; hy?: number; hrot?: number; hsx?: number; hsy?: number;
-  look?: [number, number]; eyes?: Eyes; blink?: number; mouth?: Mouth; open?: number; brow?: number; blush?: number; flush?: number; es?: number;
-  squash?: number; lean?: number; footL?: [number, number]; footR?: [number, number];
-  tag?: number; glyph?: Glyph; dots?: number; lift?: number;
-  handL?: Hand | null; handR?: Hand | null;
-  tears?: number; shadow?: number;
-  under?: string; mid?: string; over?: string;
+  x?: number; y?: number; rot?: number; pli?: number; sx?: number; sy?: number;
+  /** Lunettes seules : décalage et rotation. */
+  lun?: Trio; yeux?: Yeux; look?: [number, number]; /** Œil droit seul, quand les moitiés se séparent. */ lookD?: [number, number]; blink?: number;
+  bouche?: Bouche; open?: number; mx?: number; my?: number; joues?: number; rouge?: number;
+  /** Mains : x, y, courbure du bras. */
+  al?: Trio; ar?: Trio; brasDevant?: boolean; fl?: number; fr?: number;
+  /** Les deux moitiés qui se séparent : écart, rotation de chacune, une bouche chacune. */
+  split?: number; rl?: number; rr?: number; duo?: boolean;
+  /** Il a perdu ses lunettes. */
+  nu?: boolean;
+  fond?: string; verre?: (x: number, y: number, i: number) => string; devant?: (x: number, y: number, i: number) => string;
+  /** Sur lui (suit ses mouvements), derrière lui, devant lui. */
+  sur?: string; avant?: string; apres?: string;
 };
 export const INK = "#2a0a5c";
-export const PEPITE_VIEWBOX = "0 0 400 440";
-const TAU = Math.PI * 2;
+export const BINO_VIEWBOX = "0 50 600 540";
+export const REPOS_G: Trio = [38, 512, 30], REPOS_D: Trio = [562, 512, 30];
+const NOIR = "#1a0440", OR = "#ffc93d", VX = [190, 410], VY = 176;
 const n = (x: number) => +x.toFixed(1);
-const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
-const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const smooth = (x: number) => x * x * (3 - 2 * x);
-type P = [number, number];
+let u = 0;
+type Arret = [number, string];
+const st = (a: Arret[]) => a.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join("");
+const rad = (id: string, cx: number, cy: number, r: number, a: Arret[]) => `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${r}">${st(a)}</radialGradient>`;
+const lin = (id: string, a: Arret[], x2 = 0, y2 = 1) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${st(a)}</linearGradient>`;
+/** Les identifiants reçoivent un préfixe : plusieurs Bino peuvent vivre sur la même page. */
+const scope = (html: string, p: string) => html.replace(/url\(#/g, `url(#${p}`).replace(/ id="/g, ` id="${p}`);
+const DEFS = rad("bc", 200, 170, 440, [[0, "#fff"], [0.35, "#efd8ff"], [0.68, "#c48aff"], [1, "#8b3df6"]]) + rad("bf", 420, 170, 460, [[0, "#b26aff"], [0.4, "#6d25f2"], [0.75, "#4210cf"], [1, "#2905a0"]]) +
+  `<radialGradient id="oc" cx=".36" cy=".26" r=".85">${st([[0, "#fff"], [0.4, "#f3e1ff"], [0.78, "#cf9cff"], [1, "#a25cf5"]])}</radialGradient><radialGradient id="of" cx=".34" cy=".22" r=".9">${st([[0, "#d9a6ff"], [0.32, "#9a50ff"], [0.7, "#5418ea"], [1, "#2f08b4"]])}</radialGradient>` +
+  lin("bo", [[0, "#fff2ad"], [0.42, "#ffd353"], [1, "#f59f1d"]], 1, 1) + lin("bk", [[0, "#ff9ad5"], [1, "#e2419f"]], 1, 1) + lin("be", [[0, "#c9f1ff"], [1, "#4fb0ff"]]);
+/** Dégradés, à poser une fois par <svg>. */
+export const binoDefs = (p: string) => scope(DEFS, p);
+export const L = (d: string, w: number, c = INK, x = "") => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
+export const T = (x: number, y: number, r: number, s: number, c: string, sy = s) => `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(r)}) scale(${+s.toFixed(3)} ${+sy.toFixed(3)})">${c}</g>`;
+export const E = (x: number, y: number, rx: number, ry: number, f: string, a = "") => `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(rx)}" ry="${n(ry)}" fill="${f}" ${a}/>`;
+const S = (d: string, fill: string, inner = "", sw = 11) => { const i = "bn" + u++; return `<path d="${d}" fill="${fill}"/><clipPath id="${i}"><path d="${d}"/></clipPath><g clip-path="url(#${i})">${inner}</g>${L(d, sw)}`; };
+const COEUR = "M0 34C-46 4-40-34-16-34C-6-34 0-26 0-20C0-26 6-34 16-34C40-34 46 4 0 34Z";
+export const coeur = (x: number, y: number, s: number, r = 0) => T(x, y, r, s, `<path d="${COEUR}" fill="url(#bk)" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/>${L("M-25 -14Q-23 -24 -14 -25", 6, "#fff", 'opacity=".85"')}`);
+export const piece = (x: number, y: number, r: number, k = 1, rot = 0) => T(x, y, rot, (r / 50) * Math.max(0.12, Math.abs(k)), `<circle r="47" fill="url(#bo)" stroke="${INK}" stroke-width="10"/><circle r="33" fill="none" stroke="#e09a1a" stroke-width="4"/>${L("M15 -15A19 19 0 1 0 15 17M-21 -5H6M-21 7H6", 9)}${L("M-31 -20A38 38 0 0 1 -10 -36", 7, "#fff", 'opacity=".9"')}`, r / 50);
+export const goutte = (x: number, y: number, s: number, r = 0) => T(x, y, r, s, `<path d="M0 -20C13 0 16 7 16 13A16 16 0 0 1 -16 13C-16 7 -13 0 0 -20Z" fill="url(#be)" stroke="${INK}" stroke-width="8"/>`);
+export const eclat = (x: number, y: number, R: number, c = "#fff", rot = 0) => R < 1 ? "" : T(x, y, rot, R, `<path d="M0-1Q.13-.13 1 0Q.13.13 0 1Q-.13.13-1 0Q-.13-.13 0-1Z" fill="${c}" stroke="${INK}" stroke-width="${(18 / R).toFixed(3)}" stroke-linejoin="round" paint-order="stroke"/>`);
+const boule = (x: number, y: number, r: number, f: string, sw = 11) => S(`M${x - r} ${y}A${r} ${r} 0 1 1 ${x + r} ${y}A${r} ${r} 0 1 1 ${x - r} ${y}Z`, f,
+  `<path d="M${x - r * 0.72} ${y + r * 0.78}Q${x + r * 0.35} ${y + r * 0.62} ${x + r * 1.05} ${y - r * 0.02}V${y + r * 1.1}H${x - r}Z" fill="${f.includes("oc") ? "#8b3df6" : "#22049a"}" opacity=".32"/>` + L(`M${x - r * 0.72} ${y - r * 0.05}Q${x - r * 0.66} ${y - r * 0.58} ${x - r * 0.16} ${y - r * 0.73}`, r * 0.13, "#fff", 'opacity=".85"'), sw);
 
-const stops = (s: [number, string, number?][]) => s.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a == null ? "" : ` stop-opacity="${a}"`}/>`).join("");
-const radial = (id: string, cx: number, cy: number, r: number, s: [number, string, number?][]) => `<radialGradient id="${id}" cx="${cx}" cy="${cy}" r="${r}">${stops(s)}</radialGradient>`;
-const linear = (id: string, x1: number, y1: number, x2: number, y2: number, s: [number, string, number?][], user = false) => `<linearGradient id="${id}"${user ? ' gradientUnits="userSpaceOnUse"' : ""} x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${stops(s)}</linearGradient>`;
-/** Dégradés, à poser une fois par <svg>. Le préfixe évite les conflits quand plusieurs Pépite sont sur la page. */
-export const pepiteDefs = (p = "pp") =>
-  radial(`${p}h`, 0.35, 0.27, 0.86, [[0, "#f8e9ff"], [0.28, "#dfb9ff"], [0.62, "#b67cfb"], [0.88, "#8b4cec"], [1, "#7436da"]]) +
-  linear(`${p}l`, 110, 270, 190, 410, [[0, "#f5e2ff"], [0.45, "#d5a8ff"], [1, "#a667f5"]], true) +
-  linear(`${p}d`, 150, 290, 290, 400, [[0, "#5a1fc4"], [0.5, "#7a35e0"], [1, "#4a12b0"]], true) +
-  linear(`${p}g`, 0, 0, 1, 1, [[0, "#fff2ad"], [0.42, "#ffd353"], [1, "#f59f1d"]]) +
-  linear(`${p}t`, 0, 0, 0, 1, [[0, "#d6f5ff"], [1, "#58b6ff"]]) +
-  linear(`${p}k`, 0, 0, 1, 1, [[0, "#ff9ad5"], [1, "#e2419f"]]) +
-  radial(`${p}o`, 0.5, 0.5, 0.5, [[0, "#1b0545", 0.42], [1, "#1b0545", 0]]) +
-  radial(`${p}s`, 0.5, 0.5, 0.5, [[0, "#12032e", 0.55], [0.7, "#12032e", 0.3], [1, "#12032e", 0]]);
-
-const line = (w: number, c = INK, extra = "") => `fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${extra}`;
-const at = (x: number, y: number, r: number, s: number, c: string, sy = s) => `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(r)}) scale(${+s.toFixed(3)} ${+sy.toFixed(3)})">${c}</g>`;
-const starPoints = (R: number, r: number, k = 5) => Array.from({ length: k * 2 }, (_, i) => { const a = -Math.PI / 2 + (i * Math.PI) / k, q = i % 2 ? r : R; return `${n(Math.cos(a) * q)},${n(Math.sin(a) * q)}`; }).join(" ");
-const heartPath = "M0 34C-46 4-40-34-16-34C-6-34 0-26 0-20C0-26 6-34 16-34C40-34 46 4 0 34Z";
-
-/* ---- corps : un ruban plié en arche, comme les jambes du M ---- */
-type Slice = { p: P; nx: number; ny: number; u: number };
-const bez = (a: P, b: P, c: P, d: P, t: number): P => { const u = 1 - t; return [0, 1].map((i) => u * u * u * a[i] + 3 * u * u * t * b[i] + 3 * u * t * t * c[i] + t * t * t * d[i]) as P; };
-function arch(footL: P, footR: P, top: P): Slice[] {
-  const spread = (footR[0] - footL[0]) / 2, pts: P[] = [], N = 14;
-  const a: [P, P, P, P] = [footL, [footL[0] + 3, lerp(footL[1], top[1], 0.62)], [top[0] - spread * 0.72, top[1]], top];
-  const b: [P, P, P, P] = [top, [top[0] + spread * 0.72, top[1]], [footR[0] - 3, lerp(footR[1], top[1], 0.62)], footR];
-  for (let i = 0; i <= N; i++) pts.push(bez(...a, i / N));
-  for (let i = 1; i <= N; i++) pts.push(bez(...b, i / N));
-  return pts.map((p, i) => { const q = pts[Math.max(0, i - 1)], r = pts[Math.min(pts.length - 1, i + 1)], dx = r[0] - q[0], dy = r[1] - q[1], l = Math.hypot(dx, dy) || 1; return { p, nx: dy / l, ny: -dx / l, u: i / (pts.length - 1) }; });
-}
-const off = (s: Slice, k: number, along = 0): P => [s.p[0] + s.nx * k - s.ny * along, s.p[1] + s.ny * k + s.nx * along];
-const poly = (a: P[]) => `M${a.map(([x, y]) => `${n(x)} ${n(y)}`).join("L")}Z`;
-const cap = (s: Slice, w: number, end: boolean): P[] => Array.from({ length: 9 }, (_, i) => { const a = (Math.PI * (i + 1)) / 10, k = end ? 1 : -1; return off(s, w * Math.cos(a) * k, w * 0.6 * Math.sin(a) * k); });
-
-function body(p: string, o: Pose, id: string) {
-  const q = o.squash ?? 0, w = 38 + q * 3, lean = o.lean ?? 0;
-  const L = o.footL ?? [0, 0], R = o.footR ?? [0, 0];
-  const s = arch([130 + L[0] - q * 9, 390 + L[1]], [270 + R[0] + q * 9, 390 + R[1]], [200 + lean, 292 + q * 26]);
-  const last = s[s.length - 1], first = s[0];
-  const shape = poly([...s.map((k) => off(k, w)), ...cap(last, w, true), ...[...s].reverse().map((k) => off(k, -w)), ...cap(first, w, false)]);
-  const light = poly([off(first, w * 1.1, -60), ...s.map((k) => off(k, w * 1.1)), off(last, w * 1.1, 60), off(last, w * 0.66, 60), ...[...s].reverse().map((k) => off(k, lerp(-w * 1.1, w * 0.66, smooth(clamp((k.u - 0.2) / 0.5))))), off(first, -w * 1.1, -60)]);
-  const shine = s.slice(5, 13).map((k) => off(k, w * 0.6)), shine2 = s.slice(19, 24).map((k) => off(k, w * 0.86));
-  const mid = s[14];
-  return `<clipPath id="${id}"><path d="${shape}"/></clipPath><path d="${shape}" fill="url(#${p}d)" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/><g clip-path="url(#${id})"><path d="${light}" fill="url(#${p}l)"/><ellipse cx="${n(mid.p[0] + 4)}" cy="${n(mid.p[1] - w)}" rx="86" ry="24" fill="url(#${p}o)"/><path d="M${shine.map((k) => k.map(n).join(" ")).join("L")}" ${line(10, "#fff", ' opacity=".75"')}/><path d="M${shine2.map((k) => k.map(n).join(" ")).join("L")}" ${line(5, "#e6c6ff", ' opacity=".55"')}/></g>`;
-}
-
-/* ---- visage ---- */
-function eye(k: Eyes, x: number, s: number, p: string, o: Pose): string {
-  const L = o.look ?? [0, 0], b = clamp(o.blink ?? 0), es = o.es ?? 1;
-  if (k === "open" || k === "wide" || k === "puppy") {
-    const rx = k === "open" ? 12.5 : k === "wide" ? 14 : 17, ry = (k === "open" ? 17.5 : k === "wide" ? 21 : 20) * (1 - b * 0.9);
-    if (b > 0.75) return `<path d="M${x - 13} 2Q${x} 9 ${x + 13} 2" ${line(8)}/>`;
-    const gx = n(x - 4 + L[0] * 3), gy = n(-6 * (1 - b) + L[1] * 3);
-    return `<ellipse cx="${x}" cy="0" rx="${rx}" ry="${n(ry)}" fill="${INK}"/><ellipse cx="${gx}" cy="${gy}" rx="${k === "puppy" ? 6.5 : 5}" ry="${n((k === "puppy" ? 7.5 : 6) * (1 - b))}" fill="#fff"/><circle cx="${n(x + 5 + L[0] * 2)}" cy="${n(7 * (1 - b))}" r="${k === "puppy" ? 4 : 2.6}" fill="#c79bff"/>`;
+function oeil(k: Yeux, cote: number, o: Pose) {
+  const [lx, ly] = o.look ?? [0, 0], b = o.blink ?? 0, c = cote > 0 ? NOIR : INK, w = 13;
+  if (k === "clin") k = cote > 0 ? "joie" : "open";
+  let d = "";
+  if (k === "open" || k === "grand") {
+    const g = k === "grand", rx = g ? 23 : 19, ry = (g ? 31 : 27) * (1 - b * 0.92);
+    d = b > 0.7 ? L("M-21 2Q0 13 21 2", w, c) : `<g transform="translate(${n(lx * 17)} ${n(ly * 14)})">${E(0, 0, rx, ry, c)}${E(-6 + lx * 3, -10 * (1 - b), g ? 9 : 8, (g ? 11 : 10) * (1 - b), "#fff")}${E(8, 12 * (1 - b), 4.5, 4.5 * (1 - b), "#c79bff")}</g>`;
   }
-  if (k === "happy") return `<path d="M${x - 14} 6Q${x} -16 ${x + 14} 6" ${line(8.5)}/>`;
-  if (k === "closed") return `<path d="M${x - 14} -2Q${x} 11 ${x + 14} -2" ${line(8.5)}/>`;
-  if (k === "wink") return s < 0 ? eye("open", x, s, p, o) : `<path d="M${x - 14} 5Q${x} -13 ${x + 14} 5" ${line(8.5)}/>`;
-  if (k === "sad") return `<ellipse cx="${x}" cy="3" rx="12" ry="${n(15 * (1 - b * 0.9))}" fill="${INK}"/><circle cx="${x - 4}" cy="-3" r="${n(4.5 * (1 - b))}" fill="#fff"/><path d="M${x - s * 11} -29L${x + s * 13} -20" ${line(7)}/>`;
-  if (k === "angry") return `<ellipse cx="${x}" cy="3" rx="11.5" ry="${n(14 * (1 - b * 0.9))}" fill="${INK}"/><circle cx="${x - 4}" cy="-2" r="4" fill="#fff"/><path d="M${x - s * 13} -12L${x + s * 14} -26" ${line(8)}/>`;
-  if (k === "star") return at(x, 0, s * 6, es, `<polygon points="${starPoints(23, 11.5)}" fill="url(#${p}g)" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>`);
-  if (k === "heart") return at(x, 0, s * 5, 0.62 * es, `<path d="${heartPath}" fill="url(#${p}k)" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/><path d="M-25 -14Q-23 -24 -14 -25" ${line(6, "#fff", ' opacity=".8"')}/>`);
-  return "";
+  if (k === "joie") d = L("M-22 9Q0 -25 22 9", w, c);
+  if (k === "ferme") d = L("M-22 -2Q0 18 22 -2", w, c);
+  if (k === "serre") d = L(cote < 0 ? "M-18 -17L16 0L-18 17" : "M18 -17L-16 0L18 17", w, c);
+  if (k === "triste") d = E(0, 6, 17, 22, c) + E(-6, -3, 7, 8, "#fff") + L(cote < 0 ? "M-24 -26L16 -40" : "M24 -26L-16 -40", 10, c);
+  if (k === "fache") d = E(0, 6, 16, 19, c) + E(-5, -1, 6, 7, "#fff") + L(cote < 0 ? "M-27 -32L20 -14" : "M27 -32L-20 -14", 13, c);
+  if (k === "plisse") d = L("M-20 -3Q0 7 20 -3", w, c);
+  return T(0, 0, 0, 1.3, d);
 }
-function mouth(m: Mouth, w: number): string {
-  if (m === "smile") return `<path d="M-13 24Q0 37 13 24" ${line(7.5)}/>`;
-  if (m === "smirk") return `<path d="M-9 30Q5 34 15 22" ${line(7.5)}/>`;
-  if (m === "flat") return `<path d="M-10 29H10" ${line(7.5)}/>`;
-  if (m === "sad") return `<path d="M-12 ${n(37 + w * 2)}Q0 ${n(24 - w * 2)} 12 ${n(37 + w * 2)}" ${line(7.5)}/>`;
-  if (m === "wob") return `<path d="M-14 31Q-7 ${n(23 + w * 4)} 0 30T14 ${n(30 + w)}" ${line(7)}/>`;
-  if (m === "o") return `<ellipse cx="0" cy="33" rx="${n(8.5 + w * 2)}" ry="${n(10.5 + w * 3)}" fill="${INK}"/>`;
-  if (m === "teeth") return `<rect x="-17" y="23" width="34" height="16" rx="6" fill="#fff" stroke="${INK}" stroke-width="6"/><path d="M-6 23V39M6 23V39" ${line(3)}/>`;
-  if (m === "big" || m === "talk") {
-    const h = m === "big" ? 24 + w * 5 : 4 + w * 22, top = 22;
-    if (h < 7) return mouth("smile", 0);
-    return `<path d="M-18 ${top}Q0 ${top + 4} 18 ${top}C19 ${n(top + h * 0.85)} 10 ${n(top + h)} 0 ${n(top + h)}S-19 ${n(top + h * 0.85)} -18 ${top}Z" fill="${INK}" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>` + (h > 13 ? `<ellipse cx="0" cy="${n(top + h - 5)}" rx="${n(Math.min(10, h * 0.45))}" ry="${n(Math.min(6, h * 0.24))}" fill="#ff7ab8"/>` : "");
-  }
-  return "";
+function bouche(k: Bouche, o: Pose) {
+  const w = o.open ?? 0.6;
+  let d = "";
+  if (k === "sourire") d = L("M-26 2Q0 30 26 2", 11.5);
+  if (k === "malin") d = L("M-20 12Q8 20 27 -3", 11.5);
+  if (k === "plat") d = L("M-18 8H18", 11.5);
+  if (k === "moue") d = L("M-20 12Q0 0 20 6", 11.5);
+  if (k === "triste") d = L("M-22 22Q0 -2 22 22", 11.5);
+  if (k === "tremble") d = L(`M-25 14Q-13 ${n(-4 + w * 10)} 0 10T25 ${n(8 + w * 4)}`, 11);
+  if (k === "o") d = E(0, 12, 10 + w * 7, 12 + w * 12, INK);
+  if (k === "dents") d = `<rect x="-30" y="-6" width="60" height="30" rx="11" fill="#fff" stroke="${INK}" stroke-width="10"/>${L("M-11 -4V22M11 -4V22M-28 9H28", 5)}`;
+  if (k === "grand") { const h = 16 + w * 30; d = `<path d="M-30 -2Q0 5 30 -2C31 ${n(h * 0.7)} 17 ${n(h)} 0 ${n(h)}S-31 ${n(h * 0.7)} -30 -2Z" fill="${INK}" stroke="${INK}" stroke-width="10" stroke-linejoin="round"/>${E(0, h - 7, 15, Math.min(9, h * 0.24), "#ff7ab8")}`; }
+  return d;
 }
-const glyphs: Record<Glyph, (o: Pose) => string> = {
-  none: () => "",
-  m: () => `<circle cx="-12" cy="-14" r="6.5" fill="${INK}"/><circle cx="12" cy="-14" r="6.5" fill="${INK}"/><path d="M-19 18C-18 5 -17 -2 -11 -2C-4 -2 -5 10 0 10C5 10 4 -2 11 -2C17 -2 18 5 19 18" ${line(8.5)}/>`,
-  ask: () => `<path d="M-10 -9C-10 -23 11 -23 11 -9C11 0 0 0 0 9" ${line(8.5)}/><circle cx="0" cy="21" r="5.5" fill="${INK}"/>`,
-  bang: () => `<path d="M0 -20V4" ${line(10)}/><circle cx="0" cy="20" r="6" fill="${INK}"/>`,
-  dots: (o) => [-14, 0, 14].map((x, i) => { const k = Math.max(0, Math.sin(TAU * ((o.dots ?? 0) - i * 0.16))); return `<circle cx="${x}" cy="${n(4 - k * 9)}" r="${n(4.8 + k * 1.4)}" fill="${INK}"/>`; }).join(""),
-  check: () => `<path d="M-14 2L-4 13L15 -11" ${line(9.5)}/>`,
-  heart: () => `<path transform="scale(.56)" d="${heartPath}" fill="#d92f8f" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/>`,
-  euro: () => `<path d="M13 -13A16 16 0 1 0 13 15M-18 -4H4M-18 6H4" ${line(7.5)}/>`,
-  zzz: () => `<path d="M-13 -12H1L-13 5H1" ${line(6.5)}/><path d="M6 6H15L6 18H15" ${line(5)}/>`,
-  cross: () => `<path d="M-10 -9L10 13M10 -9L-10 13" ${line(9)}/>`,
-  star: () => `<polygon transform="translate(0 2)" points="${starPoints(19, 8.5)}" fill="${INK}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`,
-};
-function label(p: string, o: Pose) {
-  const a = o.tag ?? 0, up = o.lift ?? 0;
-  const tx = 117 + a * 0.25, ty = -90 - up * 14;
-  return `<path d="M14 -84C20 ${n(-128 - up * 16)} ${n(78 + a * 0.2)} ${n(-136 - up * 20)} ${n(tx)} ${n(ty)}" ${line(15)}/><path d="M14 -84C20 ${n(-128 - up * 16)} ${n(78 + a * 0.2)} ${n(-136 - up * 20)} ${n(tx)} ${n(ty)}" ${line(6, "#d3a4ff")}/>` +
-    at(tx, ty, -a, 1, `<path d="M-13 -14Q0 -24 13 -14L31 5Q36 10 36 18V70Q36 82 24 82H-24Q-36 82 -36 70V18Q-36 10 -31 5Z" fill="url(#${p}g)" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/><path d="M-25 19V60" ${line(6, "#fff", ' opacity=".75"')}/><circle cx="0" cy="3" r="8" fill="#5a1fc4" stroke="${INK}" stroke-width="5"/><path d="M0 -6V2" ${line(6, "#d3a4ff")}/>${at(0, 48, 0, 1, glyphs[o.glyph ?? "m"](o))}`);
+/** verre : contenu découpé dans le rond (x, y), rayon 80 */
+const verre = (x: number, y: number, c: string) => { const i = "bv" + u++; return `<clipPath id="${i}"><circle cx="${x}" cy="${y}" r="80"/></clipPath><g clip-path="url(#${i})">${c}</g>`; };
+function bras(cote: number, h: Trio, c: string, devant = false) {
+  const a = devant ? (cote < 0 ? [134, 478] : [466, 478]) : cote < 0 ? [104, 452] : [496, 452], [x, y, k] = h, mx = (a[0] + x) / 2, my = (a[1] + y) / 2, dx = x - a[0], dy = y - a[1], l = Math.hypot(dx, dy) || 1;
+  const d = `M${a[0]} ${a[1]}Q${n(mx + (dy / l) * k * cote * -1)} ${n(my - (dx / l) * k * cote * -1)} ${n(x)} ${n(y)}`;
+  // devant le corps, un raccord couleur du corps efface le bord de l'épaule
+  const raccord = devant ? `<circle cx="${a[0]}" cy="${a[1]}" r="36.5" fill="url(#${cote < 0 ? "bc" : "bf"})"/>` + L(d, 50, c, `stroke-dasharray="${n(l * 1.4)} 999" stroke-dashoffset="-24"`) : "";
+  return L(d, 71) + L(d, 50, c) + raccord + E(x - 8, y - 9, 9, 7, "#fff", `opacity="${cote < 0 ? 0.75 : 0.45}"`);
 }
-function hand(h: Hand, p: string) {
-  const c = "#d9b0ff", F: [string, number][] = h.kind === "open" || !h.kind
-    ? [["M-18 6Q-36 2 -45 -12", 21], ["M-14 -10L-21 -38", 20], ["M2 -14L3 -45", 20], ["M17 -9L26 -36", 19]]
-    : h.kind === "thumb" ? [["M-12 -6Q-14 -30 -7 -44", 23]] : h.kind === "point" ? [["M2 -10L2 -50", 21]] : [];
-  const knuckles = h.kind === "thumb" || h.kind === "point" || h.kind === "fist" ? `<path d="M${h.kind === "thumb" ? "6 -4H24M8 8H25M6 19H20" : "-14 -2V10M0 -4V9M13 -2V9"}" ${line(5, "#8f52e6")}/>` : "";
-  return at(h.x, h.y, h.rot ?? 0, h.s ?? 1, `<g transform="scale(${h.flip ? -1 : 1} 1)">${F.map(([d, w]) => `<path d="${d}" ${line(w + 15)}/>`).join("")}<ellipse cx="0" cy="8" rx="35" ry="33" fill="${INK}"/>${F.map(([d, w]) => `<path d="${d}" ${line(w - 2, c)}/>`).join("")}<ellipse cx="0" cy="8" rx="27.500" ry="25.500" fill="${c}"/><path d="M-20 14A25 25 0 0 0 22 18" ${line(7, "#a667f5", ' opacity=".6"')}/><path d="M-15 -4Q-10 -12 0 -12" ${line(6, "#fff", ' opacity=".8"')}/>${knuckles}</g>`);
+function bino(o: Pose) {
+  const sp = o.split ?? 0, g = o.lun ?? [0, 0, 0], y = o.yeux ?? "open", bl = o.joues ?? 0.6, F = (v: number, l: number) => n(v - l);
+  const rouge = o.rouge ? `<rect y="0" width="600" height="620" fill="#ff1f55" opacity="${n(o.rouge * 100) / 100}"/>` : "";
+  const f = o.fl ?? 0, d = o.fr ?? 0, bord = "C326 494 348 498 366 489C400 472 402 434 377 408C355 385 326 374 300 350Z";
+  const cg = `M300 350C298 306 268 260 204 260C132 260 94 312 78 388L60 ${F(508, f)}C56 ${F(546, f)} 78 ${F(566, f)} 112 ${F(566, f)}H188C218 ${F(566, f)} 236 ${F(552, f)} 242 ${F(530, f * 0.8)}C250 ${F(506, f * 0.3)} 268 494 300 494` + bord;
+  const cd = `M300 350C302 306 332 260 396 260C468 260 506 312 522 388L540 ${F(508, d)}C544 ${F(546, d)} 522 ${F(566, d)} 488 ${F(566, d)}H412C382 ${F(566, d)} 364 ${F(552, d)} 358 ${F(530, d * 0.8)}C350 ${F(506, d * 0.3)} 332 494 300 494` + bord;
+  // séparé : bord intérieur arrondi, sans pointes
+  const cs = cd.replace(/C\d+ [\d.]+ 332 494.*$/, "C350 506 344 490 354 468C374 438 370 410 344 392C318 376 300 372 300 350Z");
+  const joue = (x: number, yy = 444) => E(x, yy, 21, 13, "#ff6fc4", `opacity="${bl}"`);
+  const gauche = S(cg, "url(#bc)", `<path d="M30 600L226 420C240 460 246 500 242 600H30Z" fill="#7a26f0" opacity=".3"/><path d="M212 432C218 380 250 344 292 340L440 440V520H240Z" fill="#9a4dff" opacity=".26"/>` + rouge + L("M94 392C106 334 132 296 176 280", 17, "#fff", 'opacity=".95"') + L(`M88 ${488 - f}V${518 - f}`, 11, "#fff", 'opacity=".7"')) + joue(130);
+  const droite = S(sp > 1 ? cs : cd, "url(#bf)", `<path d="M300 350C312 326 330 316 350 320C392 330 414 384 410 452L394 446Z" fill="#1d0478" opacity=".6"/><path d="M400 452C440 396 510 420 560 490V600H330L346 484Z" fill="#2404a6" opacity=".42"/>` + rouge + L("M462 286C492 308 506 346 514 390", 15, "#ffd9ff", 'opacity=".8"')) + joue(470, sp > 1 ? 430 : 444);
+  const globe = (i: number) => boule(VX[i], VY, 84, i ? "url(#of)" : "url(#oc)") + (o.rouge ? `<circle cx="${VX[i]}" cy="${VY}" r="80" fill="#ff1f55" opacity="${n(o.rouge * 70) / 100}"/>` : "");
+  const cadre = (i: number, w: number, c: string) => `<circle cx="${VX[i]}" cy="${VY}" r="88" fill="none" stroke="${c}" stroke-width="${w}"/>`;
+  const pd = "M271 141Q300 121 329 141", pont = sp < 3 && !o.nu ? L(pd, 31) + L(pd, 15, OR) : "";
+  const pose = (c: string) => T(300 + g[0], VY + g[1], g[2], 1, `<g transform="translate(-300 ${-VY})">${c}</g>`);
+  const lunette = (i: number) => o.nu ? "" : pose(`<circle cx="${VX[i]}" cy="${VY}" r="82" fill="${o.fond ?? "#fff"}" opacity="${o.fond ? 1 : i ? 0.42 : 0.12}"/>` + (o.verre ? verre(VX[i], VY, o.verre(VX[i], VY, i)) : "") + cadre(i, 31, INK) + cadre(i, 15, OR));
+  const yx = (i: number) => y === "aucun" ? "" : T(VX[i] + (i ? 2 : -2), VY + 6, 0, 1.32, oeil(y, i ? 1 : -1, i && o.lookD ? { ...o, look: o.lookD } : o));
+  const devant = (i: number) => o.devant ? pose(verre(VX[i], VY, o.devant(VX[i], VY, i)) + cadre(i, 31, INK) + cadre(i, 15, OR)) : "";
+  const bo = T(296 + (o.mx ?? 0), 424 + (o.my ?? 0), 0, 1.35, bouche(o.bouche ?? "sourire", o)), b2 = o.duo ? T(456, 474, 0, 1.05, bouche(o.bouche ?? "sourire", o)) : "";
+  const tete = (i: number) => globe(i) + lunette(i) + yx(i) + devant(i), bA = bras(-1, o.al ?? REPOS_G, "#e3c2ff", o.brasDevant), bB = bras(1, o.ar ?? REPOS_D, "#5a1ee8");
+  const demi = (s: number, r: number, c: string) => `<g transform="translate(${n(s)} 0) rotate(${n(r)} ${s < 0 ? 170 : 430} 566)">${c}</g>`;
+  const coupe = !!(sp || o.rl || o.rr);
+  const corps = coupe ? demi(sp + 0.001, o.rr ?? 0, bB + droite + b2 + tete(1)) + demi(-sp - 0.001, o.rl ?? 0, bA + gauche + bo + tete(0)) + pont : droite + gauche + bo + globe(0) + globe(1) + lunette(0) + lunette(1) + pose(pont) + yx(0) + yx(1) + devant(0) + devant(1);
+  return `<g transform="translate(${n(300 + (o.x ?? 0))} ${n(566 + (o.y ?? 0))}) rotate(${n(o.rot ?? 0)}) skewX(${n(o.pli ?? 0)}) scale(${+(o.sx ?? 1).toFixed(3)} ${+(o.sy ?? 1).toFixed(3)}) translate(-300 -566)">${coupe || o.brasDevant ? "" : bA}${coupe ? "" : bB}${corps}${o.brasDevant && !coupe ? bA : ""}${o.sur ?? ""}</g>`;
 }
-function head(p: string, o: Pose, id: string) {
-  const L = o.look ?? [0, 0], e = o.eyes ?? "open", x = 200 + (o.lean ?? 0) * 0.8 + (o.hx ?? 0), y = 146 + (o.squash ?? 0) * 20 + (o.hy ?? 0);
-  const fx = n(4 + L[0] * 17), fy = n(8 + L[1] * 13), es = 33 - Math.abs(L[0]) * 3;
-  const tears = o.tears ? [-1, 1].map((s) => { const k = (o.tears! + (s > 0 ? 0.5 : 0)) % 1; return at(s * (es + 6), 22 + k * 52, 0, 0.7 * (1 - k * 0.4), `<path d="M0 -20C13 0 16 7 16 13A16 16 0 0 1 -16 13C-16 7 -13 0 0 -20Z" fill="url(#${p}t)" stroke="${INK}" stroke-width="7"/>`); }).join("") : "";
-  return `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(o.hrot ?? 0)}) scale(${+(o.hsx ?? 1).toFixed(3)} ${+(o.hsy ?? 1).toFixed(3)})">${label(p, o)}<circle r="90" fill="url(#${p}h)" stroke="${INK}" stroke-width="9"/><clipPath id="${id}"><circle r="85.500"/></clipPath><g clip-path="url(#${id})">${o.flush ? `<circle r="90" fill="#ff2f7e" opacity="${n(o.flush * 10) / 10}"/>` : ""}<path d="M-92 34C-52 66 34 58 92 -26V96H-92Z" fill="#5a1fc4" opacity=".17"/><path d="M72 28A78 78 0 0 1 22 74" ${line(6, "#f3dcff", ' opacity=".55"')}/></g><ellipse cx="-39" cy="-50" rx="21" ry="10" transform="rotate(-38 -39 -50)" fill="#fff" opacity=".95"/><circle cx="-63" cy="-20" r="5" fill="#fff" opacity=".8"/><g transform="translate(${fx} ${fy})"><ellipse cx="${n(-es - 19)}" cy="23" rx="12" ry="7.500" fill="#ff6fc4" opacity="${o.blush ?? 0.42}"/><ellipse cx="${n(es + 19)}" cy="23" rx="12" ry="7.500" fill="#ff6fc4" opacity="${o.blush ?? 0.42}"/>${e === "none" ? "" : eye(e, -es, -1, p, o) + eye(e, es, 1, p, o)}${o.brow ? `<path d="M${n(-es - 13)} ${n(-28 - o.brow * 9)}Q${n(-es)} ${n(-36 - o.brow * 11)} ${n(-es + 13)} ${n(-29 - o.brow * 9)}M${n(es - 13)} ${n(-29 - o.brow * 3)}Q${n(es)} ${n(-36 - o.brow * 4)} ${n(es + 13)} ${n(-28 - o.brow * 3)}" ${line(6.5)}/>` : ""}${mouth(o.mouth ?? "smile", o.open ?? 0)}${tears}</g></g>`;
+/** Bino entier. `p` : préfixe des dégradés posés par binoDefs(p). */
+export function binoMarkup(o: Pose = {}, p = "bi") {
+  u = 0;
+  const y = Math.min(0, o.y ?? 0), k = 1 + y / 320, w = 232 + Math.min(90, (o.split ?? 0) * 0.8);
+  return scope(E(300 + (o.x ?? 0), 574, w * k, 13 * k, "#12032e", 'opacity=".26"') + (o.avant ?? "") + bino(o) + (o.apres ?? ""), p);
 }
-/** Le personnage entier. `p` : préfixe des dégradés posés par pepiteDefs(p). */
-export function pepiteMarkup(o: Pose = {}, p = "pp") {
-  const y = o.y ?? 0, sh = o.shadow ?? 1;
-  return (sh ? `<ellipse cx="${n(200 + (o.x ?? 0))}" cy="418" rx="${n(118 * sh * (1 + Math.min(0, y) / 260))}" ry="${n(13 * sh * (1 + Math.min(0, y) / 260))}" fill="url(#${p}s)"/>` : "") +
-    `<g transform="translate(${n(200 + (o.x ?? 0))} ${n(412 + y)}) rotate(${n(o.rot ?? 0)}) scale(${o.s ?? 1}) translate(-200 -412)">${o.under ?? ""}${body(p, o, `${p}cb`)}${o.mid ?? ""}${head(p, o, `${p}ch`)}${o.handL ? hand(o.handL, p) : ""}${o.handR ? hand({ flip: true, ...o.handR }, p) : ""}${o.over ?? ""}</g>`;
-}
-/** La tête seule, pour les petites tailles (avatar du chat, emoji) : viewBox="0 0 400 400". */
-export function pepiteHead(o: Pose = {}, p = "pp", zoom = 1.5) {
-  return `<g transform="translate(${n(150 + (o.x ?? 0))} ${n(232 + (o.y ?? 0))}) rotate(${n(o.rot ?? 0)}) scale(${zoom * (o.s ?? 1)}) translate(-200 -146)">${o.under ?? ""}${head(p, { ...o, squash: 0, lean: 0 }, `${p}ch`)}${o.handL ? hand(o.handL, p) : ""}${o.handR ? hand({ flip: true, ...o.handR }, p) : ""}${o.over ?? ""}</g>`;
-}
+/** Ses lunettes toutes seules, posées dans un <svg viewBox="80 66 440 220">. */
+export const lunettesMarkup = () => VX.map((x) => `<circle cx="${x}" cy="${VY}" r="82" fill="#fff" opacity=".22"/>`).join("") +
+  [[31, INK], [15, OR]].map(([w, c]) => VX.map((x) => `<circle cx="${x}" cy="${VY}" r="88" fill="none" stroke="${c}" stroke-width="${w}"/>`).join("") + L("M271 141Q300 121 329 141", w as number, c as string)).join("") + VX.map((x) => L(`M${x - 60} 146Q${x - 48} 122 ${x - 26} 112`, 9, "#fff", 'opacity=".8"')).join("");

@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  Glasses,
   Home,
   Compass,
   MessageCircle,
@@ -40,6 +41,8 @@ import { PrivateServiceCatalog } from "./private-services";
 import { MemberUITour } from "./member-ui-tour";
 import { tourSteps } from "./member-ui-tour-steps";
 import { takeTourRequest } from "./tour-link";
+import { BinoGuide } from "./pepite/bino-gate";
+import { binoSteps, takeBinoVisit } from "./pepite/bino-visit";
 import { RefonteHome } from "./refonte/refonte-home";
 import { RefonteRequests } from "./refonte/refonte-requests";
 import { RefonteHelp } from "./refonte/refonte-help";
@@ -187,7 +190,8 @@ export function PremiumWorkspace({
     [error, setError] = useState(""),
     queue = useRef(Promise.resolve()),
     dock = useRef<HTMLElement>(null),
-    [resumeHidden, setResumeHidden] = useState(false);
+    [resumeHidden, setResumeHidden] = useState(false),
+    [binoVisit, setBinoVisit] = useState<"beginner" | "mentor" | null>(null);
   useNavigationIndicator(dock, enabled ? route.tab : "", true);
   const mentor = (preview || profile?.role) === "mentor",
     shownProfile = profile
@@ -310,7 +314,10 @@ export function PremiumWorkspace({
     save({ tourStep: 0, tourState: "active" });
   };
   useEffect(() => {
-    if (takeTourRequest()) start();
+    if (takeTourRequest()) {
+      setBinoVisit(takeBinoVisit());
+      start();
+    }
     // Once, when the member space opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -318,7 +325,7 @@ export function PremiumWorkspace({
     setTour((t) => ({ ...t, status: "paused" }));
     save({ tourState: "paused" });
   }, [save]);
-  const steps = tourSteps(mentor);
+  const steps = owner && !preview ? binoSteps(tourSteps(binoVisit ? binoVisit === "mentor" : mentor)) : tourSteps(mentor);
   const goItem = (screen: string, params: Record<string, string> = {}) =>
     navigate(
       ["credits", "payouts"].includes(screen)
@@ -690,6 +697,11 @@ export function PremiumWorkspace({
                     <span>Espace administrateur</span>
                     <ChevronRight />
                   </button>
+                  {owner && <a href="/atelier/bino">
+                    <Glasses />
+                    <span>Essayer Bino</span>
+                    <ChevronRight />
+                  </a>}
                 </div>
               </>
             )}
@@ -776,6 +788,7 @@ export function PremiumWorkspace({
           index={Math.min(tour.step, steps.length - 1)}
           onNavigate={navigate}
           onPause={pause}
+          guide={owner && !preview ? <BinoGuide index={Math.min(tour.step, steps.length - 1)} last={steps.length - 1} /> : undefined}
           onStep={(step) => {
             setTour({ step, status: "active" });
             save({ tourStep: step, tourState: "active" });

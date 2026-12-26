@@ -6,6 +6,7 @@ import { Inbox, MessageCircle } from "lucide-react";
 import { ServiceRequests } from "../private-services";
 import { Accompaniments } from "../accompaniments";
 import { mobileApi } from "../mobile-experience";
+import { BinoEmpty } from "../pepite/bino-gate";
 import "./refonte.css";
 
 type Chat = {
@@ -117,11 +118,11 @@ export function RefonteRequests({
           </div>
         ) : (
           !error && (
-            <div className="rf-empty">
+            <BinoEmpty kind="contacts"><div className="rf-empty">
               <span className="rf-empty-ic"><Inbox /></span>
               <strong>Aucune demande de message</strong>
               <p>Les demandes de contact en attente apparaissent ici.</p>
-            </div>
+            </div></BinoEmpty>
           )
         )}
         {error && <p role="alert" className="rf-error">{error}</p>}

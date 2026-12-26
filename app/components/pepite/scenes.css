@@ -1,0 +1,74 @@
+/* Les scènes de Bino. Les couleurs viennent de pepite.css et suivent le thème du site. */
+.bino { color: var(--pep-ink); font-family: "DM Sans", sans-serif; }
+.bino :is(h1, h2) { margin: 0; color: var(--pep-ink); font-family: Manrope, sans-serif; font-weight: 800; letter-spacing: -.035em; line-height: 1.12; text-wrap: balance; }
+.bino p { color: var(--pep-soft); line-height: 1.5; text-wrap: pretty; }
+.bino :is(a, button):focus-visible { outline: 3px solid var(--pep-gold); outline-offset: 3px; }
+.bino svg { display: block; }
+
+/* 1. pages vides */
+.bv { display: flex; flex-direction: column; align-items: center; box-sizing: border-box; width: 100%; max-width: 420px; margin: 0 auto; padding: 34px 20px 26px; text-align: center; }
+.bv > svg { width: 148px; height: 133px; margin-bottom: 14px; }
+.bv strong { color: var(--pep-ink); font: 800 20px/1.2 Manrope, sans-serif; letter-spacing: -.03em; }
+.bino.bv > p { max-width: 32ch; margin: 6px 0 16px; font-size: 15px; }
+.bv a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border-radius: 12px; background: var(--pep-violet); color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; }
+.ps-live { border-radius: 24px; background: #160d1f; }
+
+/* 2. visite guidée : place réservée tout de suite, la bulle calcule sa hauteur dessus */
+.bino-guide { float: left; width: 92px; height: 83px; margin: 4px 12px 6px -4px; }
+.bino-guide svg { display: block; width: 100%; height: 100%; }
+.bino-guide[data-first] { float: none; display: block; width: 150px; height: 135px; margin: 12px auto 14px; }
+.premium-tour-bubble:has(.bino-guide) progress { clear: both; }
+.premium-tour-bubble:has(.bino-guide) p { font-size: 15px; }
+
+/* 3. page introuvable */
+.bp { position: relative; z-index: 1; display: grid; grid-template-columns: auto minmax(0, 440px); gap: 24px 110px; align-items: center; justify-content: center; box-sizing: border-box; min-height: 100dvh; padding: 40px 24px; background: var(--pep-bg); }
+.bp-stage { position: relative; width: 340px; }
+.bp-stage > svg { width: 100%; height: auto; }
+.bp-glasses { position: absolute; left: 13.333%; top: 2.963%; width: 73.333%; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; transform: translate(74%, 176%) rotate(-12deg) scale(.62); transition: transform .6s cubic-bezier(.3, 1.25, .5, 1); -webkit-tap-highlight-color: transparent; }
+.bp-glasses svg { width: 100%; height: auto; overflow: visible; animation: bp-shine 2.4s ease-in-out infinite; }
+.bp-glasses[data-fly] { transform: none; }
+.bp-glasses[data-fly] svg { animation: none; }
+@keyframes bp-shine { 0%, 70%, 100% { rotate: 0deg; } 78% { rotate: -5deg; } 86% { rotate: 4deg; } 93% { rotate: -2deg; } }
+.bp h1 { font-size: clamp(34px, 4.4vw, 52px); }
+.bp p { margin: 14px 0 24px; font-size: 18px; }
+.bp nav { display: flex; flex-wrap: wrap; gap: 10px; }
+.bp nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border-radius: 12px; background: var(--pep-link); color: var(--pep-link-ink); font-size: 16px; font-weight: 700; text-decoration: none; }
+.bp nav a:first-child { background: var(--pep-violet); color: #fff; }
+
+/* 4 et 5. fenêtres */
+.bf { box-sizing: border-box; width: min(440px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 24px); margin: auto; padding: 0; border: 0; border-radius: 28px; background: var(--pep-bg); overflow: hidden auto; }
+.bf::backdrop { background: #08030bcc; }
+.bf[open] { animation: bf-in .32s cubic-bezier(.2, .9, .3, 1.15); }
+@keyframes bf-in { from { opacity: 0; transform: translateY(28px) scale(.96); } }
+.bf-card { position: relative; padding: 20px 24px 24px; text-align: center; }
+.bf-x { position: absolute; z-index: 1; top: 10px; right: 10px; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--pep-soft); cursor: pointer; }
+.bf-stage { display: grid; place-items: center; height: 270px; padding-top: 34px; box-sizing: border-box; }
+.bf-stage svg { width: 236px; height: 212px; }
+.bf h2 { margin-top: 16px; font-size: 27px; }
+.bf p { max-width: 34ch; margin: 10px auto 0; font-size: 16px; }
+.bf form { margin: 20px 0 0; }
+.bf-go { width: 100%; min-height: 50px; margin: 0; padding: 0 20px; border: 0; border-radius: 14px; background: var(--pep-violet); color: #fff; font: 700 16px "DM Sans", sans-serif; cursor: pointer; }
+.bf small { display: block; margin-top: 14px; color: var(--pep-soft); font-size: 13px; line-height: 1.4; }
+.bf-stars { display: flex; justify-content: center; gap: 6px; }
+.bf-stars svg { width: 34px; height: 34px; fill: var(--pep-gold); stroke: #2a0a5c; stroke-width: 1.4; stroke-linejoin: round; animation: bf-pop .4s cubic-bezier(.3, 1.6, .5, 1) backwards; animation-delay: calc(.35s + var(--i) * .14s); }
+@keyframes bf-pop { from { opacity: 0; scale: .2; rotate: -40deg; } }
+.bf-tier { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-width: 250px; margin: 0 auto; }
+.bf-tier i { height: 12px; border-radius: 6px; background: var(--pep-gold); transform-origin: left; }
+.bf-tier i:last-child { animation: bf-fill .7s 1s ease-out backwards; }
+@keyframes bf-fill { from { transform: scaleX(0); } }
+.bi-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 8px; padding: 4px; border-radius: 16px; background: var(--pep-field); }
+.bi-tabs button { min-height: 44px; margin: 0; padding: 0 6px; border: 0; border-radius: 12px; background: none; color: var(--pep-soft); font: 700 15px "DM Sans", sans-serif; cursor: pointer; }
+.bi-tabs [aria-pressed="true"] { background: var(--pep-violet); color: #fff; }
+.bi-tabs [data-side="debutant"][aria-pressed="true"] { background: #d9b0ff; color: #2a0a5c; }
+.bi [aria-live] { min-height: 128px; }
+
+@media (max-width: 860px) {
+  .bp { grid-template-columns: 1fr; justify-items: center; align-content: center; gap: 56px; padding: 32px 22px calc(32px + env(safe-area-inset-bottom)); text-align: center; }
+  .bp-stage { width: 230px; }
+  .bp-glasses { transform: translate(52%, 172%) rotate(-12deg) scale(.62); }
+  .bp nav { justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .bino *, .bino { animation: none !important; transition: none !important; } }
+:root[data-reduce-motion="true"] :is(.bino, .bino *) { animation: none !important; transition: none !important; }
+/* Le bouton « + » recouvrait « Suivant » au téléphone, et la page perdue n'en a pas besoin. */
+body:has(.bino-guide, .bp, .bf[open]) .suggestion-launcher { visibility: hidden; }
