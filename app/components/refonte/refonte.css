@@ -14,12 +14,12 @@ button.rf-hero:active { transform: scale(.99); }
 .rf-hero-cta { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--premium-accent); margin-top: 6px; }
 .rf-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .rf-hero-deco { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 110px; height: 110px; border-radius: 50%; background: transparent; pointer-events: none; }
-.rf-hero-deco .mentora-credit-coin { width: 66px; height: 66px; }
+.rf-hero-deco .mentora-credit-coin { width: 92px; height: 92px; }
 @media (max-width: 560px) {
   .rf-hero > div { max-width: 100%; }
   .rf-hero-title, .rf-hero-sub { padding-right: 60px; }
   .rf-hero-deco { top: 12px; right: 12px; transform: none; width: 64px; height: 64px; }
-  .rf-hero-deco .mentora-credit-coin { width: 40px; height: 40px; }
+  .rf-hero-deco .mentora-credit-coin { width: 56px; height: 56px; }
 }
 
 .rf-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 12px; font-weight: 700; font-size: .9rem; border: 1px solid var(--premium-line); max-width: 100%; white-space: normal; text-align: center; }
@@ -112,3 +112,4 @@ button.rf-hero:active { transform: scale(.99); }
 .rf-admin-grid :is(button, a) > svg { color: var(--premium-accent); flex: none; }
 .rf-admin-grid :is(button, a):hover { border-color: color-mix(in srgb, var(--premium-accent) 45%, var(--premium-line)); }
 @media (min-width: 901px) { .rf-admin-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.rf-sc-ic .mentora-credit-coin { width: 28px; height: 28px; }

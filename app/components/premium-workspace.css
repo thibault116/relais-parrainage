@@ -786,12 +786,6 @@ body:has(.discord-link-banner) .premium-workspace {
   white-space: nowrap;
   flex: 0 0 auto;
 }
-.premium-credit-pill .mentora-credit-coin > span {
-  font-size: 13px !important;
-}
-.premium-home-grid .mentora-credit-coin > span {
-  font-size: 18px !important;
-}
 
 .premium-readonly-wallet {
   display: grid;

@@ -1,4 +1,5 @@
 "use client";
+import { CreditCoin } from "../credit-coin";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Info, Star } from "lucide-react";
 import { useOwnerPreview } from "../owner-preview";
@@ -42,7 +43,7 @@ export function PackServices({ credits }: { credits: number }) {
             <a href={`/?mobile=marketplace&service=${s.id}#workspace`}>
               {s.data.image ? <img src={`/api/admin/prestations?image=${s.data.image}`} alt="" loading="lazy" /> : <i aria-hidden="true">{s.data.title.trim().slice(0, 1).toUpperCase()}</i>}
               <span><b>{s.data.title}</b>{s.profile && <small>Par {s.profile.name}</small>}</span>
-              <strong>{s.data.credits.toLocaleString("fr-FR")} <small>crédits</small></strong>
+              <strong><CreditCoin inline />{s.data.credits.toLocaleString("fr-FR")} <small>crédits</small></strong>
             </a>
           </li>
         ))}

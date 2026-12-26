@@ -1,4 +1,5 @@
 "use client";
+import {CreditPrice} from "./credit-coin";
 import {serviceCreditLabel} from "@/lib/monetization/catalog";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, MessageCircle } from "lucide-react";
@@ -74,11 +75,11 @@ export function ServiceDetailPage({service,stage,busy,onBack,onRequest,children,
               <li><span>3</span><p>Après acceptation, échangez en message privé pour organiser la prestation.</p></li>
             </ol>
           </section>
-        </> : <div className="service-page-request">{quote?<LoyaltyPrice quote={quote}/>:<span className="service-price">{serviceCreditLabel(offer.credits)}</span>}{children}</div>}
+        </> : <div className="service-page-request">{quote?<LoyaltyPrice quote={quote}/>:<span className="service-price"><CreditPrice credits={offer.credits}/></span>}{children}</div>}
       </div>
     </div>
     {stage === "detail" && <footer className="service-page-booking">
-      <div><span>Prix de la prestation</span>{quote?<><s className="loyalty-hint">{serviceCreditLabel(offer.credits)}</s><strong>{serviceCreditLabel(quote.finalCredits)}</strong><span className="loyalty-hint"><Gift size={14}/>Fidélité -{quote.percent} %</span></>:<strong>{serviceCreditLabel(offer.credits)}</strong>}</div>
+      <div><span>Prix de la prestation</span>{quote?<><s className="loyalty-hint">{serviceCreditLabel(offer.credits)}</s><strong><CreditPrice credits={quote.finalCredits}/></strong><span className="loyalty-hint"><Gift size={14}/>Fidélité -{quote.percent} %</span></>:<strong><CreditPrice credits={offer.credits}/></strong>}</div>
       <div className="service-page-payment"><span>{offer.duration ? <><Clock size={16}/>{offer.duration} minutes</> : <><MessageCircle size={16}/>À organiser ensemble</>}</span><small>{offer.credits===0?"Aucun crédit nécessaire":"Paiement en crédits"}</small></div>
       <button className="commerce-primary" type="button" disabled={busy} onClick={onRequest}>Demander cette prestation <ArrowRight size={20}/></button>
     </footer>}

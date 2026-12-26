@@ -1,6 +1,7 @@
 "use client";
 // Conversations de prestations façon messagerie (inspiration Messages d'Apple).
 // Activé côté serveur pour le compte administrateur principal (`design: "messages"`).
+import { CreditPrice } from "./credit-coin";
 import { BriefcaseBusiness, Check, ChevronLeft } from "lucide-react";
 import { useLayoutEffect, useState, type RefObject } from "react";
 import { useRouter } from "next/navigation";
@@ -134,7 +135,7 @@ export function ServiceMessenger({
           <span className="imsg-booking-text">
             <strong>{data.booking.title}</strong>
             <small>
-              {data.booking.credits > 0 ? `${data.booking.credits.toLocaleString("fr-FR")} crédits` : "Gratuite"}
+              {data.booking.credits > 0 ? <CreditPrice credits={data.booking.credits} /> : "Gratuite"}
               {data.selfTest ? " · essai administrateur" : ""}
             </small>
           </span>

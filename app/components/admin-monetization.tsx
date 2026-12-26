@@ -4,7 +4,6 @@ import { CreditInfo, PackServices } from "./lab/lab-commerce";
 import {PromoCodeField,type AppliedPromo} from "./promo-code-field";
 import "./promo-affiliations.css";
 import {useRolePreview} from "./role-preview";
-import {serviceCreditLabel} from "@/lib/monetization/catalog";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, FileText, ArrowLeft, Check, MessageCircle, Pencil, Trash2 } from "lucide-react";
 import { Wallet } from "./wallet";
@@ -14,7 +13,7 @@ import {BlackFridayOffers} from "./black-friday-offers";
 import {CreditPricing,offeredEuros} from "./refonte/refonte-pro";
 import {creditSeasonAt} from "@/lib/monetization/black-friday";
 import {CreditPromotion} from "./credit-promotion";
-import { CreditCoin } from "./credit-coin";
+import { CreditCoin, CreditPrice } from "./credit-coin";
 import { openServiceChat } from "./service-conversations";
 import {
   creditSeasons,
@@ -561,7 +560,7 @@ export function AdminMonetization({
                   )}
                   <p className="mentor-service-description">{s.data.description}</p>
                   <p className="mentor-service-price">
-                    {serviceCreditLabel(s.data.credits)} ·{" "}
+                    <CreditPrice credits={s.data.credits} /> ·{" "}
                     {euro(Math.round(s.data.credits * data.payoutRate))} pour
                     toi
                   </p>
@@ -653,7 +652,7 @@ export function AdminMonetization({
                     {b.snapshot.title}
                     <small>{statuses[b.status] || b.status}</small>
                   </span>
-                  <strong>{serviceCreditLabel(b.credits)}</strong>{data.mode==="test"&&b.status==="completed"&&<button className="commerce-row" disabled={busy} onClick={()=>void send({action:"booking",id:b.id,transition:"refund"})}>Restituer les crédits de test</button>}
+                  <strong><CreditPrice credits={b.credits} /></strong>{data.mode==="test"&&b.status==="completed"&&<button className="commerce-row" disabled={busy} onClick={()=>void send({action:"booking",id:b.id,transition:"refund"})}>Restituer les crédits de test</button>}
                 </article>
               ))}
             </div>

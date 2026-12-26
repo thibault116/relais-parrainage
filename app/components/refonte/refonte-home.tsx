@@ -8,7 +8,6 @@ import {
   ArrowRight,
   BookOpen,
   ChevronRight,
-  Coins,
   Compass,
   Inbox,
   Plus,
@@ -151,7 +150,7 @@ export function RefonteHome({
   const shortcuts = [
     { label: "Guides gratuits", icon: <BookOpen size={22} />, go: onGuides, target: "home-guides" },
     { label: "Prestations", icon: <Compass size={22} />, go: onExplore },
-    { label: "Acheter des crédits", icon: <Coins size={22} />, go: onWallet },
+    { label: "Acheter des crédits", icon: <CreditCoin small />, go: onWallet },
     { label: "Discord", icon: <DiscordLogo />, go: () => window.open(discordUrl, "_blank", "noopener") },
     { label: "Tutoriel", icon: <Sparkles size={22} />, go: onTutorial, target: "home-tutorial" },
   ];

@@ -1,0 +1,25 @@
+/* La Pièce Mentora : rendu 3D. Sous 44 px, version sans gravure ; au-dessus, la pièce pivote et la lumière glisse dessus. */
+.mentora-credit-coin { position: relative; display: inline-block; flex: 0 0 auto; container-type: size; width: 64px; height: 64px; border-radius: 50%; vertical-align: middle; }
+.mentora-credit-coin.small { width: 42px; height: 42px; }
+.mentora-credit-coin.mentora-credit-coin { display: inline-block; }
+.mentora-credit-coin.inline { width: 1.35em; height: 1.35em; margin-right: .32em; vertical-align: -.3em; }
+.mentora-credit-coin::before { content: ""; position: absolute; inset: 0; background: url("/credits/piece-mini-1.webp") center / 100% 100% no-repeat; }
+.mentora-credit-coin::after { content: ""; position: absolute; inset: 5%; border-radius: 50%; background: linear-gradient(112deg, transparent 38%, #ffffffb3 50%, transparent 62%) no-repeat 130% 0 / 260% 100%; animation: coin-shine 7s ease-in-out infinite; }
+.mentora-credit-coin.inline::after { display: none; }
+@container (min-width: 44px) {
+  .mentora-credit-coin::before { background: url("/credits/piece-tour-1.webp") 0 0 / 3600% 100% no-repeat; animation: coin-turn 7s infinite; }
+  .mentora-credit-coin::after { display: none; }
+}
+@keyframes coin-shine { 0%, 74% { background-position: 130% 0; } 92%, 100% { background-position: -30% 0; } }
+/* 36 images côte à côte : la dernière rejoint la première. */
+@keyframes coin-turn { 0% { background-position: 0 0; animation-timing-function: step-end; } 70% { background-position: 0 0; animation-timing-function: steps(35, end); } 100% { background-position: 100% 0; } }
+/* Dans une pile, les pièces tournent l’une après l’autre. */
+.mentora-credit-coin + .mentora-credit-coin::before { animation-delay: .18s; }
+.mentora-credit-coin + .mentora-credit-coin + .mentora-credit-coin::before { animation-delay: .36s; }
+.mentora-credit-coin + .mentora-credit-coin + .mentora-credit-coin + .mentora-credit-coin::before { animation-delay: .54s; }
+@media (prefers-reduced-motion: reduce) { .mentora-credit-coin::before, .mentora-credit-coin::after { animation: none !important; } }
+:root[data-reduce-motion="true"] .mentora-credit-coin::before, :root[data-reduce-motion="true"] .mentora-credit-coin::after { animation: none !important; }
+/* Prix au pied d’une fiche : la pièce et le montant tiennent sur une ligne. */
+.service-page-booking strong { white-space: nowrap; font-size: clamp(20px, 6vw, 28px); letter-spacing: -.03em; }
+.service-page-booking .mentora-credit-coin.inline { width: 1.1em; height: 1.1em; margin-right: .26em; vertical-align: -.17em; }
+:root[data-theme="light"] .service-catalog-card b, :root[data-theme="light"] .service-price { color: #6a1fb0; }
