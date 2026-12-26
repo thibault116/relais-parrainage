@@ -15,6 +15,7 @@ type Guide = {
   title: string;
   number: string;
   description: string;
+  private?: boolean;
 };
 type Document = {
   slug: string;
@@ -22,6 +23,7 @@ type Document = {
   html: string;
   pdf: boolean;
   missing: string[];
+  private?: boolean;
 };
 async function read(url: string, signal: AbortSignal) {
   const r = await fetch(url, { cache: "no-store", signal });
@@ -140,7 +142,7 @@ export function MemberGuides({
         </button>
         {doc && (
           <div className="guides-tools">
-            <button
+            {!doc.private && (<button
               className="btn secondary"
               onClick={() => void copy(doc.slug)}
             >
@@ -148,7 +150,7 @@ export function MemberGuides({
               <span>
                 {copied === doc.slug ? "Lien copié" : "Copier le lien"}
               </span>
-            </button>
+            </button>)}
             <button
               className="btn secondary"
               onClick={() => setFull(!full)}
@@ -172,7 +174,7 @@ export function MemberGuides({
         </label>
       )}
       <header className="guides-heading">
-        <span className="guides-eyebrow">LES GUIDES GRATUITS MENTORA</span>
+        <span className="guides-eyebrow">{doc?.private ? "BROUILLON, VISIBLE PAR TOI SEULEMENT" : "LES GUIDES GRATUITS MENTORA"}</span>
         <h1>{doc?.title || "Guides gratuits"}</h1>
         {!slug && (
           <p>Des repères concrets pour progresser dans l’achat-revente.</p>
@@ -200,7 +202,7 @@ export function MemberGuides({
           {guides.map((g) => (
             <article className="guide-card" key={g.slug}>
               <div className="guide-card-top">
-                <span className="guide-number">GUIDE GRATUIT {g.number}</span>
+                <span className="guide-number">{g.private ? "VISIBLE PAR TOI SEULEMENT" : `GUIDE GRATUIT ${g.number}`}</span>
                 <BookOpen size={28} />
               </div>
               <h2>{g.title}</h2>
@@ -210,13 +212,13 @@ export function MemberGuides({
                   Lire le guide
                   <ArrowUpRight size={17} />
                 </button>
-                <button
+                {!g.private && (<button
                   className="btn secondary"
                   aria-label={`Copier le lien : ${g.title}`}
                   onClick={() => void copy(g.slug)}
                 >
                   {copied === g.slug ? <Check size={18} /> : <Copy size={18} />}
-                </button>
+                </button>)}
               </div>
             </article>
           ))}
