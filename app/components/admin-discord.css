@@ -45,3 +45,5 @@
 .adc-button-row{grid-template-columns:1fr 1fr}
 @media(max-width:600px){.adc-button-row{grid-template-columns:1fr}}
 .adc-sync{margin-top:12px}
+
+.adc-side{display:contents}

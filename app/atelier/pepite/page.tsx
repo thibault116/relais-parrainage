@@ -1,3 +1,3 @@
-import { redirect } from "next/navigation";
-// Ancienne adresse de la mascotte.
-export default function Page() { redirect("/atelier/bino"); }
+import { versEspace } from "@/lib/owner-preview";
+// Ancienne adresse : l'écran vit maintenant dans l'espace administrateur.
+export default function Page() { return versEspace("bino"); }

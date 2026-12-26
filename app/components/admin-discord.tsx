@@ -112,6 +112,7 @@ return <section className="adc">
 <button className="adc-primary" disabled={busy||!form.channel||empty||tooLong||buttonBad}>{editing?"Enregistrer la modification":confirm==="send"?`Confirmer : ${form.later?"programmer":"envoyer"} dans #${channel?.name}`:form.later?"Programmer":"Envoyer"}</button>
 {confirm==="send"&&<button type="button" className="adc-link" onClick={()=>setConfirm("")}>Revenir au message</button>}
 </form>
+<div className="adc-side">
 <h3>Programmés</h3>
 <p className="adc-hint">Un message programmé part à l’heure prévue dès que le site est ouvert (par toi ou un membre). Garde cet onglet ouvert pour un envoi pile à l’heure.</p>
 {scheduled.length?scheduled.map(r=>{const d=JSON.parse(r.payload);return <article className="adc-card adc-item" key={r.id}>
@@ -150,5 +151,6 @@ return <section className="adc">
 </>}
 <details className="adc-card adc-more"><summary>Annonces des nouveautés</summary><AdminChangelog key={rev}/></details>
 <details className="adc-card adc-more"><summary>Tickets, rôles et salons du bot</summary><AdminDiscordTickets key={rev}/></details>
+</div>
 </section>;
 }

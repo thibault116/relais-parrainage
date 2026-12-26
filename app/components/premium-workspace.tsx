@@ -10,8 +10,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  FlaskConical,
-  Glasses,
   Home,
   Compass,
   MessageCircle,
@@ -35,6 +33,7 @@ import {
   Sun,
   Moon,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { BrandLogo } from "./brand-logo";
 import { CreditCoin } from "./credit-coin";
 import { MobileExperience } from "./mobile-experience";
@@ -52,6 +51,7 @@ import "./refonte/refonte-brand.css";
 import "./refonte/refonte-pro.css";
 import "./refonte/refonte-studio.css";
 import "./refonte/owner-chat.css";
+import "./refonte/refonte-large.css";
 import { ProDesign } from "./refonte/refonte-pro";
 import { useFeature, useBeta } from "./beta";
 import { useNavigationIndicator } from "./motion-system";
@@ -59,6 +59,10 @@ import { BlackFridayShortcut } from "./black-friday-shortcut";
 import type { Profile } from "@/lib/profile";
 import type { WorkspaceTarget } from "./workspace-destinations";
 import { workspaceGroups, workspaceProfile } from "./workspace-destinations";
+
+// Réservés au compte principal : les autres membres ne téléchargent pas ce code.
+const Atelier = dynamic(() => import("./lab/atelier").then((m) => m.Atelier), { ssr: false });
+const BinoStudio = dynamic(() => import("./pepite/pepite-studio").then((m) => m.BinoStudio), { ssr: false });
 
 export type MemberUIState = {
   userId: string;
@@ -349,6 +353,8 @@ export function PremiumWorkspace({
     (route.tab === "wallet" && ["credits", "payouts"].includes(route.screen)) ||
     (route.tab === "profile" && route.screen === "profile")
   );
+  // Ces écrans s'ouvrent depuis l'espace administrateur : « Retour » y ramène.
+  const adminScreen = ["admin", "atelier", "bino"].includes(route.screen) && moderator && !preview;
   const child = (screen: string) => (
     <MobileExperience
       desktopScreen={screen}
@@ -359,6 +365,7 @@ export function PremiumWorkspace({
           ...(item.adminTab ? { adminTab: item.adminTab } : {}),
         })
       }
+      wide={owner}
       administrator={owner && !preview}
       moderator={moderator && !preview}
       discordUrl={discordUrl}
@@ -382,6 +389,7 @@ export function PremiumWorkspace({
       data-premium-ui="v2"
       // Nouvelle interface ordinateur (barre façon Dock), réservée au compte propriétaire.
       data-studio=""
+      data-large={owner ? "" : undefined}
     >
       <ProDesign />
       <header className="premium-header">
@@ -701,16 +709,6 @@ export function PremiumWorkspace({
                     <span>Espace administrateur</span>
                     <ChevronRight />
                   </button>
-                  {owner && <a href="/atelier">
-                    <FlaskConical />
-                    <span>Atelier</span>
-                    <ChevronRight />
-                  </a>}
-                  {owner && <a href="/atelier/bino">
-                    <Glasses />
-                    <span>Bino</span>
-                    <ChevronRight />
-                  </a>}
                 </div>
               </>
             )}
@@ -723,7 +721,7 @@ export function PremiumWorkspace({
             {route.screen !== "messages" && <button
               className="premium-back"
               onClick={() =>
-                route.screen === "admin" && moderator && !preview
+                adminScreen
                   ? navigate("profile", "admin-menu")
                   : navigate(
                   route.tab,
@@ -737,7 +735,7 @@ export function PremiumWorkspace({
                 )
               }
             >
-              <ArrowLeft size={18} /> Retour
+              <ArrowLeft size={18} /> {adminScreen ? "Espace administrateur" : "Retour"}
             </button>}
             {route.screen === "requests" ? (
               <RefonteRequests
@@ -762,7 +760,7 @@ export function PremiumWorkspace({
                   ) : (
                     <button
                       key={i.label}
-                      onClick={() => goItem("admin", { adminTab: i.adminTab || "overview" })}
+                      onClick={() => goItem(i.screen, i.adminTab ? { adminTab: i.adminTab } : {})}
                     >
                       <i.icon size={24} />
                       <span>{i.label}</span>
@@ -770,6 +768,10 @@ export function PremiumWorkspace({
                   ))}
                 </div>
               </section>
+            ) : route.screen === "bino" && owner && !preview ? (
+              <BinoStudio />
+            ) : route.screen === "atelier" && owner && !preview ? (
+              <Atelier />
             ) : route.screen === "me" ? (
               <div className="rf-me-page">{child("profile")}</div>
             ) : route.screen === "faq" ? (

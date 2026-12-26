@@ -1,2 +1,3 @@
-import { SecurityView } from "@/app/components/lab/security-view";
-export default function Page() { return <SecurityView />; }
+import { versEspace } from "@/lib/owner-preview";
+// Ancienne adresse : l'écran vit maintenant dans l'espace administrateur.
+export default function Page() { return versEspace("atelier&onglet=securite"); }

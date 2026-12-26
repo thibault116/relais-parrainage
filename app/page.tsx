@@ -279,7 +279,7 @@ export default function App() {
     const route = workspaceRoutes[screen];
     const next = (route?.[0] || (screen === "community" || screen === "menu" ? screen : "workspace")) as View;
     const url = new URL(window.location.href);
-    for (const key of ["mobile", "chat", "profileTab", "settingsSection", "adminTab", "network", "member", "guide", "services", "service"]) url.searchParams.delete(key);
+    for (const key of ["mobile", "chat", "profileTab", "settingsSection", "adminTab", "network", "member", "guide", "services", "service", "onglet"]) url.searchParams.delete(key);
     url.searchParams.set("mobile", screen);
     if (route?.[1]) url.searchParams.set("profileTab", route[1]);
     if (item.settingsSection) url.searchParams.set("settingsSection", item.settingsSection);
@@ -383,7 +383,7 @@ export default function App() {
       const section = params.get("settingsSection") || "general";
       setSettingsSection(["general", "security", "notifications", "verification", "discord"].includes(section) ? section : "general");
       const admin = params.get("adminTab");
-      if (admin && ["overview", "accounts", "verification", "reports", "ratings", "suggestions", "emails", "settings", "crm", "extension", "changelog", "withdrawals", "tickets", "ambassadors", "promotions", "blog"].includes(admin))
+      if (admin && ["overview", "accounts", "verification", "reports", "ratings", "suggestions", "emails", "settings", "crm", "extension", "changelog", "withdrawals", "tickets", "ambassadors", "promotions", "blog", "discord"].includes(admin))
         setAdminTab(admin);
       else if (desktop && hash === "moderation") setAdminTab("overview");
     };

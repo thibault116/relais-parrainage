@@ -15,26 +15,22 @@ export function Checklist() {
     try { localStorage.setItem(KEY, JSON.stringify(next)); } catch {}
   };
   return (
-    <div className="at-narrow">
-      <h1>À vérifier</h1>
+    <>
+      <div className="es-title"><h2>À vérifier</h2>{open.length > 0 && <p role="status">{open.filter((p) => done.includes(p.n)).length} sur {open.length} vérifiés sur cet appareil</p>}</div>
       <p>{open.length ? "Toi seul vois ces nouveautés. Coche ce qui te plaît : chaque appareil garde ses propres coches." : "Rien à vérifier en ce moment : tout ce que tu as validé est ouvert à tous."}</p>
-      {open.length > 0 && <p role="status">{open.filter((p) => done.includes(p.n)).length} sur {open.length} vérifiés sur cet appareil</p>}
-      <ol className="at-points">
+      <ol className="es-points">
         {points.map((p) => (
-          <li key={p.n} data-done={done.includes(p.n) || undefined}>
-            {p.paused ? <span aria-hidden="true" /> : <input type="checkbox" id={`point-${p.n}`} checked={done.includes(p.n)} onChange={() => toggle(p.n)} />}
-            <div>
-              <h3>{p.paused ? <>{p.n}. {p.title} <small>en pause</small></> : <label htmlFor={`point-${p.n}`}>{p.n}. {p.title}</label>}</h3>
-              <p>{p.why}</p>
-              <p><b>À faire :</b> {p.steps}</p>
-              {p.phone && <p><b>Téléphone :</b> {p.phone}</p>}
-              {p.pc && <p><b>PC :</b> {p.pc}</p>}
-              <p><b>Tu dois voir :</b> {p.expect}</p>
-              <a className="at-link" href={p.href} {...(p.href.startsWith("https") ? { target: "_blank", rel: "noopener noreferrer" } : {})}>Ouvrir</a>
-            </div>
+          <li key={p.n} className="es-card" data-done={done.includes(p.n) || undefined}>
+            <h3>{p.paused ? <>{p.title} <small>en pause</small></> : <label htmlFor={`point-${p.n}`}><input type="checkbox" id={`point-${p.n}`} checked={done.includes(p.n)} onChange={() => toggle(p.n)} />{p.title}</label>}</h3>
+            <p>{p.why}</p>
+            <p><b>À faire :</b> {p.steps}</p>
+            {p.phone && <p><b>Téléphone :</b> {p.phone}</p>}
+            {p.pc && <p><b>PC :</b> {p.pc}</p>}
+            <p><b>Tu dois voir :</b> {p.expect}</p>
+            <a className="es-btn soft" href={p.href} {...(p.href.startsWith("https") ? { target: "_blank", rel: "noopener noreferrer" } : {})}>Ouvrir</a>
           </li>
         ))}
       </ol>
-    </div>
+    </>
   );
 }

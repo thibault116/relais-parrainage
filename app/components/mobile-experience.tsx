@@ -201,6 +201,7 @@ export function MobileExperience({
   previewExit,
   desktopScreen,
   desktopChat,
+  wide = false,
   onDesktopNavigate,
   moderator = false,
   discordUrl,
@@ -218,6 +219,8 @@ export function MobileExperience({
   legacy?: ReactNode;
   desktopScreen?: string;
   desktopChat?: string;
+  /** Grand écran : la liste des conversations reste à côté de la conversation. */
+  wide?: boolean;
   onDesktopNavigate?: (item: WorkspaceTarget, params?: Record<string, string>) => void;
   moderator?: boolean;
   discordUrl: string;
@@ -229,6 +232,15 @@ export function MobileExperience({
   onNavigate?: (view: string, tab?: string, section?: string) => void;
   onOpenProfile: (id: string, role: string) => void;
 }) {
+  const [roomy, setRoomy] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 1100px)");
+    const read = () => setRoomy(query.matches);
+    read();
+    query.addEventListener("change", read);
+    return () => query.removeEventListener("change", read);
+  }, []);
+  const split = wide && roomy;
   const preview=useRolePreview();
   const memberProfiles=useMemberProfiles();
   const completionNeeded = useMentorCompletion(false) && false;
@@ -932,7 +944,42 @@ export function MobileExperience({
                 />
               </>
             ))}
-          {screen === "messages" &&
+          {screen === "messages" && split && serviceThreads.design === "messages" && (
+            <div className="dm-split">
+              <aside className="dm-split-list" aria-label="Conversations">
+                {dm ? <PrivateMessages
+                  serviceThreads={serviceThreads.threads}
+                  ownerPreview={true}
+                  userId={userId}
+                  chatId=""
+                  current={chat}
+                  setChatId={setChat}
+                  pairs={active}
+                  onProfile={(id, role) => {
+                    go("discover");
+                    onOpenProfile(id, role);
+                  }}
+                /> : <section className="imsg-list">{serviceThreads.threads.map(t=><ServiceThreadRow key={t.id} thread={t} onOpen={setChat}/>)}</section>}
+              </aside>
+              <div className="dm-split-chat">
+                {!chat ? <div className="dm-split-empty"><MessageCircle size={34} /><strong>Choisis une conversation</strong><p>Elle s’ouvre ici, la liste reste à gauche.</p></div>
+                  : chat.startsWith("service:") ? <ServiceConversation key={chat} id={chat.slice(8)} onBack={()=>setChat("")}/>
+                  : dm && <PrivateMessages
+                    serviceThreads={serviceThreads.threads}
+                    ownerPreview={true}
+                    userId={userId}
+                    chatId={chat}
+                    setChatId={setChat}
+                    pairs={active}
+                    onProfile={(id, role) => {
+                      go("discover");
+                      onOpenProfile(id, role);
+                    }}
+                  />}
+              </div>
+            </div>
+          )}
+          {screen === "messages" && !(split && serviceThreads.design === "messages") &&
             (chat.startsWith("service:") ? <ServiceConversation key={chat} id={chat.slice(8)} onBack={()=>setChat("")}/> : (
               <>
               {!chat&&(serviceThreads.design==="classic"||(serviceThreads.design==="messages"&&!dm))&&(serviceThreads.design==="messages"
@@ -1154,10 +1201,13 @@ function PrivateMessages({
   ownerPreview=false,
   userId,
   chatId,
+  current,
   setChatId,
   pairs,
   onProfile,
 }: {
+  /** Conversation ouverte à côté de la liste, sur grand écran. */
+  current?: string;
   serviceThreads?: ServiceThread[];
   ownerPreview?:boolean;
   userId: string;
@@ -1624,9 +1674,11 @@ function PrivateMessages({
             const rows = dated.sort((a, b) => b.pinned - a.pinned || b.at.localeCompare(a.at));
             const shown = rows.filter((r) => r.id !== hidden && put(r.id, r.at) === onlyArchived);
             if (onlyArchived && !shown.length) return <p>Aucune conversation archivée. Glisse une conversation vers la gauche pour la ranger ici.</p>;
-            return shown.map((r) => (
+            const swipe = (r: (typeof shown)[number]) => (
               <SwipeRow key={r.id} archived={onlyArchived} onArchive={() => archive(r.id, !onlyArchived, r.name)}>{r.node}</SwipeRow>
-            ));
+            );
+            // Liste à côté de la conversation (grand écran) : la conversation ouverte est surlignée.
+            return current === undefined ? shown.map(swipe) : shown.map((r) => <div key={r.id} className="dm-split-row" data-current={current === r.id || undefined}>{swipe(r)}</div>);
           })()}
           {pairs
             .filter(

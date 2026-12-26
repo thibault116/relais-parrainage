@@ -54,7 +54,7 @@ export function PepiteCompanion() {
   const sick = useRef({ score: 0, t: 0, level: 0, ways: [0, 0], ends: [0, 0], out: false }), flying = useRef(false);
   const hits = useRef({ n: 0, at: -1e9 }), opening = useRef<ReturnType<typeof setTimeout>>(undefined), jet = useRef<ReturnType<typeof setTimeout>>(undefined);
   const hidden = off || home0 || !config?.on;
-  useEffect(() => { if (config) { conf.current = config; learn(config.answers); } }, [config]);
+  useEffect(() => { if (config) { conf.current = config; learn(config.answers, config.edited, config.off); } }, [config]);
 
   /** Joue une humeur, puis revient au calme. */
   const play = useCallback((name: ClipName, ms = 0) => {
@@ -534,7 +534,7 @@ export function PepiteCompanion() {
           </div>
           {busy && <p className="pep-wait" role="status"><span className="lab-sr">Bino cherche…</span><i /><i /><i /></p>}
           {ideas.length > 0 && <div className="pep-ideas" role="group" aria-label="Questions proposées">{ideas.map((id) => <button type="button" key={id} onClick={() => send(question(id), id)}>{question(id)}</button>)}</div>}
-          {!last && <a className="pep-test" href="/atelier/bino">Régler Bino</a>}
+          {!last && <a className="pep-test" href="/?mobile=bino&uiTab=profile#workspace">Régler Bino</a>}
         </div>
         <form onSubmit={submit}>
           <input ref={input} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={300} placeholder="Écris ta question" aria-label="Ta question à Bino" autoComplete="off" enterKeyHint="send" />

@@ -70,9 +70,10 @@ export function workspaceGroups(mentor: boolean, moderator: boolean, owner: bool
       ["promotions", "Codes promo & Affiliations", Users],
     );
     groups.push({ title: "Administration", items: tabs.map(([adminTab, label, icon]) => ({ label, icon, screen: "admin", adminTab })) });
-    if (owner) groups[groups.length - 1].items.push(
-      { label: "Atelier", icon: FlaskConical, screen: "atelier", href: "/atelier", keywords: "essais vérifier sécurité mesure" },
-      { label: "Bino", icon: Glasses, screen: "bino", href: "/atelier/bino", keywords: "mascotte questions réponses répliques" },
+    // Juste après la vue d'ensemble : ce sont les deux écrans les plus ouverts par le compte principal.
+    if (owner) groups[groups.length - 1].items.splice(1, 0,
+      { label: "Bino", icon: Glasses, screen: "bino", keywords: "mascotte questions réponses phrases répliques" },
+      { label: "Atelier", icon: FlaskConical, screen: "atelier", keywords: "essais vérifier sécurité mesure" },
     );
   }
   groups.push({
@@ -112,7 +113,7 @@ export const workspaceRoutes: Record<string, [string, string?]> = {
 
 export const desktopExperienceScreens = new Set([
   "marketplace", "profile", "saved", "notifications", "notes", "messages",
-  "ambassador", "community", "guides", "legalGuide", "joinOffers", "billing", "credits", "services", "payouts",
+  "ambassador", "community", "guides", "legalGuide", "joinOffers", "billing", "credits", "services", "payouts", "admin-menu", "atelier", "bino",
 ]);
 
 // Preserve links shared before the marketplace had its own destination.

@@ -23,3 +23,10 @@
 .recap-check { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-bottom: 14px; }
 .recap-check input { width: 22px; height: 22px; accent-color: #883af5; }
 .recap-share { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border: 0; border-radius: 12px; background: #7a2ee6; color: #fff !important; font: 700 16px "DM Sans", sans-serif; }
+
+/* Grand écran, compte principal pour l'instant (html[data-large], posé par ux2-core). */
+@media (min-width: 1100px) {
+  html[data-large] .recap { max-width: 1400px; }
+  html[data-large] .recap dl { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  html[data-large] .recap figure > div { height: 260px; }
+}

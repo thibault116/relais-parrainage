@@ -1,0 +1,105 @@
+/* Grand écran : l'app occupe toute la largeur au lieu d'une colonne au milieu.
+   Actif seulement avec [data-large] (compte principal pour l'instant). Le téléphone n'est pas concerné. */
+@media (min-width: 1100px) {
+  html .premium-workspace[data-studio][data-large] {
+    & .premium-content { max-width: 1840px; padding: 30px 40px 72px; }
+    & .premium-back { margin: 0 0 20px; }
+
+    /* Écrans d'origine : le menu latéral masqué ne réserve plus sa place. */
+    & .premium-legacy .workspace-shell { padding-left: 0; }
+    & .premium-legacy .wrap { max-width: none; }
+
+    /* Accueil */
+    & .rf-home { grid-template-columns: minmax(0, 1fr) clamp(340px, 27vw, 480px); }
+
+    /* Profil : trois colonnes dès que la place le permet */
+    & .premium-profile { max-width: none; columns: 2; }
+
+    & .premium-directory .member-grid { max-width: none; }
+
+    /* Demandes, FAQ, menu administrateur */
+    & .rf-page { max-width: none; }
+    & .rf-page:has(> .rf-sect) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 32px; align-items: start; }
+    & .rf-page:has(> .rf-sect) > :not(.rf-sect) { grid-column: 1 / -1; }
+    & .rf-help { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 12px 40px; align-items: start; }
+    & .rf-help > :is(.rf-eyebrow, .rf-page-title) { grid-column: 1 / -1; }
+    & .rf-help > .rf-tuto { position: sticky; top: 90px; }
+    & .rf-admin-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+
+    /* Messages, notifications, profils enregistrés, guides, fiche */
+    & .desktop-experience { max-width: none; margin: 0; }
+    & .desktop-experience .mobile-app-content { max-width: none; }
+
+    & .desktop-experience .mobile-app-content > :is(h1, .mobile-title), & .desktop-experience .mobile-title h1, & .desktop-experience .guides-heading h1 { font-size: 1.85rem; letter-spacing: -.04em; }
+    /* Un seul « Retour » par écran : celui du haut de page. */
+    & .desktop-experience :is(.mobile-title > .mobile-icon[aria-label="Retour"], .guides-toolbar:has(+ .guides-heading) > .mobile-back, .mobile-back:has(+ h1)) { display: none; }
+    & .mobile-app-content:has(> .lab-stack, > .mobile-title ~ .mobile-tile) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; align-items: start; }
+    & .mobile-app-content:has(> .lab-stack, > .mobile-title ~ .mobile-tile) > :not(.lab-stack, .mobile-tile) { grid-column: 1 / -1; margin: 0; }
+    & .mobile-app-content:has(> .lab-stack, > .mobile-title ~ .mobile-tile) > .mobile-tile { margin: 0; }
+
+    /* Messagerie : liste à gauche, conversation à droite */
+    & .dm-split { display: grid; grid-template-columns: clamp(320px, 27vw, 420px) minmax(0, 1fr); height: calc(100dvh - 200px); min-height: 460px; border: 1px solid var(--premium-line); border-radius: 20px; overflow: hidden; background: var(--premium-card, var(--surface)); }
+    & .dm-split-list { min-height: 0; overflow-y: auto; padding: 14px; border-right: 1px solid var(--premium-line); }
+    & .dm-split-list .mobile-search { margin: 0 0 10px; }
+    & .dm-split-row { border-radius: 14px; overflow: hidden; }
+    & .dm-split-row[data-current] { background: color-mix(in srgb, var(--premium-accent) 20%, transparent); }
+    & .dm-split-row :is(.lab-swipe, .lab-swipe-content) { background: transparent; }
+    & .dm-split-chat { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+    & .dm-split-chat > :is(.mobile-dm.open, .service-chat) { flex: 1; width: 100%; height: 100%; min-height: 0; max-height: none; max-width: none; margin: 0; border: 0; border-radius: 0; }
+    & .dm-split-empty { margin: auto; padding: 24px; display: grid; justify-items: center; gap: 6px; text-align: center; color: var(--premium-muted); }
+    & .dm-split-empty svg { color: var(--premium-accent); margin-bottom: 6px; }
+    & .dm-split-empty strong { color: var(--premium-text); font-size: 18px; }
+    & .dm-split-empty p { margin: 0; }
+
+    /* Portefeuille */
+    & .wallet-page { max-width: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; align-items: start; }
+    & .wallet-page > * { margin: 0; }
+    & .wallet-page > :is(.wallet-heading, a, .wallet-tabs, .wallet-activity, p) { grid-column: 1 / -1; }
+
+    & .wallet-page .wallet-heading select { width: 240px; flex: none; }
+
+    /* Fiche membre : présentation à gauche, prestations et avis à droite */
+    & .rf-me-page .mentor-profile-card { max-width: none; width: 100%; margin: 0; display: grid; grid-template-columns: minmax(340px, 5fr) 8fr; grid-template-rows: auto auto auto 1fr; align-items: start; }
+    & .rf-me-page .mentor-profile-card > * { grid-column: 1; min-width: 0; }
+    & .rf-me-page .lab-reviews h2 { font-size: 1.4rem; }
+    & .rf-me-page .mentor-profile-card > .mentor-profile-cover { grid-column: 1 / -1; }
+    & .rf-me-page .mentor-profile-card > .mentor-service-section { grid-column: 2; grid-row: 2 / span 2; margin-top: 20px; }
+    & .rf-me-page .mentor-profile-card > .lab-reviews { grid-column: 2; grid-row: 4; }
+
+    /* Modifier mon profil */
+    & .premium-legacy .profile-tab-content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; align-items: stretch; }
+    & .premium-legacy .profile-tab-content > * { margin: 0; min-width: 0; }
+    & .premium-legacy .profile-tab-content > :not(.photo-editor, .mentor-complement) { grid-column: 1 / -1; }
+    & .premium-legacy .intake-editor :is(.intake-content, .intake-header) { width: 100%; max-width: 1180px; }
+
+    /* Réglages : cartes sur deux colonnes */
+    & .premium-legacy .member-settings { columns: 2; column-gap: 24px; }
+    & .premium-legacy .member-settings > * { break-inside: avoid; margin: 0 0 24px; max-width: none; }
+    & .premium-legacy .member-settings > .compact-page-title { column-span: all; }
+
+    /* Une seule carte (Sécurité) : elle prend toute la largeur, ses champs côte à côte. */
+    & .premium-legacy .member-settings:has(> :nth-child(2):last-child) { columns: 1; }
+    & .premium-legacy .password-settings { max-width: none; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+    & .premium-legacy .password-settings > :not(label:not(.email-choice)) { grid-column: 1 / -1; }
+    & .premium-legacy .password-settings > button { justify-self: start; width: auto; min-width: 280px; }
+
+    /* Tutoriels */
+    & .premium-legacy .help-chapters { max-width: none; columns: 2; column-gap: 56px; }
+    & .premium-legacy .help-chapters > * { break-inside: avoid; }
+
+    /* Espace administrateur */
+    & .premium-legacy :is(.adc, .email-panel, .admin-settings, .appearance-settings, .todo-panel, .amb-page) { max-width: none; }
+    & .premium-legacy .adc { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 28px; align-items: start; }
+    & .premium-legacy .adc > :not(.adc-form, .adc-side) { grid-column: 1 / -1; }
+    & .premium-legacy .adc-side { display: grid; gap: 14px; min-width: 0; }
+    & .premium-legacy .adc-side > h3:first-child { margin-top: 0; }
+    & .premium-legacy .admin-table td:first-child button { margin: 4px 0 4px 10px; }
+    & .premium-legacy .member-discord { margin: 28px 0 0; }
+    & .premium-legacy .intake-editor .intake-review { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+    & .premium-legacy .intake-editor .intake-review > * { margin: 0; }
+  }
+}
+@media (min-width: 1500px) {
+  html .premium-workspace[data-studio][data-large] .premium-profile { columns: 3; }
+  html .premium-workspace[data-studio][data-large] .premium-directory .member-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

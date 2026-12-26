@@ -1,6 +1,9 @@
 // Ce que le compte principal règle dans Atelier → Bino, et ce que Bino dit tout seul dans sa bulle.
 import type { ClipName } from "./motion";
 export type Custom = { id: string; q: string; keys: string[]; text: string; link?: { label: string; href: string }; first?: boolean };
+/** Une réponse d'origine réécrite par le compte principal. `mentor` : seulement si elle a une version parrain. */
+export type Version = { text: string; steps: string[]; links: { label: string; href: string }[] };
+export type Edit = Version & { q: string; keys: string[]; mentor?: Version };
 export type Moment = "bonjour" | "nuit" | "deplace" | "lance" | "rattrape" | "bord" | "secoue" | "nausee" | "vomi" | "calme" | "sommeil" | "reveil" | "retour" | "defile" | "survol" | "aurevoir" | "tape" | "ko";
 export type BinoConfig = {
   /** Interrupteur général : éteint, Bino disparaît pour tout le monde. */
@@ -12,8 +15,13 @@ export type BinoConfig = {
   lines: Partial<Record<Moment, string[]>>;
   /** Répliques d'origine mises en silence. */
   muted: string[];
+  /** Réponses d'origine réécrites, et celles qu'il ne donne plus. */
+  edited: Record<string, Edit>;
+  off: string[];
+  /** Répliques d'origine réécrites : phrase d'origine → la nouvelle. */
+  swaps: Partial<Record<Moment, Record<string, string>>>;
 };
-export const defaultConfig: BinoConfig = { on: true, talk: true, answers: [], lines: {}, muted: [] };
+export const defaultConfig: BinoConfig = { on: true, talk: true, answers: [], lines: {}, muted: [], edited: {}, off: [], swaps: {} };
 export const LINE_MAX = 90, LINES_MAX = 25, ANSWERS_MAX = 100;
 /** `soft` : il parle de lui-même, donc rarement, et jamais pendant que tu écris. */
 type Info = { label: string; when: string; mood: ClipName; soft?: boolean; lines: string[] };
@@ -37,9 +45,15 @@ export const moments: Record<Moment, Info> = {
   survol: { label: "La souris reste sur lui", when: "Deux secondes et demie, sans cliquer.", mood: "wink", soft: true, lines: ["Clique, je mords pas.", "Oui ? Une question ?", "Ça chatouille."] },
   aurevoir: { label: "Tu fermes la discussion", when: "Après lui avoir posé une question.", mood: "wave", lines: ["Je reste dans le coin.", "À plus !", "Si t’as un doute, tu sais où je suis."] },
 };
+/** Rangés comme on les cherche dans les réglages. */
+export const momentGroups: [string, Moment[]][] = [
+  ["Quand on joue avec lui", ["deplace", "lance", "rattrape", "bord", "secoue", "nausee", "vomi", "tape", "ko"]],
+  ["Quand il s’ennuie", ["calme", "sommeil", "reveil"]],
+  ["Pendant la visite", ["bonjour", "nuit", "retour", "defile", "survol", "aurevoir"]],
+];
 export const momentIds = Object.keys(moments) as Moment[];
 /** Une réplique au hasard, jamais deux fois la même de suite. */
 export function pick(moment: Moment, config: BinoConfig, last = "", rnd = Math.random): string {
-  const all = [...moments[moment].lines.filter((l) => !config.muted.includes(l)), ...(config.lines[moment] ?? [])], pool = all.filter((l) => l !== last), from = pool.length ? pool : all;
+  const all = [...moments[moment].lines.filter((l) => !config.muted.includes(l)).map((l) => config.swaps[moment]?.[l] ?? l), ...(config.lines[moment] ?? [])], pool = all.filter((l) => l !== last), from = pool.length ? pool : all;
   return from[Math.floor(rnd() * from.length)] ?? "";
 }

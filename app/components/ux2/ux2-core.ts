@@ -33,6 +33,9 @@ export function applyUx2() {
   const root = document.documentElement;
   if (on) root.dataset.ux2 = "on";
   else delete root.dataset.ux2;
+  // Pages hors de l'app (guides, bilan) : largeur PC, compte principal seulement pour l'instant.
+  if (ownerDevice()) root.dataset.large = "";
+  else delete root.dataset.large;
   window.dispatchEvent(new Event(UX2_EVENT));
 }
 

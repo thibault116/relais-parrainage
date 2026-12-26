@@ -201,7 +201,7 @@ export function LabRuntime() {
       const label = Object.keys(shortcuts).find((k) => (el.getAttribute("aria-label") || el.textContent || "").includes(k));
       if (!label || window.name === "mentora-demo") return;
       const r = el.getBoundingClientRect();
-      setMenu({ items: label === "Profil" && owner ? [...shortcuts[label], ["Ouvrir l’atelier", "/atelier"]] : shortcuts[label], x: Math.min(Math.max(r.left + r.width / 2, 120), innerWidth - 120), y: r.top > innerHeight / 2 ? r.top - 10 : r.bottom + 10 });
+      setMenu({ items: label === "Profil" && owner ? [...shortcuts[label], ["Ouvrir l’atelier", "/?mobile=atelier&uiTab=profile#workspace"]] : shortcuts[label], x: Math.min(Math.max(r.left + r.width / 2, 120), innerWidth - 120), y: r.top > innerHeight / 2 ? r.top - 10 : r.bottom + 10 });
     };
     const down = (e: PointerEvent) => {
       const el = tab(e.target);
@@ -261,8 +261,8 @@ export function LabRuntime() {
   const layer = [...document.querySelectorAll("dialog:modal")].at(-1) ?? document.body;
   return createPortal(
     <>
-      {alarm > 0 && owner && path !== "/atelier/securite" && (
-        <a className="lab-alarm" href="/atelier/securite">Alerte sécurité : {alarm} passage{alarm > 1 ? "s" : ""} sur un piège. Voir le détail</a>
+      {alarm > 0 && owner && !location.search.includes("onglet=securite") && (
+        <a className="lab-alarm" href="/?mobile=atelier&onglet=securite&uiTab=profile#workspace">Alerte sécurité : {alarm} passage{alarm > 1 ? "s" : ""} sur un piège. Voir le détail</a>
       )}
       {undo && (
         <div className="lab-undo" role="status" key={undo.id}>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { ask, answer, entries, learn, match, question, starters } from "../lib/pepite/brain";
-import { LINE_MAX, defaultConfig, momentIds, moments, pick } from "../lib/pepite/config";
+import { LINE_MAX, defaultConfig, momentGroups, momentIds, moments, pick, type Edit } from "../lib/pepite/config";
 import { binoAction, binoSchema } from "../lib/pepite/schema";
 import { bonnet } from "../lib/pepite/noel";
 import { clips } from "../lib/pepite/motion";
@@ -49,6 +49,18 @@ learn([]); assert.equal(ask("comment acheter des crédits ?").id, "acheter-credi
 for (const m of momentIds) { assert.ok(moments[m].mood in clips); assert.ok(moments[m].lines.length >= 3); for (const l of moments[m].lines) assert.ok(l.length <= LINE_MAX, l); let last = ""; for (let i = 0; i < 40; i++) { const l = pick(m, defaultConfig, last); assert.ok(l && l !== last); last = l; } }
 assert.equal(pick("bord", { ...defaultConfig, muted: moments.bord.lines }), ""); assert.equal(pick("bord", { ...defaultConfig, muted: moments.bord.lines, lines: { bord: ["À moi"] } }), "À moi");
 assert.ok(binoSchema.safeParse(defaultConfig).success);
+// Des réglages enregistrés avant l'édition des réponses d'origine restent lisibles.
+{ const old = binoSchema.safeParse({ on: true, talk: true, answers: [], lines: {}, muted: [] }); assert.ok(old.success && old.data.off.length === 0); }
+// Chaque réponse d'origine peut être ouverte puis enregistrée telle quelle.
+const asEdit = (e: (typeof entries)[number]): Edit => ({ q: e.q, keys: [], text: e.text, steps: e.steps ?? [], links: e.links ?? [], ...(e.mentor ? { mentor: { text: e.mentor.text ?? e.text, steps: e.mentor.steps ?? [], links: e.mentor.links ?? [] } } : {}) });
+for (const e of entries) { const r = binoAction.safeParse({ action: "answer-edit", id: e.id, edit: asEdit(e) }); assert.ok(r.success, `${e.id} : ${r.error?.issues[0]?.message}`); }
+{ const e = entries.find((x) => x.id === "reserver")!, w = { ...asEdit(e), q: "On réserve comment ?", text: "Texte réécrit.", steps: [] };
+  learn([], { reserver: w }, ["blague"]);
+  assert.equal(ask("on réserve comment").id, "reserver"); assert.equal(ask("je veux réserver une prestation").text, "Texte réécrit."); assert.equal(answer("reserver").steps, undefined); assert.ok(answer("reserver", "mentor").steps!.length > 0);
+  assert.notEqual(ask("raconte moi une blague").id, "blague"); for (const x of entries) if (x.id !== "blague") for (const r of ["beginner", "mentor"] as const) assert.ok(!answer(x.id, r).next?.includes("blague"));
+  learn([]); assert.equal(ask("raconte moi une blague").id, "blague"); }
+assert.deepEqual(momentGroups.flatMap(([, m]) => m).sort(), [...momentIds].sort());
+assert.equal(pick("bord", { ...defaultConfig, muted: moments.bord.lines.slice(1), swaps: { bord: { [moments.bord.lines[0]]: "Réécrite" } } }), "Réécrite");
 const save = (href: string) => binoAction.safeParse({ action: "answer-save", answer: { id: "", q: "Question", keys: [], text: "Réponse", link: { label: "Voir", href } } }).success;
 for (const h of ["/guides", "https://exemple.fr/a"]) assert.ok(save(h), h); for (const h of ["javascript:alert(1)", "//mal.fr", "/\\mal.fr", "http://exemple.fr", "https://a:b@mal.fr", "guides"]) assert.ok(!save(h), h);
 for (const [d, on] of [[[2026, 11, 26], true], [[2027, 0, 1, 23, 59], true], [[2027, 0, 2], false]] as [[number, number, number], boolean][]) assert.equal(bonnet(new Date(...d)), on);

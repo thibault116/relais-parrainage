@@ -1,5 +1,6 @@
 import "server-only";
 import { query } from "../db";
+import { entries } from "./brain";
 import { binoAction, binoSchema, type BinoAction } from "./schema";
 import { ANSWERS_MAX, LINES_MAX, defaultConfig, moments, type BinoConfig } from "./config";
 // Une ligne à part dans platform_settings : les réglages de la plateforme (« main ») ne sont jamais touchés.
@@ -21,10 +22,30 @@ export function apply(c: BinoConfig, a: BinoAction): BinoConfig | string {
     const next = { id: id || `perso-${crypto.randomUUID()}`, ...rest };
     return { ...c, answers: known ? c.answers.map((x) => (x.id === id ? next : x)) : [next, ...c.answers] };
   }
+  if (a.action === "answer-edit" || a.action === "answer-reset" || a.action === "answer-off") {
+    const e = entries.find((x) => x.id === a.id);
+    if (!e) return "Question introuvable.";
+    if (a.action === "answer-off") return { ...c, off: a.off ? [...new Set([...c.off, a.id])] : c.off.filter((x) => x !== a.id) };
+    const { [a.id]: _old, ...others } = c.edited;
+    if (a.action === "answer-reset") return { ...c, edited: others };
+    if (!!e.mentor !== !!a.edit.mentor) return "Recharge la page : cette réponse a changé.";
+    return { ...c, edited: { ...others, [a.id]: a.edit } };
+  }
   if (a.action === "line-mute") return moments[a.moment].lines.includes(a.text) ? { ...c, muted: a.muted ? [...new Set([...c.muted, a.text])] : c.muted.filter((l) => l !== a.text) } : "Réplique introuvable.";
   const own = c.lines[a.moment] ?? [];
   if (a.action === "line-delete") return { ...c, lines: { ...c.lines, [a.moment]: own.filter((l) => l !== a.text) } };
-  if (own.includes(a.text) || moments[a.moment].lines.includes(a.text)) return "Il dit déjà cette phrase.";
+  const swaps = c.swaps[a.moment] ?? {}, origin = moments[a.moment].lines;
+  const said = [...own, ...origin.map((l) => swaps[l] ?? l)];
+  if (a.action === "line-reset") { const { [a.from]: _old, ...others } = swaps; return { ...c, swaps: { ...c.swaps, [a.moment]: others } }; }
+  if (a.action === "line-edit") {
+    const now = own.includes(a.from) ? a.from : origin.includes(a.from) ? swaps[a.from] ?? a.from : "";
+    if (!now) return "Cette phrase a été supprimée entre-temps.";
+    if (a.text !== now && said.includes(a.text)) return "Il dit déjà cette phrase.";
+    if (own.includes(a.from)) return { ...c, lines: { ...c.lines, [a.moment]: own.map((l) => (l === a.from ? a.text : l)) } };
+    const { [a.from]: _old, ...others } = swaps;
+    return { ...c, swaps: { ...c.swaps, [a.moment]: a.text === a.from ? others : { ...others, [a.from]: a.text } } };
+  }
+  if (said.includes(a.text) || moments[a.moment].lines.includes(a.text)) return "Il dit déjà cette phrase.";
   if (own.length >= LINES_MAX) return `${LINES_MAX} phrases maximum pour ce moment.`;
   return { ...c, lines: { ...c.lines, [a.moment]: [...own, a.text] } };
 }

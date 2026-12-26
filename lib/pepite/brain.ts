@@ -4,12 +4,12 @@
 // Pour brancher une IA plus tard : remplacer ask() par un appel serveur qui renvoie la même forme (Reply).
 import { discordInviteUrl } from "../discord-invite";
 import type { ClipName } from "./motion";
-import type { Custom } from "./config";
+import type { Custom, Edit } from "./config";
 export type Role = "beginner" | "mentor";
 export type Link = { label: string; href: string };
 export type Reply = { id: string; text: string; steps?: string[]; links?: Link[]; next?: string[]; mood?: ClipName; live?: "balance" };
 type Body = Omit<Reply, "id" | "next">;
-type Entry = Body & { id: string; q: string; keys: string[]; next?: string[]; mentor?: Partial<Body> & { next?: string[] } };
+export type Entry = Body & { id: string; q: string; keys: string[]; next?: string[]; mentor?: Partial<Body> & { next?: string[] } };
 
 const go = (label: string, screen: string, hash = "workspace"): Link => ({ label, href: `/?mobile=${screen}#${hash}` });
 const settings = (label: string, section: string): Link => ({ label, href: `/?mobile=settings&settingsSection=${section}#profile` });
@@ -106,11 +106,15 @@ type Key = { id: string; tokens: string[]; all: string[] };
 const build = (): Key[] => all.flatMap((e) => [...e.keys, e.q].map((k) => { const all = words(k), kept = all.filter((w) => !stop.has(w)); return { id: e.id, all, tokens: kept.length ? kept : all }; }));
 const count = (keys: Key[]) => { const m = new Map<string, Set<string>>(); for (const k of keys) for (const w of k.tokens) { const s = stem(w); if (!m.has(s)) m.set(s, new Set()); m.get(s)!.add(k.id); } return m; };
 let index = build(), seen = count(index);
-/** Apprend les questions du compte principal. À question égale, sa réponse passe avant celle d'origine. */
-export function learn(customs: Custom[]) {
-  all = [...entries, ...customs.map((c): Entry => ({ id: c.id, q: c.q, keys: c.keys, text: c.text, links: c.link ? [c.link] : undefined }))];
+const filled = <T,>(list: T[]) => (list.length ? list : undefined);
+/** Une réponse d'origine, avec ce que le compte principal y a réécrit. */
+const rewrite = (e: Entry, w?: Edit): Entry => !w ? e : { ...e, q: w.q, keys: [...e.keys, ...w.keys], text: w.text, steps: filled(w.steps), links: filled(w.links), mentor: e.mentor && w.mentor ? { ...e.mentor, text: w.mentor.text, steps: filled(w.mentor.steps), links: filled(w.mentor.links) } : e.mentor };
+/** Apprend les questions du compte principal, ses réécritures et celles à taire. À question égale, sa réponse passe avant celle d'origine. */
+export function learn(customs: Custom[], edited: Record<string, Edit> = {}, off: string[] = []) {
+  all = [...entries.filter((e) => !off.includes(e.id)).map((e) => rewrite(e, edited[e.id])), ...customs.map((c): Entry => ({ id: c.id, q: c.q, keys: c.keys, text: c.text, links: c.link ? [c.link] : undefined }))];
   byId = new Map(all.map((e) => [e.id, e]));
   exact.clear();
+  for (const [id, w] of Object.entries(edited)) if (byId.has(id)) for (const k of [w.q, ...w.keys]) if (normalize(k)) exact.set(normalize(k), id);
   for (const c of [...customs].reverse()) for (const k of [c.q, ...c.keys]) if (normalize(k)) exact.set(normalize(k), c.id);
   pinned = customs.filter((c) => c.first).map((c) => c.id);
   index = build(); seen = count(index);
@@ -133,7 +137,8 @@ export function match(input: string): { id: string; score: number }[] {
   }
   return [...best].map(([id, score]) => ({ id, score })).sort((a, b) => b.score - a.score);
 }
-const clean = (r: Reply): Reply => ({ ...r, text: fr(r.text), steps: r.steps?.map(fr), links: r.links?.map((l) => ({ ...l, label: fr(l.label) })) });
+const known = (ids: string[]) => ids.filter((id) => byId.has(id));
+const clean = (r: Reply): Reply => ({ ...r, next: r.next && known(r.next), text: fr(r.text), steps: r.steps?.map(fr), links: r.links?.map((l) => ({ ...l, label: fr(l.label) })) });
 export function answer(id: string, role: Role = "beginner"): Reply {
   const e = byId.get(id)!;
   const { keys: _k, q: _q, mentor, ...rest } = e;
@@ -146,13 +151,13 @@ export function ask(input: string, role: Role = "beginner"): Reply {
   if (mine) return answer(mine, role);
   const found = match(input), [first, second] = found;
   if (!first || first.score < 0.42)
-    return { id: "inconnu", mood: "ask", text: "Je n’ai pas la réponse à ça, et je préfère te le dire plutôt que d’inventer. Essaie avec d’autres mots, ou pose ta question à l’équipe sur le Discord.", links: [discord], next: first && first.score > 0.25 ? found.slice(0, 3).map((f) => f.id) : ["reserver", "acheter-credits", "humain"] };
+    return { id: "inconnu", mood: "ask", text: "Je n’ai pas la réponse à ça, et je préfère te le dire plutôt que d’inventer. Essaie avec d’autres mots, ou pose ta question à l’équipe sur le Discord.", links: [discord], next: first && first.score > 0.25 ? found.slice(0, 3).map((f) => f.id) : known(["reserver", "acheter-credits", "humain"]) };
   if (second && first.score < 0.8 && second.score > first.score * 0.93)
     return { id: "precise", mood: "ask", text: fr("Tu parles de quoi, exactement ?"), next: found.slice(0, 3).map((f) => f.id) };
   return answer(first.id, role);
 }
 /** Premières questions proposées, selon la page où se trouve le membre. */
-export const starters = (screen: string, role: Role, signedIn: boolean): string[] => [...pinned, ...usual(screen, role, signedIn)].slice(0, 4);
+export const starters = (screen: string, role: Role, signedIn: boolean): string[] => [...pinned, ...known(usual(screen, role, signedIn))].slice(0, 4);
 function usual(screen: string, role: Role, signedIn: boolean): string[] {
   if (!signedIn) return ["mentora", "gratuit", "trouver-parrain", "devenir-parrain"];
   const here: Record<string, string[]> = {
