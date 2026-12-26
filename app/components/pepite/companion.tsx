@@ -38,7 +38,8 @@ export function PepiteCompanion() {
   const owner = useOwnerPreview(), config = useBinoConfig(true), conf = useRef(defaultConfig);
   const path = usePathname(), inApp = useInApp();
   // Pas de Bino sur la page d'accueil du site, celle des visiteurs. Dans l'app, il est partout.
-  const home0 = path === "/" && !inApp;
+  // Ni pendant l'inscription : il se présente une fois le compte prêt.
+  const home0 = (path === "/" && !inApp) || !!path?.startsWith("/inscription");
   const [open, setOpen] = useState(false),
     [mood, setMood] = useState<ClipName>("idle"),
     [side, setSide] = useState<"left" | "right" | undefined>(),

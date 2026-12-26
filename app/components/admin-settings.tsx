@@ -132,7 +132,7 @@ export function AdminSettings() {
             </label>
           </fieldset>
           <fieldset disabled={busy}>
-            <legend>{translateUi("Demandes et suggestions")}</legend>
+            <legend>{translateUi("Demandes")}</legend>
             {toggle(
               "requestsEnabled",
               "Autoriser les nouvelles demandes de parrainage",
@@ -142,11 +142,6 @@ export function AdminSettings() {
               "verifiedMentorsOnly",
               "Réserver les nouvelles demandes aux parrains vérifiés",
               "Les profils non vérifiés restent visibles. Les demandes déjà envoyées restent disponibles.",
-            )}
-            {toggle(
-              "suggestionsEnabled",
-              "Activer la boîte à suggestions",
-              "Affiche l’ampoule et autorise l’envoi de nouvelles idées.",
             )}
           </fieldset>
           <fieldset disabled={busy}>

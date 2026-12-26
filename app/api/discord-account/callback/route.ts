@@ -9,6 +9,9 @@ import { SITE_ORIGIN } from "@/lib/site";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 export async function GET(r: NextRequest) {
+  // Même adresse de retour pour « se connecter » et « relier » : une demande de liaison a un état de 43 caractères (begin, dans le service).
+  if (!/^[\w-]{43}$/.test(r.nextUrl.searchParams.get("state") || ""))
+    return NextResponse.redirect(new URL(`/api/auth/callback/discord${r.nextUrl.search}`, SITE_ORIGIN), { headers: { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" } });
   let result = "connected";
   try {
     const a = await actor(r);

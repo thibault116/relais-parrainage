@@ -1,4 +1,5 @@
 "use client";
+import { QuickLogin, takeLoginError } from "./components/quick-login";
 import { PasswordInput } from "./components/lab/lab-core";
 import Link from "next/link";
 import "./components/premium-workspace.css";
@@ -232,10 +233,13 @@ export default function App() {
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState("");
   const [authMode, setAuthMode] = useState<"login" | "signup" | null>(null);
+  const [authError, setAuthError] = useState("");
   useEffect(() => {
     const login = () => setAuthMode("login");
     requestTour();
     if (new URLSearchParams(window.location.search).get("connexion") === "1") {
+      const failed = takeLoginError();
+      if (failed) setAuthError(failed);
       login();
       const url = new URL(window.location.href);
       url.searchParams.delete("connexion");
@@ -916,9 +920,11 @@ export default function App() {
           setMode={setAuthMode}
           role={role}
           setRole={setRole}
-          close={() => setAuthMode(null)}
+          initialError={authError}
+          close={() => { setAuthMode(null); setAuthError(""); }}
           onSuccess={() => {
             setAuthMode(null);
+            setAuthError("");
             const params = new URLSearchParams(window.location.search);
             if(params.has("reprendreInscription")){window.location.assign(`/inscription?role=${params.get("reprendreInscription")==="mentor"?"mentor":"beginner"}`);return;}
             const requestedScreen = params.get("mobile") || "";
@@ -1037,6 +1043,7 @@ function AuthModal({
   setRole,
   close,
   onSuccess,
+  initialError,
 }: {
   mode: "login" | "signup";
   setMode: (m: "login" | "signup") => void;
@@ -1044,7 +1051,20 @@ function AuthModal({
   setRole: (r: "mentor" | "beginner") => void;
   close: () => void;
   onSuccess: () => void;
+  initialError: string;
 }) {
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => box.current?.focus({ preventScroll: true }), []);
+  const resume = () => {
+    const role = new URLSearchParams(window.location.search).get("reprendreInscription");
+    return role ? `/inscription?role=${role === "mentor" ? "mentor" : "beginner"}` : window.location.pathname + window.location.search;
+  };
+  /** Un code par e-mail ouvre aussi un nouveau compte : sans profil, on passe par les questions. */
+  async function signedByCode() {
+    const me = await fetch("/api/me", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (me && !me.profile) window.location.assign(resume().startsWith("/inscription") ? resume() : "/inscription");
+    else onSuccess();
+  }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -1103,6 +1123,8 @@ function AuthModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="auth-title"
+        ref={box}
+        tabIndex={-1}
         onKeyDown={(e) => {
           if (e.key === "Tab") {
             const items = e.currentTarget.querySelectorAll<HTMLElement>(
@@ -1163,6 +1185,7 @@ function AuthModal({
             </button>
           </div>
         )}
+        {mode === "login" && <QuickLogin back={resume()} newUser="/inscription" failed="/?connexion=1" onSuccess={signedByCode} initialError={initialError} />}
         <form onSubmit={submit}>
           {mode === "signup" && (
             <label>
@@ -1185,7 +1208,6 @@ function AuthModal({
               type="email"
               autoComplete="email"
               required
-              autoFocus={mode === "login"}
             />
           </label>
           <label>

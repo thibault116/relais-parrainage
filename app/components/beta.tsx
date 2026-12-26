@@ -144,7 +144,7 @@ export function BetaSettings() {
       </p>
       <p className="small-text">
         {t(
-          "En bêta, le bouton + permet de signaler un problème ou de proposer une idée, avec une capture facultative. Ces fonctions peuvent encore évoluer.",
+          "Une idée ou un problème ? Ouvre un ticket sur le Discord. Les fonctions en test peuvent encore évoluer.",
         )}
       </p>
       {(error || loadError) && (
@@ -156,7 +156,7 @@ export function BetaSettings() {
         <p role="status">
           {t(
             enabled
-              ? "Tu es maintenant bêta-testeur. Le bouton + est disponible."
+              ? "Tu es maintenant bêta-testeur."
               : "Programme bêta désactivé. Tu conserves l’accès aux fonctionnalités publiques.",
           )}
         </p>
@@ -177,7 +177,7 @@ export function BetaSettings() {
         </p>
         <p>
           {t(
-            "Le bouton violet + est disponible sur les pages de Mentora. Utilise-le pour signaler un problème ou un bug, ou proposer une idée. Tu peux joindre une capture d’écran si besoin.",
+            "Une idée, un problème ? Ouvre un ticket sur le Discord et ajoute une capture si besoin.",
           )}
         </p>
         <p className="small-text">

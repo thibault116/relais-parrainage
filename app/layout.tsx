@@ -35,7 +35,6 @@ import "./mentor-profile.css";
 import "./mobile-safe-area.css";
 import "./components/discord.css";
 import { MotionProvider } from "./components/motion-system";
-import { SuggestionWidget } from "./components/suggestions";
 import { Ux2Runtime } from "./components/ux2/ux2-runtime";
 import { ReleaseNotes } from "./components/release-notes";
 import { UpdateBanner } from "./components/update-banner";
@@ -153,7 +152,6 @@ export default async function Layout({
                     <Ux2Runtime />
                     <LabRuntime />
                     <PepiteGate />
-              <SuggestionWidget />
                   </BetaProvider>
                 </PlatformProvider>
               </MotionProvider>

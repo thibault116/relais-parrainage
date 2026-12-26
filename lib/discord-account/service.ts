@@ -9,6 +9,7 @@ import {
 } from "../discord-tickets/client";
 import { geographicRoles } from "../discord-community/role-options";
 import { discordAccountAllowed } from "./access";
+import { allowDiscordLogin } from "./login";
 import { hash, seal, unseal } from "./crypto";
 import { readDmSettings, refreshDmSubscription, refreshGuildMember, setGuildMember } from "../discord-dm";
 export const callbackUrl = `${SITE_ORIGIN}/api/discord-account/callback`;
@@ -280,6 +281,7 @@ export async function complete(
       throw new AccountError("already_linked");
     throw e;
   }
+  await allowDiscordLogin(actor.id);
   await refreshDmSubscription(actor.id);
   await sync(actor, net, api);
 }
@@ -480,6 +482,8 @@ export async function unlink(actor: Actor, net: OAuthFetch = fetch) {
       "DELETE FROM discord_account_links WHERE user_id=$1 RETURNING token_cipher",
       [actor.id],
     );
+    // Dissocier retire aussi la connexion avec ce Discord.
+    await q('DELETE FROM account WHERE "userId"=$1 AND "providerId"=$2', [actor.id, "discord"]);
     return r?.token_cipher;
   });
   await query("UPDATE discord_dm_settings SET member=NULL,checked_at='',error='' WHERE user_id=$1", [actor.id]);

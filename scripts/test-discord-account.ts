@@ -143,6 +143,7 @@ try {
   for (const sql of [
     'CREATE TABLE "user"(id TEXT PRIMARY KEY,email TEXT)',
     "CREATE TABLE moderators(user_id TEXT PRIMARY KEY)",
+    'CREATE TABLE account(id TEXT PRIMARY KEY,"accountId" TEXT,"providerId" TEXT,"userId" TEXT,"createdAt" TEXT,"updatedAt" TEXT)',
     "CREATE TABLE crm_connections(owner_id TEXT)",
     "CREATE TABLE profile_blocks(user_id TEXT)",
     "CREATE TABLE beta_preferences(user_id TEXT PRIMARY KEY,enabled INTEGER)",

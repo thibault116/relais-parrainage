@@ -41,6 +41,8 @@ export function ReleaseNotes() {
   }, [userId, inApp, bino]);
   useEffect(() => {
     if (isPending || !userId) return setStep(null);
+    // Pendant l’inscription, rien ne coupe le questionnaire (le compte peut s’ouvrir avant : Discord ou code).
+    if (location.pathname.startsWith("/inscription")) return;
     // Dans l'app, on attend de savoir si Bino doit se présenter avant d'ouvrir quoi que ce soit.
     if (inApp && (bino === undefined || (bino && met?.id !== userId))) return;
     const next = inApp && bino && met?.known === false ? "salut" : releaseSeen() ? null : "notes";

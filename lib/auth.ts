@@ -6,11 +6,15 @@ import { deleteSuggestions } from "./suggestions";
 import { deleteProfilePhoto } from "./profile-photo";
 import { deleteUserProofs } from "./proof-storage";
 import { betterAuth } from "better-auth";
+import { emailOTP } from "better-auth/plugins/email-otp";
+import { LOGIN_CODE_MINUTES, sendLoginCode } from "./login-code";
+import { discordMember, discordRedirect, socialLogins } from "./social-login";
 import { nextCookies } from "better-auth/next-js";
 import { database, query } from "./db";
 function createAuth() {
   if (process.env.VERCEL && !process.env.BETTER_AUTH_SECRET)
     throw new Error("BETTER_AUTH_SECRET manquant.");
+  const social = socialLogins();
   return betterAuth({
     database: database(),
     secret:
@@ -25,6 +29,22 @@ function createAuth() {
       resetPasswordTokenExpiresIn: 30 * 60,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: sendPasswordReset,
+    },
+    // Les jetons Discord ou Google ne sont jamais gardés en clair.
+    account: { encryptOAuthTokens: true },
+    socialProviders: {
+      ...(social.discord ? { discord: {
+        clientId: process.env.DISCORD_TICKET_APPLICATION_ID!,
+        clientSecret: process.env.DISCORD_OAUTH_CLIENT_SECRET!,
+        redirectURI: discordRedirect,
+        mapProfileToUser: discordMember,
+      } } : {}),
+      ...(social.google ? { google: {
+        clientId: process.env.GOOGLE_CLIENT_ID!,
+        clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+        prompt: "select_account" as const,
+        mapProfileToUser: () => ({ image: undefined }),
+      } } : {}),
     },
     rateLimit: {
       enabled: true,
@@ -99,7 +119,17 @@ function createAuth() {
         },
       },
     },
-    plugins: [nextCookies()],
+    plugins: [
+      emailOTP({
+        otpLength: 6,
+        expiresIn: LOGIN_CODE_MINUTES * 60,
+        allowedAttempts: 5,
+        storeOTP: "hashed",
+        rateLimit: { window: 60, max: 5 },
+        sendVerificationOTP: sendLoginCode,
+      }),
+      nextCookies(),
+    ],
   });
 }
 let instance: ReturnType<typeof createAuth> | undefined;

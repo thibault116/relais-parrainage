@@ -50,7 +50,7 @@ export const documents: Record<string, React.ReactNode> = {
     <h2>Données, finalités et fondements</h2>
     <dl>
       <dt>Compte et accompagnement · exécution du service demandé</dt>
-      <dd>Nom ou pseudonyme, e-mail, identifiant, mot de passe sous forme de condensat, sessions, réponses de profil et d’accompagnement, abonnements à des profils, tâches et notes. Les champs requis servent à créer le compte ou utiliser la fonctionnalité. Les informations facultatives peuvent être omises quand l’interface le prévoit.</dd>
+      <dd>Nom ou pseudonyme, e-mail, identifiant, mot de passe sous forme de condensat, sessions, réponses de profil et d’accompagnement, abonnements à des profils, tâches et notes. Si tu te connectes avec Discord ou Google, nous recevons ton identifiant chez ce service, ton nom et ton e-mail, jamais ton mot de passe. Les champs requis servent à créer le compte ou utiliser la fonctionnalité. Les informations facultatives peuvent être omises quand l’interface le prévoit.</dd>
       <dt>Annuaire, communauté et messagerie · exécution du service demandé</dt>
       <dd>Profil et photo, biographie, données d’activité ou d’expérience, et éléments du portfolio si tu les ajoutes. Nous traitons aussi les messages et pièces jointes selon les fonctionnalités utilisées. Les profils visibles et leurs médias peuvent être consultés sans compte selon les règles de visibilité de l’annuaire. Le pseudo Discord est transmis au binôme autorisé. Les messages de communauté sont accessibles aux participants autorisés du salon. Les messages privés sont destinés aux participants autorisés de la conversation.</dd>
       <dt>Sécurité et modération · intérêt légitime à protéger le service et les membres, ou obligation légale selon la demande</dt>

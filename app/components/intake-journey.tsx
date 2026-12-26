@@ -1,4 +1,5 @@
 "use client";
+import { QuickLogin, takeLoginError } from "./quick-login";
 import { LabWelcome } from "./lab/lab-welcome";
 import { PasswordInput } from "./lab/lab-core";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -228,7 +229,9 @@ export function IntakeJourney({
     [error, setError] = useState(""),
     [login, setLogin] = useState(false),
     [accepted, setAccepted] = useState(false),
-    [saved, setSaved] = useState(false);
+    [saved, setSaved] = useState(false),
+    [loginError, setLoginError] = useState("");
+  useEffect(() => { const failed = registration && takeLoginError(); if (failed) setLoginError(failed); }, [registration]);
   const [identity, setIdentity] = useState({
     name: initial.name || "",
     discord: initial.discord || "",
@@ -466,6 +469,8 @@ export function IntakeJourney({
       });
       const data = await r.json();
       if (!r.ok) throw Error(data.error);
+      // Compte ouvert avec un code : il n'avait pas encore de nom.
+      if (!signed.data.user.name) await authClient.updateUser({ name: data.profile.name }).catch(() => {});
       try {
         sessionStorage.removeItem(key);
       } catch {}
@@ -656,14 +661,25 @@ export function IntakeJourney({
             </button>
           </>
         ) : final ? (
+          <>
+          {registration && !session && !sessionPending && (
+            <div className="intake-account">
+              <p>Tes réponses sont prêtes. Choisis comment créer ton compte, ou te connecter si tu en as déjà un.</p>
+              <QuickLogin back={`/inscription?role=${answers.role}`} failed={`/inscription?role=${answers.role}`} initialError={loginError} onSuccess={() => {}} />
+            </div>
+          )}
           <form onSubmit={save} className="intake-account">
-            <p>
+            {(!registration || session) && <p>
               {registration
-                ? session
-                  ? "Enregistre tes réponses dans ton espace personnel."
-                  : "Tes réponses sont prêtes. Crée ton compte pour les retrouver et les modifier à tout moment."
+                ? "Tu es connecté. Enregistre tes réponses dans ton espace personnel."
                 : "Enregistre ces réponses pour actualiser ton profil."}
-            </p>
+            </p>}
+            {registration && session && (
+              <label>
+                Pseudo
+                <input name="name" autoComplete="nickname" minLength={2} maxLength={40} required defaultValue={identity.name || session.user.name} />
+              </label>
+            )}
             {registration && !session && !sessionPending && (
               <>
                 {!login && (
@@ -774,6 +790,7 @@ export function IntakeJourney({
               </button>
             )}
           </form>
+          </>
         ) : (
           <>
             {question.kind === "multiple" && (
