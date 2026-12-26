@@ -4,12 +4,14 @@ import { MoveHorizontal } from "lucide-react";
 const picture = (guide: string, n: number) => `/api/guide-image?guide=${guide}&n=${n}`;
 const photos = "photos-et-annonces",
   gear = "materiel-indispensable";
+/** Les 11 plateformes prises en charge par Klork (klork.app, 26/12/2026), icônes officielles des applications. */
+const platforms = [["vinted", "leboncoin", "ebay", "depop"], ["vestiaire", "whatnot", "beebs"], ["grailed", "tiktok", "deuxememain", "vitesell"]];
 /** Une couverture propre à chaque guide, faite avec son contenu. */
 export function GuideCover({ slug }: { slug: string }) {
   if (slug === photos) return <span className="gd-cover gd-cover-photos" aria-hidden="true"><img src={picture(photos, 1)} alt="" /><img src={picture(photos, 2)} alt="" /></span>;
   if (slug === gear) return <span className="gd-cover gd-cover-gear" aria-hidden="true">{[1, 9, 12, 7].map((n) => <img key={n} src={picture(gear, n)} alt="" />)}</span>;
   if (slug === "comment-se-sourcer") return <span className="gd-cover gd-cover-source" aria-hidden="true"><i>Brocante</i><i>Friperie</i><i>Vinted</i><i>Grossiste</i></span>;
-  if (slug === "vendre-ailleurs-que-vinted") return <span className="gd-cover gd-cover-partout" aria-hidden="true">{["Vinted", "Leboncoin", "eBay", "Depop"].map((n) => <span key={n}><img src={picture(photos, 2)} alt="" /><i>{n}</i></span>)}</span>;
+  if (slug === "vendre-ailleurs-que-vinted") return <span className="gd-cover gd-cover-partout" aria-hidden="true">{platforms.map((row) => <span key={row[0]}>{row.map((n) => <i key={n}><img src={`/plateformes/${n}.png`} alt="" /></i>)}</span>)}</span>;
   return <span className="gd-cover gd-cover-start" aria-hidden="true"><i>0 €</i></span>;
 }
 const budgets = [
