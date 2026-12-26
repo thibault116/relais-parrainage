@@ -6,7 +6,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: "/",
+        // Les images des articles restent lisibles par les robots, le reste de /api/ non.
+        allow: ["/", "/api/blog/images/"],
         disallow: ["/api/", "/administration", "/membres/", "/newsletter/", "/mot-de-passe-oublie", "/nouveau-mot-de-passe"],
       },
     ],
