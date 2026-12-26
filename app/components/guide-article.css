@@ -24,7 +24,6 @@
 .ga-shelf > button { display: grid; align-content: start; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: var(--ga-text); font: inherit; text-align: left; cursor: pointer; }
 .ga-shelf b { margin-top: 8px; font: 800 1.3rem/1.2 Manrope, sans-serif; letter-spacing: -.03em; }
 .ga-shelf small { font-size: 1rem; line-height: 1.5; color: var(--ga-soft); }
-.ga-shelf em { font-size: .9rem; font-style: normal; color: var(--ga-accent); }
 .ga-shelf .gd-cover { transition: scale .25s cubic-bezier(.22, 1, .36, 1); }
 @media (hover: hover) { .ga-shelf > button:hover .gd-cover { scale: 1.015; } }
 .member-guides :is(.ga, .ga-shelf) :focus-visible { outline: 3px solid var(--ga-accent); outline-offset: 4px; }
@@ -37,7 +36,6 @@
 .ga-head { display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 30vw, 440px); gap: clamp(28px, 5vw, 72px); align-items: center; padding-bottom: clamp(36px, 5vw, 64px); }
 .member-guides .ga-head h1 { max-width: 15ch; font-size: clamp(2.1rem, 4.6vw, 3.9rem); line-height: 1.03; letter-spacing: -.05em; }
 .ga .ga-lead { max-width: 48ch; margin: 18px 0 0; font-size: clamp(1.06rem, 1.4vw, 1.2rem); line-height: 1.55; color: var(--ga-soft); }
-.ga .ga-draft { margin: 18px 0 0; font-size: .95rem; color: var(--ga-accent); }
 .ga .ga-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 12px; padding: 0; border: 0; background: none; color: var(--ga-text); font: 600 1rem "DM Sans", sans-serif; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .ga-body { display: grid; grid-template-columns: 210px minmax(0, 700px); gap: clamp(36px, 6vw, 96px); align-items: start; }
 .ga-body.ga-wide { display: block; }

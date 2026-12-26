@@ -3,7 +3,7 @@ import { query } from "../db";
 import { query as moneyQuery } from "../monetization/db";
 import { deleteProof } from "../proof-storage";
 
-// lab_reviews, lab_archives et lab_uploads servent à tous les membres (/api/member-tools).
+// lab_reviews, lab_archives, lab_uploads et bino_known servent à tous les membres (/api/member-tools).
 // lab_alarms et la mesure du parcours : compte administrateur principal seulement (/api/admin/lab).
 const TABLES = [
   `CREATE TABLE IF NOT EXISTS lab_reviews(id TEXT PRIMARY KEY,kind TEXT NOT NULL CHECK(kind IN ('service','pair')),ref_id TEXT NOT NULL,author_id TEXT NOT NULL,mentor_id TEXT NOT NULL,service_id TEXT,rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),body TEXT NOT NULL,self_test INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL,UNIQUE(kind,ref_id))`,
@@ -11,6 +11,7 @@ const TABLES = [
   `CREATE TABLE IF NOT EXISTS lab_archives(user_id TEXT NOT NULL,chat_id TEXT NOT NULL,archived_at TEXT NOT NULL,PRIMARY KEY(user_id,chat_id))`,
   `CREATE TABLE IF NOT EXISTS lab_alarms(id TEXT PRIMARY KEY,trap TEXT NOT NULL,source TEXT NOT NULL,agent TEXT NOT NULL,seen INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS lab_uploads(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,path TEXT NOT NULL,mime TEXT NOT NULL,created_at TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS bino_known(user_id TEXT PRIMARY KEY,known_at TEXT NOT NULL)`,
 ];
 let ready: Promise<void> | undefined;
 export function labTables() {
@@ -21,12 +22,21 @@ export function labTables() {
     throw e;
   }));
 }
+/** Bino s'est-il déjà présenté à ce membre ? */
+export async function binoKnown(userId: string) {
+  await labTables();
+  return (await query("SELECT user_id FROM bino_known WHERE user_id=$1", [userId])).length > 0;
+}
+export async function meetBino(userId: string) {
+  await labTables();
+  await query("INSERT INTO bino_known(user_id,known_at) VALUES($1,$2) ON CONFLICT(user_id) DO NOTHING", [userId, new Date().toISOString()]);
+}
 /** Suppression de compte : retire tout ce qui concerne la personne. */
 export async function deleteLabMember(userId: string) {
   await labTables();
   await query("DELETE FROM lab_reviews WHERE author_id=$1 OR mentor_id=$1", [userId]);
   for (const row of await query("SELECT path FROM lab_uploads WHERE user_id=$1", [userId])) await deleteProof(String(row.path)).catch(() => {});
-  for (const table of ["lab_archives", "lab_uploads"]) await query(`DELETE FROM ${table} WHERE user_id=$1`, [userId]);
+  for (const table of ["lab_archives", "lab_uploads", "bino_known"]) await query(`DELETE FROM ${table} WHERE user_id=$1`, [userId]);
   await query("DELETE FROM lab_stories WHERE owner_id=$1", [userId]);
 }
 export const now = () => new Date().toISOString();

@@ -1,5 +1,5 @@
 "use client";
-// Bino sur le site : on le déplace, on le lance, on le range au bord, et on lui parle.
+// Bino dans l’app : on le déplace, on le lance, on le range au bord, et on lui parle.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowUp, PanelRightClose, RotateCcw, X } from "lucide-react";
@@ -8,6 +8,7 @@ import { answer, ask, learn, question, starters, type Reply, type Role } from "@
 import { defaultConfig, moments, pick, type Moment } from "@/lib/pepite/config";
 import type { ClipName } from "@/lib/pepite/motion";
 import { calm } from "../lab/lab-core";
+import { useOwnerPreview } from "../owner-preview";
 import { Bino, type Push } from "./pepite";
 import { Flaque } from "./flaque";
 import { bonnet } from "@/lib/pepite/noel";
@@ -16,7 +17,9 @@ import "./pepite.css";
 
 export const pepiteKey = "mentora-pepite";
 const CHAT = "mentora-pepite-chat";
-type Saved = { rx: number; ry: number; side?: "left" | "right"; off?: boolean };
+type Edge = "left" | "right";
+/** `side` : rangé à la main, à moitié caché. `rest` : oublié depuis un moment, il s’est mis sur le côté tout seul. */
+type Saved = { rx: number; ry: number; side?: Edge; rest?: Edge; off?: boolean };
 type Line = { key: number; me?: string; reply?: Reply };
 const read = <T,>(store: "localStorage" | "sessionStorage", key: string): T | null => { try { return JSON.parse(window[store].getItem(key) || "null") as T | null; } catch { return null; } };
 const write = (store: "localStorage" | "sessionStorage", key: string, value: unknown) => { try { window[store].setItem(key, JSON.stringify(value)); } catch {} };
@@ -24,19 +27,22 @@ const write = (store: "localStorage" | "sessionStorage", key: string, value: unk
 const FAST = 38;
 /** Le mal de ventre : ce que rapporte chaque aller-retour, ce qui passe par seconde, et les trois paliers. */
 const SICK = { turn: 7, calm: 9, dizzy: 24, belly: 62, out: 120 };
+/** Sans qu’on le touche pendant ce temps, il se range au bord. */
+const REST = 30000;
 /** Il ne parle pas de lui-même plus souvent que ça. */
 const SOFT = 40000;
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
 export function PepiteCompanion() {
   const { data: session } = authClient.useSession();
-  const config = useBinoConfig(true), conf = useRef(defaultConfig);
+  const owner = useOwnerPreview(), config = useBinoConfig(true), conf = useRef(defaultConfig);
   const path = usePathname(), inApp = useInApp();
   // Pas de Bino sur la page d'accueil du site, celle des visiteurs. Dans l'app, il est partout.
   const home0 = path === "/" && !inApp;
   const [open, setOpen] = useState(false),
     [mood, setMood] = useState<ClipName>("idle"),
     [side, setSide] = useState<"left" | "right" | undefined>(),
+    [rest, setRest] = useState<Edge | undefined>(),
     [near, setNear] = useState<"left" | "right">("right"),
     [off, setOff] = useState(true),
     [lines, setLines] = useState<Line[]>([]),
@@ -106,7 +112,8 @@ export function PepiteCompanion() {
   /** Où il se tient quand la discussion est fermée. */
   const home = useCallback(() => {
     const r = room(), s = saved.current;
-    if (s.side) return { x: s.side === "left" ? -r.w * 0.5 : innerWidth - r.w * 0.5, y: clamp(s.ry * r.bottom, 60, r.bottom) };
+    const edge = s.rest ?? s.side, out = s.rest ? 0.6 : 0.5;
+    if (edge) return { x: edge === "left" ? -r.w * out : innerWidth - r.w * (1 - out), y: clamp(s.ry * r.bottom, 60, r.bottom) };
     return { x: clamp(s.rx * r.right, 8, r.right), y: clamp(s.ry * r.bottom, 60, r.bottom) };
   }, [room]);
   /** Où il se tient quand elle est ouverte : assis sur le bord de la fenêtre. */
@@ -151,10 +158,37 @@ export function PepiteCompanion() {
     write("localStorage", pepiteKey, saved.current);
   }, [room]);
   const tuck = useCallback((where: "left" | "right" | undefined) => {
-    saved.current = { ...saved.current, side: where };
-    setSide(where);
+    saved.current = { ...saved.current, side: where, rest: undefined };
+    setSide(where); setRest(undefined);
     write("localStorage", pepiteKey, saved.current);
   }, []);
+  /** On s'occupe de lui : il n'est plus au repos, et le compte repart de zéro. */
+  const touched = useRef(0);
+  const wakeUp = useCallback(() => {
+    touched.current = performance.now();
+    if (!saved.current.rest) return;
+    saved.current = { ...saved.current, rest: undefined };
+    setRest(undefined);
+    write("localStorage", pepiteKey, saved.current);
+  }, []);
+  /** Il glisse doucement vers le bord le plus proche et n'y laisse dépasser que le bout de son nez. */
+  const retire = useCallback(() => {
+    const { w } = size(), a = { ...at.current }, edge = saved.current.side ?? (a.x + w / 2 < innerWidth / 2 ? "left" : "right");
+    saved.current = { ...saved.current, rest: edge };
+    setRest(edge);
+    write("localStorage", pepiteKey, saved.current);
+    settle();
+    const goal = home();
+    if (calm()) { put(goal.x, goal.y); return; }
+    const start = performance.now();
+    moving.current = true;
+    const step = (t: number) => {
+      const k = Math.min(1, (t - start) / 900), e = k * k * (3 - 2 * k), b = home();
+      put(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e);
+      if (k < 1) raf.current = requestAnimationFrame(step); else settle();
+    };
+    raf.current = requestAnimationFrame(step);
+  }, [home, put, settle]);
 
   // Position de départ, et suivi de la taille de l'écran.
   useEffect(() => {
@@ -162,7 +196,7 @@ export function PepiteCompanion() {
     if (s && Number.isFinite(s.rx) && Number.isFinite(s.ry)) saved.current = s;
     // Au téléphone, il commence rangé au bord pour ne rien recouvrir.
     else saved.current = innerWidth > 900 ? { rx: 1, ry: 0.86 } : { rx: 1, ry: 0.62, side: "right" };
-    setSide(saved.current.side);
+    setSide(saved.current.side); setRest(saved.current.rest);
     setOff(!!saved.current.off);
     const past = read<Line[]>("sessionStorage", CHAT);
     if (Array.isArray(past)) { setLines(past); seq.current = Math.max(0, ...past.map((l) => l.key)) + 1; }
@@ -202,6 +236,16 @@ export function PepiteCompanion() {
     for (const e of events) window.addEventListener(e, wake, { passive: true });
     return () => { clearTimeout(ask); clearTimeout(nap); for (const e of events) window.removeEventListener(e, wake); };
   }, [hidden, open, play, say]);
+  // Oublié un moment, il se range sur le côté pour laisser voir la page. Il y reste d'une page à l'autre, jusqu'à ce qu'on le touche.
+  useEffect(() => {
+    if (hidden || open || rest) return;
+    touched.current = performance.now();
+    const timer = setInterval(() => {
+      if (performance.now() - touched.current < REST || document.hidden || drag.current || moving.current || hovering.current || sick.current.out || opening.current !== undefined) return;
+      retire();
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [hidden, open, rest, retire]);
   // Ce qu'il remarque tout seul : l'heure, le retour sur l'onglet, une page qui défile trop vite.
   useEffect(() => {
     if (hidden) return;
@@ -231,13 +275,14 @@ export function PepiteCompanion() {
     setNear(at.current.x + size().w / 2 < innerWidth / 2 ? "left" : "right");
     setFirst(starters(screen, role.current, !!session));
     hush();
+    wakeUp();
     setOpen(true);
     if (session)
       void fetch("/api/me", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d) => {
         const mine: Role = d?.profile?.role === "mentor" ? "mentor" : "beginner";
         if (mine !== role.current) { role.current = mine; setFirst(starters(screen, mine, true)); }
       }).catch(() => {});
-  }, [session, hush]);
+  }, [session, hush, wakeUp]);
   const hide = useCallback((back = true) => {
     setOpen(false);
     if (back) body.current?.focus({ preventScroll: true });
@@ -333,7 +378,7 @@ export function PepiteCompanion() {
   /** Un coup, venu de la gauche (1) ou de la droite (-1). Au dixième, il s'écroule. */
   const punch = (way: number, line?: string) => {
     const h = hits.current;
-    h.n++; h.at = performance.now();
+    h.n++; h.at = touched.current = performance.now();
     settle(); clearTimeout(next.current);
     if (h.n >= 10) {
       h.n = 0; sick.current.out = true;
@@ -400,8 +445,9 @@ export function PepiteCompanion() {
     const on = (e: Event) => {
       const what = (e as CustomEvent<Play>).detail;
       if (opened.current) setOpen(false);
-      const away = opened.current || !!saved.current.side;
-      if (saved.current.side && what.moment !== "bord") { const inside = saved.current.side === "left" ? 0 : 1; saved.current.rx = inside; tuck(undefined); if (!opened.current) hop(home); }
+      const edge = saved.current.rest ?? saved.current.side, away = opened.current || !!edge;
+      touched.current = performance.now();
+      if (edge && what.moment !== "bord") { if (saved.current.side) saved.current.rx = edge === "left" ? 0 : 1; tuck(undefined); if (!opened.current) hop(home); }
       clearTimeout(next.current);
       if (away) next.current = setTimeout(() => acting.current(what), 850); else acting.current(what);
     };
@@ -416,6 +462,7 @@ export function PepiteCompanion() {
     settle();
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, left: at.current.x, top: at.current.y, moved: false, t: performance.now() };
     dragged.current = false;
+    touched.current = performance.now();
     at.current.vx = at.current.vy = 0;
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
   };
@@ -423,7 +470,7 @@ export function PepiteCompanion() {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 7) return;
-    if (!d.moved) { clearTimeout(opening.current); opening.current = undefined; d.moved = dragged.current = true; sick.current = { score: 0, t: performance.now(), level: 0, ways: [0, 0], ends: [e.clientX, e.clientY], out: false }; setSide(undefined); play("drag"); }
+    if (!d.moved) { clearTimeout(opening.current); opening.current = undefined; d.moved = dragged.current = true; sick.current = { score: 0, t: performance.now(), level: 0, ways: [0, 0], ends: [e.clientX, e.clientY], out: false }; setSide(undefined); wakeUp(); play("drag"); }
     const { w, h } = size(), x = clamp(d.left + e.clientX - d.x, -w * 0.5, innerWidth - w * 0.5), y = clamp(d.top + e.clientY - d.y, 24, innerHeight - h), t = performance.now(), dt = Math.max(8, t - d.t);
     // Vitesse lissée : elle sert au lancer et au balancement.
     at.current.vx = clamp(at.current.vx * 0.6 + ((x - at.current.x) / dt) * 16 * 0.4, -FAST, FAST);
@@ -534,7 +581,7 @@ export function PepiteCompanion() {
           </div>
           {busy && <p className="pep-wait" role="status"><span className="lab-sr">Bino cherche…</span><i /><i /><i /></p>}
           {ideas.length > 0 && <div className="pep-ideas" role="group" aria-label="Questions proposées">{ideas.map((id) => <button type="button" key={id} onClick={() => send(question(id), id)}>{question(id)}</button>)}</div>}
-          {!last && <a className="pep-test" href="/?mobile=bino&uiTab=profile#workspace">Régler Bino</a>}
+          {!last && <a className="pep-test" href={owner ? "/?mobile=bino&uiTab=profile#workspace" : "/?mobile=settings&settingsSection=general#profile"}>{owner ? "Régler Bino" : "Masquer Bino"}</a>}
         </div>
         <form onSubmit={submit}>
           <input ref={input} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={300} placeholder="Écris ta question" aria-label="Ta question à Bino" autoComplete="off" enterKeyHint="send" />
@@ -542,11 +589,11 @@ export function PepiteCompanion() {
         </form>
       </section>
       <button
-        ref={body} type="button" className="pep-body" data-side={open ? undefined : side} aria-expanded={open}
+        ref={body} type="button" className="pep-body" data-side={open ? undefined : rest ?? side} data-rest={(!open && rest) || undefined} aria-expanded={open}
         aria-label={open ? "Bino" : "Parler à Bino, l’aide de Mentora"} title={open ? undefined : "Un clic pour me parler, plusieurs pour me taper, glisse pour me déplacer"}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={keys} onClick={click}
         onPointerEnter={(e) => { if (e.pointerType === "mouse" && !open && !drag.current && !hovering.current) { hovering.current = true; if (sick.current.out || moving.current) return; play("wave", 1500); clearTimeout(next.current); next.current = setTimeout(() => { if (hovering.current && !drag.current) say("survol"); }, 2500); } }}
-        onPointerLeave={() => { if (hovering.current && !sick.current.out) clearTimeout(next.current); hovering.current = false; }}
+        onPointerLeave={() => { if (hovering.current && !sick.current.out) clearTimeout(next.current); if (hovering.current) touched.current = performance.now(); hovering.current = false; }}
       >
         <Bino mood={mood} follow push={push} />
       </button>

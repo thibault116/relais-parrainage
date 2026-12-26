@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import { mock } from "node:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { database, query } from "../lib/db";
+import { getAuth } from "../lib/auth";
+import { getMigrations } from "better-auth/db/migration";
+import { GET, POST } from "../app/api/bino/connu/route";
+if (process.env.DATABASE_URL || process.env.VERCEL) throw Error("Isolated local tests only");
+const cwd = process.cwd(), directory = await mkdtemp(join(tmpdir(), "mentora-bino-test-"));
+process.chdir(directory);
+try {
+  const auth = getAuth();
+  await (await getMigrations(auth.options)).runMigrations();
+  await query("CREATE TABLE member_activity(user_id TEXT PRIMARY KEY,last_active_at TEXT NOT NULL)");
+  let session: any = null;
+  mock.method(auth.api, "getSession", async () => session);
+  const url = "http://localhost/api/bino/connu", get = () => GET(new Request(url)), post = (origin = "http://localhost") => POST(new Request(url, { method: "POST", headers: { origin } }));
+  assert.equal((await get()).status, 401); assert.equal((await post()).status, 401);
+  session = { user: { id: "a", email: "a@example.com" } };
+  assert.equal((await (await get()).json()).known, false);
+  assert.equal((await post("https://mal.example")).status, 403);
+  assert.equal((await (await get()).json()).known, false);
+  assert.equal((await post()).status, 200); assert.equal((await post()).status, 200);
+  assert.equal((await (await get()).json()).known, true);
+  session = { user: { id: "b", email: "b@example.com" } };
+  assert.equal((await (await get()).json()).known, false);
+  console.log("PASS: Bino se présente une fois par compte.");
+} finally { mock.restoreAll(); const db = database(); if (db instanceof DatabaseSync) db.close(); process.chdir(cwd); await rm(directory, { recursive: true, force: true }); }

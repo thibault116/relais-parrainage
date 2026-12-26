@@ -2,6 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, Copy } from "lucide-react";
 import { memberGuides } from "@/lib/guides-catalog";
+/** L’ordre de lecture : les guides publics, puis celui des membres (lib/guides-prives.ts). */
+const order: { slug: string; title: string }[] = [...memberGuides, { slug: "vendre-ailleurs-que-vinted", title: "Poste partout, pas que sur Vinted" }];
 import { GuideCover } from "./guide-pieces";
 import "./guide-article.css";
 
@@ -85,13 +87,13 @@ export function readGuide(source: string) {
   return { lead, parts, html: root.innerHTML };
 }
 
-export function GuideArticle({ slug, title, source, draft, copied, onCopy, onOpen }: { slug: string; title: string; source: string; draft?: boolean; copied: boolean; onCopy: () => void; onOpen: (slug: string) => void }) {
+export function GuideArticle({ slug, title, source, copied, onCopy, onOpen }: { slug: string; title: string; source: string; copied: boolean; onCopy: () => void; onOpen: (slug: string) => void }) {
   const guide = useMemo(() => readGuide(source), [source]);
   const body = useRef<HTMLDivElement>(null);
   const [said, setSaid] = useState(""),
     [current, setCurrent] = useState("");
-  const at = memberGuides.findIndex((g) => g.slug === slug),
-    next = memberGuides[(at + 1) % memberGuides.length];
+  const at = order.findIndex((g) => g.slug === slug),
+    next = order[(at + 1) % order.length];
   useEffect(() => {
     const seen = new IntersectionObserver((list) => list.forEach((e) => e.isIntersecting && setCurrent(e.target.id)), { rootMargin: "-90px 0px -65% 0px" });
     body.current?.querySelectorAll("h2[id]").forEach((h) => seen.observe(h));
@@ -122,14 +124,10 @@ export function GuideArticle({ slug, title, source, draft, copied, onCopy, onOpe
         <div>
           <h1>{title}</h1>
           {guide.lead && <p className="ga-lead">{guide.lead}</p>}
-          {draft ? (
-            <p className="ga-draft">Brouillon, visible par toi seulement</p>
-          ) : (
-            <button type="button" className="ga-link" onClick={onCopy}>
-              {copied ? <Check size={18} /> : <Copy size={18} />}
-              {copied ? "Lien copié" : "Copier le lien du guide"}
-            </button>
-          )}
+          <button type="button" className="ga-link" onClick={onCopy}>
+            {copied ? <Check size={18} /> : <Copy size={18} />}
+            {copied ? "Lien copié" : "Copier le lien du guide"}
+          </button>
         </div>
         <GuideCover slug={slug} />
       </header>

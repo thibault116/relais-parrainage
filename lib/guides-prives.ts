@@ -1,4 +1,4 @@
-/** Guides en préparation : visibles seulement par le compte principal. Ils ne passent pas par guides-catalog, qui alimente aussi le site public, le blog et Discord.
+/** Guides réservés aux membres connectés. Ils ne passent pas par guides-catalog, qui alimente aussi le site public, le blog et Discord.
  *  Fonctions, offres et étapes relevées sur klork.app le 26/12/2026. */
 const html = `
 <p class="lede">Si tes articles sont seulement sur Vinted, tu passes à côté de tous ceux qui cherchent ailleurs. Même pièce, mêmes photos : mets-la partout et va chercher des ventes en plus.</p>
@@ -33,6 +33,6 @@ const html = `
 <p>Poste tout, pas seulement tes invendus : tu ne sais jamais où une pièce va partir. Pense à ajouter les frais à ton prix sur Depop et Vestiaire Collective, qui prennent une commission sur ta vente. Et réponds vite partout, un acheteur Leboncoin n’attend pas plus qu’un acheteur Vinted.</p>
 <p class="ga-foot">* Klork est un outil externe, pas un service de Mentora. Certaines plateformes, dont Vinted, n’autorisent pas les logiciels externes sans leur accord et peuvent limiter ou bloquer un compte. Tu l’utilises sous ta responsabilité.</p>
 `;
-export const privateGuides = [
+export const memberOnlyGuides = [
   { slug: "vendre-ailleurs-que-vinted", number: "05", title: "Poste partout, pas que sur Vinted", description: "Mettre tes annonces sur toutes les plateformes en un clic et aller chercher des ventes en plus.", html },
 ];

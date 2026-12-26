@@ -1,5 +1,5 @@
 "use client";
-// Les réglages de Bino côté navigateur : demandés une seule fois, et seulement par le compte principal.
+// Les réglages de Bino côté navigateur, les mêmes pour tout le monde : demandés une seule fois par page.
 import { useEffect, useSyncExternalStore } from "react";
 import type { BinoConfig, Moment } from "@/lib/pepite/config";
 /** undefined : en cours. null : indisponible, Bino reste caché. */
@@ -7,14 +7,14 @@ let config: BinoConfig | null | undefined, asked = false;
 const listeners = new Set<() => void>();
 const listen = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
 export function setBinoConfig(next: BinoConfig | null) { config = next; for (const f of listeners) f(); }
-export function useBinoConfig(owner: boolean) {
+export function useBinoConfig(active: boolean) {
   const value = useSyncExternalStore(listen, () => config, () => undefined);
   useEffect(() => {
-    if (!owner || asked) return;
+    if (!active || asked) return;
     asked = true;
-    void fetch("/api/admin/bino", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d) => setBinoConfig(d?.config ?? null)).catch(() => { asked = false; setBinoConfig(null); });
-  }, [owner]);
-  return owner ? value : null;
+    void fetch("/api/bino", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d) => setBinoConfig(d?.config ?? null)).catch(() => { asked = false; setBinoConfig(null); });
+  }, [active]);
+  return active ? value : null;
 }
 /** Vrai dans l'app. L'accueil public, lui, partage la même adresse « / ». */
 let inApp = false;

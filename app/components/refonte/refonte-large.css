@@ -1,5 +1,5 @@
 /* Grand écran : l'app occupe toute la largeur au lieu d'une colonne au milieu.
-   Actif seulement avec [data-large] (compte principal pour l'instant). Le téléphone n'est pas concerné. */
+   Actif avec [data-large]. Le téléphone n'est pas concerné. */
 @media (min-width: 1100px) {
   html .premium-workspace[data-studio][data-large] {
     & .premium-content { max-width: 1840px; padding: 30px 40px 72px; }

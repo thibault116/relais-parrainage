@@ -199,5 +199,6 @@ export function publicProfile(p: Profile): PublicProfile {
 }
 export function profileExperienceLabel(p: Pick<Profile,"experience"|"resell">){
   if(p.resell?.version===2){const q=p.resell;return (q.role==="mentor"?mentorExperience:levels).find(o=>o.id===q.selections[q.role==="mentor"?"experience":"level"]?.[0])?.label||"Expérience non précisée";}
+  if(!Number.isFinite(p.experience))return "Expérience non précisée";
   return p.experience>=12?`${Math.floor(p.experience/12)} an${p.experience>=24?"s":""} d’expérience`:`${p.experience} mois d’expérience`;
 }

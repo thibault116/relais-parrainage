@@ -72,3 +72,11 @@
 :root[data-reduce-motion="true"] :is(.bino, .bino *) { animation: none !important; transition: none !important; }
 /* Le bouton « + » recouvrait « Suivant » au téléphone, et la page perdue n'en a pas besoin. */
 body:has(.bino-guide, .bp, .bf[open]) .suggestion-launcher { visibility: hidden; }
+
+/* 6. première rencontre, dans la fenêtre des nouveautés */
+.release-notes .bs { text-align: center; }
+.bs > svg { width: 190px; height: 171px; margin: 4px auto 6px; }
+dialog.release-notes .bs h2#release-title { margin: 6px 0 12px; font-size: 27px; }
+.release-notes .bs p { margin: 0 auto 12px; font-size: 16px; }
+.release-notes .bs .btn { margin-top: 8px; font-size: 16px; }
+.bs small { display: block; margin-top: 12px; color: var(--pep-soft); font-size: 13px; }

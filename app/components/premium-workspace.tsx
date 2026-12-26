@@ -42,7 +42,7 @@ import { PrivateServiceCatalog } from "./private-services";
 import { MemberUITour } from "./member-ui-tour";
 import { tourSteps } from "./member-ui-tour-steps";
 import { takeTourRequest } from "./tour-link";
-import { BinoGuide } from "./pepite/bino-gate";
+import { BinoGuide, useBino } from "./pepite/bino-gate";
 import { binoSteps, takeBinoVisit } from "./pepite/bino-visit";
 import { RefonteHome } from "./refonte/refonte-home";
 import { RefonteRequests } from "./refonte/refonte-requests";
@@ -333,7 +333,8 @@ export function PremiumWorkspace({
     setTour((t) => ({ ...t, status: "paused" }));
     save({ tourState: "paused" });
   }, [save]);
-  const steps = owner && !preview ? binoSteps(tourSteps(binoVisit ? binoVisit === "mentor" : mentor)) : tourSteps(mentor);
+  const bino = useBino();
+  const steps = bino ? binoSteps(tourSteps(binoVisit ? binoVisit === "mentor" : mentor)) : tourSteps(mentor);
   const goItem = (screen: string, params: Record<string, string> = {}) =>
     navigate(
       ["credits", "payouts"].includes(screen)
@@ -365,7 +366,7 @@ export function PremiumWorkspace({
           ...(item.adminTab ? { adminTab: item.adminTab } : {}),
         })
       }
-      wide={owner}
+      wide
       administrator={owner && !preview}
       moderator={moderator && !preview}
       discordUrl={discordUrl}
@@ -389,7 +390,7 @@ export function PremiumWorkspace({
       data-premium-ui="v2"
       // Nouvelle interface ordinateur (barre façon Dock), réservée au compte propriétaire.
       data-studio=""
-      data-large={owner ? "" : undefined}
+      data-large=""
     >
       <ProDesign />
       <header className="premium-header">
@@ -804,7 +805,7 @@ export function PremiumWorkspace({
           index={Math.min(tour.step, steps.length - 1)}
           onNavigate={navigate}
           onPause={pause}
-          guide={owner && !preview ? <BinoGuide index={Math.min(tour.step, steps.length - 1)} last={steps.length - 1} /> : undefined}
+          guide={<BinoGuide index={Math.min(tour.step, steps.length - 1)} last={steps.length - 1} />}
           onStep={(step) => {
             setTour({ step, status: "active" });
             save({ tourStep: step, tourState: "active" });

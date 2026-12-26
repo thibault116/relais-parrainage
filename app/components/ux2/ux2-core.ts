@@ -2,17 +2,8 @@
 "use client";
 import { useEffect, useState } from "react";
 
-export const OWNER_DEVICE_KEY = "mentora-owner-ui";
 export const UX2_KEY = "mentora-ux2";
 export const UX2_EVENT = "mentora-ux2-change";
-
-export function ownerDevice() {
-  try {
-    return localStorage.getItem(OWNER_DEVICE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
 
 export function ux2Wanted() {
   try {
@@ -33,9 +24,8 @@ export function applyUx2() {
   const root = document.documentElement;
   if (on) root.dataset.ux2 = "on";
   else delete root.dataset.ux2;
-  // Pages hors de l'app (guides, bilan) : largeur PC, compte principal seulement pour l'instant.
-  if (ownerDevice()) root.dataset.large = "";
-  else delete root.dataset.large;
+  // Pages hors de l'app (bilan) : largeur PC.
+  root.dataset.large = "";
   window.dispatchEvent(new Event(UX2_EVENT));
 }
 

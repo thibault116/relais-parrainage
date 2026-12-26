@@ -376,7 +376,8 @@ export default function App() {
         Object.hasOwn(views, hash) ? (hash as View) : "home");
       setDesktopScreen(auxiliary || screen === "marketplace" ? screen : "home");
       setDesktopChat(params.get("chat") || "");
-      const tab = params.get("profileTab");
+      // « Paramètres » sans onglet précisé (liens de Bino, e-mails) : on ouvre bien les paramètres, aussi sur ordinateur.
+      const tab = params.get("profileTab") || (params.get("mobile") === "settings" ? "appearance" : "");
       if (tab && ["verification", "following", "edit", "accompaniments", "requests", "emails", "appearance", "tasks"].includes(tab))
         setProfileTab(tab);
       else if (desktop && hash === "profile" && !auxiliary) setProfileTab("accompaniments");

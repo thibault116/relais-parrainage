@@ -23,7 +23,7 @@ export function BinoStudio() {
   useEffect(() => { try { setOff(!!JSON.parse(localStorage.getItem(pepiteKey) || "null")?.off); } catch {} }, []);
   const toggle = () => { window.dispatchEvent(new CustomEvent("mentora-pepite-off", { detail: !off })); setOff(!off); };
   return (
-    <Espace title="Bino" intro="Tu es le seul à le voir pour l’instant. Ici, tu décides s’il est là, ce qu’il répond et ce qu’il raconte." tabs={tabs} tab={tab} onTab={open}>
+    <Espace title="Bino" intro="Tous les membres connectés le voient. Ici, tu décides s’il est là, ce qu’il répond et ce qu’il raconte." tabs={tabs} tab={tab} onTab={open}>
       {config === undefined && <p role="status">Je charge ses réglages…</p>}
       {config === null && <p role="alert" className="es-error">Impossible de charger ses réglages. Recharge la page.</p>}
       {config && (!config.on || off) && tab !== "reglages" && <p className="es-warn">{config.on ? "Bino est caché sur cet appareil." : "Bino est éteint pour tout le monde."} Rallume-le dans Réglages pour l’entendre ici.</p>}
@@ -33,7 +33,7 @@ export function BinoStudio() {
           <Switch on={config.talk} disabled={busy || !config.on} label="Il parle tout seul" help="Ses petites bulles quand on le déplace, le secoue, ou qu’il ne se passe rien. Éteint, il répond seulement quand on lui écrit." onChange={(value) => void save({ action: "switch", key: "talk", value })} />
           <Switch on={!off} disabled={!config.on} label="Visible sur cet appareil" help="Ne change que ton écran, ici." onChange={toggle} />
           {error && <p role="alert" className="es-error">{error}</p>}
-          <p className="es-note">Il est partout dans l’app, accueil compris. Il ne se montre pas sur la page d’accueil du site, celle qu’on voit sans être connecté.</p>
+          <p className="es-note">Il est partout dans l’app, accueil compris. Si personne ne le touche pendant 30 secondes, il se range sur le côté. Il ne se montre pas sur la page d’accueil du site, celle qu’on voit sans être connecté.</p>
         </section>
         <section className="es-card">
           <h2>Sa façon d’être</h2>

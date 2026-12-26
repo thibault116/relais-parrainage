@@ -944,7 +944,7 @@ export function MobileExperience({
                 />
               </>
             ))}
-          {screen === "messages" && split && serviceThreads.design === "messages" && (
+          {screen === "messages" && split && (
             <div className="dm-split">
               <aside className="dm-split-list" aria-label="Conversations">
                 {dm ? <PrivateMessages
@@ -979,7 +979,7 @@ export function MobileExperience({
               </div>
             </div>
           )}
-          {screen === "messages" && !(split && serviceThreads.design === "messages") &&
+          {screen === "messages" && !split &&
             (chat.startsWith("service:") ? <ServiceConversation key={chat} id={chat.slice(8)} onBack={()=>setChat("")}/> : (
               <>
               {!chat&&(serviceThreads.design==="classic"||(serviceThreads.design==="messages"&&!dm))&&(serviceThreads.design==="messages"

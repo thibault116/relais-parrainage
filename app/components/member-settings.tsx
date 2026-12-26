@@ -5,6 +5,7 @@ import { DiscordDmSettings } from "./discord-dm-settings";
 import { DiscordLogo } from "./discord-logo";
 import { useFeature } from "./beta";
 import { useOwnerPreview } from "./owner-preview";
+import { BinoVisible } from "./pepite/bino-visible";
 import { LegalLinks } from "./legal-links";
 import { authClient } from "@/lib/auth-client";
 import { AppearanceSettings } from "./appearance";
@@ -93,7 +94,7 @@ export function MemberSettings({
                   " " +
                   ({
                     general:
-                      "langue anglais français apparence sombre clair néon son sons bruit installer application",
+                      "langue anglais français apparence sombre clair néon son sons bruit installer application bino mascotte masquer",
                     security: "mot de passe password sécurité",
                     notifications: "email push notification",
                     verification:
@@ -153,6 +154,7 @@ export function MemberSettings({
           <DiscordAccountSettings />
           <AppearanceSettings />
           <SoundSettings />
+          <BinoVisible />
           <InstallMentora />
           {<section className="verification-panel">
             <h2>Informations légales et droits</h2>

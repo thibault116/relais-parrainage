@@ -4,9 +4,14 @@
 .pep button { font-family: inherit; }
 .pep-body { position: fixed; z-index: 140; top: 0; left: 0; width: 96px; height: 86px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; will-change: transform; }
 .pep-body:active { cursor: grabbing; }
-.pep-body svg { display: block; width: 100%; height: 100%; pointer-events: none; transition: rotate .3s; }
+.pep-body svg { display: block; width: 100%; height: 100%; pointer-events: none; }
 .pep-body[data-side="left"] svg { rotate: 14deg; }
 .pep-body[data-side="right"] svg { rotate: -14deg; }
+/* Oublié : plus petit, et presque tout entier derrière le bord. */
+.pep-body svg { transition: rotate .3s, scale .5s; }
+.pep-body[data-rest] svg { scale: .84; }
+.pep-body[data-rest="left"] svg { transform-origin: 100% 60%; }
+.pep-body[data-rest="right"] svg { transform-origin: 0 60%; }
 .pep-body:focus-visible { outline: 3px solid var(--pep-gold); outline-offset: 6px; border-radius: 28px; }
 .pep[data-open] .pep-body { z-index: 402; cursor: pointer; }
 .pep-shade { display: none; }
@@ -69,7 +74,9 @@ html[data-mentora-demo] .pep { display: none; }
 @media print { .pep { display: none; } }
 .pep-test { display: inline-flex; align-items: center; min-height: 44px; margin-top: 10px; color: var(--pep-soft); font-size: 14px; text-underline-offset: 3px; }
 /* Un seul Bino à la fois : le compagnon s'efface pendant la visite, une fête ou la page perdue. */
-body:has(.premium-tour, .bp, .bf[open]) .pep { visibility: hidden; }
+body:has(.premium-tour, .bp, .bf[open], .release-notes[open]) .pep { visibility: hidden; }
+/* Bino se présente, puis montre les nouveautés, et la visite vient après. */
+body:has(.release-notes[open]) .premium-tour { visibility: hidden; }
 
 /* Sa petite bulle, quand il parle sans ouvrir la discussion. Elle ne bloque jamais un clic. */
 .pep-bulle { position: fixed; z-index: 141; top: 0; left: 0; width: max-content; max-width: min(230px, calc(100vw - 16px)); pointer-events: none; will-change: transform; }
