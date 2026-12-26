@@ -10,6 +10,9 @@ import {
   Minimize2,
 } from "lucide-react";
 import { guideLink } from "@/lib/guides-catalog";
+import { useOwnerPreview } from "./owner-preview";
+import { GuideArticle } from "./guide-article";
+import { GuideCover } from "./guide-pieces";
 type Guide = {
   slug: string;
   title: string;
@@ -38,6 +41,7 @@ export function MemberGuides({
   onNavigate: (slug: string) => void;
   onBack: () => void;
 }) {
+  const owner = useOwnerPreview();
   const reader = useRef<HTMLIFrameElement>(null),
     readerObserver = useRef<ResizeObserver | null>(null);
   const [readerHeight, setReaderHeight] = useState(600);
@@ -140,7 +144,7 @@ export function MemberGuides({
           <ChevronLeft size={18} />
           {slug ? "Tous les guides" : "Retour"}
         </button>
-        {doc && (
+        {doc && !owner && (
           <div className="guides-tools">
             {!doc.private && (<button
               className="btn secondary"
@@ -173,13 +177,13 @@ export function MemberGuides({
           />
         </label>
       )}
-      <header className="guides-heading">
-        <span className="guides-eyebrow">{doc?.private ? "BROUILLON, VISIBLE PAR TOI SEULEMENT" : "LES GUIDES GRATUITS MENTORA"}</span>
+      {!(owner && slug) && (<header className="guides-heading">
+        {!owner && <span className="guides-eyebrow">LES GUIDES GRATUITS MENTORA</span>}
         <h1>{doc?.title || "Guides gratuits"}</h1>
         {!slug && (
           <p>Des repères concrets pour progresser dans l’achat-revente.</p>
         )}
-      </header>
+      </header>)}
       {copied && (
         <span role="status" className="guides-copy-status">
           Lien du guide copié.
@@ -197,12 +201,27 @@ export function MemberGuides({
         </div>
       )}
       {busy && <p role="status">Chargement du guide…</p>}
-      {!slug && !busy && !error && (
+      {owner && !slug && !busy && !error && (
+        <div className="ga-shelf">
+          {guides.map((g) => (
+            <button type="button" key={g.slug} onClick={() => select(g.slug)}>
+              <GuideCover slug={g.slug} />
+              <b>{g.title}</b>
+              <small>{g.description}</small>
+              {g.private && <em>Visible par toi seulement</em>}
+            </button>
+          ))}
+        </div>
+      )}
+      {owner && doc && !busy && !error && (
+        <GuideArticle key={doc.slug} slug={doc.slug} title={doc.title} source={doc.html} draft={doc.private} copied={copied === doc.slug} onCopy={() => void copy(doc.slug)} onOpen={(id) => { select(id); window.scrollTo(0, 0); }} />
+      )}
+      {!owner && !slug && !busy && !error && (
         <div className="guides-grid">
           {guides.map((g) => (
             <article className="guide-card" key={g.slug}>
               <div className="guide-card-top">
-                <span className="guide-number">{g.private ? "VISIBLE PAR TOI SEULEMENT" : `GUIDE GRATUIT ${g.number}`}</span>
+                <span className="guide-number">GUIDE GRATUIT {g.number}</span>
                 <BookOpen size={28} />
               </div>
               <h2>{g.title}</h2>
@@ -224,7 +243,7 @@ export function MemberGuides({
           ))}
         </div>
       )}
-      {doc && !busy && !error && (
+      {!owner && doc && !busy && !error && (
         <iframe
           ref={reader}
           onLoad={fitReader}
